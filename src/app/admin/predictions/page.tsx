@@ -57,7 +57,7 @@ const correctCount = predictions.filter(p => p.outcome_matched === true).length
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6">
           <div className="flex items-center justify-between mb-2">
             <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600">
-              ⊕ Admin · Predictions Explorer
+              Admin · Predictions Explorer
             </div>
             <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400">
               {admin.email}

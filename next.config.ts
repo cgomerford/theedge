@@ -11,6 +11,8 @@ const teamSlugRedirects = MLB_TEAMS.filter(t => longTeamSlug(t.name) !== t.slug)
 }))
 
 const nextConfig: NextConfig = {
+  // All images use plain <img> tags; keep Next image optimization disabled so future additions never trigger Vercel Image Optimization billing.
+  images: { unoptimized: true },
   // the X-graphic route reads its font files at request time; make sure the deploy bundles them
   outputFileTracingIncludes: { '/api/postgame-card/[gamePk]': ['./src/lib/postgame/cards/fonts/**/*'] },
   // Labs moved under /mlb/lab/ — permanent (308) so old bookmarks, emails and share-card
@@ -19,6 +21,8 @@ const nextConfig: NextConfig = {
     return [
       // www -> apex, same path
       { source: '/:path*', has: [{ type: 'host' as const, value: `www.${SITE_HOST}` }], destination: `${SITE_URL}/:path*`, permanent: true },
+      // the old domain -> the current one, same path (permanent)
+      { source: '/:path*', has: [{ type: 'host' as const, value: '(www\\.)?edgereportdaily\\.com' }], destination: `${SITE_URL}/:path*`, permanent: true },
       // old "-at-" game slugs -> "-vs-" (also covers /postgame, /scout-report, etc.)
       { source: '/mlb/:away([^/]+?)-at-:home([^/]+)', destination: '/mlb/:away-vs-:home', permanent: true },
       { source: '/mlb/:away([^/]+?)-at-:home([^/]+)/:rest*', destination: '/mlb/:away-vs-:home/:rest*', permanent: true },
@@ -36,6 +40,16 @@ const nextConfig: NextConfig = {
       { source: '/mlb/pitching-lab/:path*', destination: '/mlb/lab/pitching-lab/:path*', permanent: true },
       { source: '/mlb/batting-lab/:path*', destination: '/mlb/lab/batting-lab/:path*', permanent: true },
     ]
+  },
+  // ?level=<key> on a player page becomes a path segment so the page can be cached (reading search params makes a page dynamic, and every bot hit pays a full render). The address the visitor sees does not change.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: '/mlb/lab/batting-lab/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>[a-z]+)' }], destination: '/mlb/lab/batting-lab/:id/at/:lv' },
+        { source: '/mlb/lab/pitching-lab/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>[a-z]+)' }], destination: '/mlb/lab/pitching-lab/:id/at/:lv' },
+        { source: '/mlb/players/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>[a-z]+)' }], destination: '/mlb/players/:id/at/:lv' },
+      ],
+    }
   },
   async headers() {
     return [

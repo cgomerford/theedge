@@ -133,6 +133,9 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // No games on this date (off day, winter): nothing to freeze, so skip the database read.
+  if (games.length === 0) return NextResponse.json({ ok: true, games: 0, message: 'No games on this date' })
+
   // One round-trip to find what's already logged. Skipped when force is
   // on — the whole point of force is to bypass this check.
   const loggedPairs = force ? new Set<string>() : await fetchLoggedPairs(targetDate)

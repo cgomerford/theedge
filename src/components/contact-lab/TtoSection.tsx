@@ -3,21 +3,21 @@
 // src/components/contact-lab/TtoSection.tsx
 //
 // Contact Lab § 03 "Three True Outcomes" (and the Batting Lab Outcomes tab): how much of his game ends without the defence touching it,
-// and in what mix. Stat row against MLB · ternary plot of the K / BB / HR mix (dot size = TTO share of PA) · rolling 100-PA lines ·
+// and in what mix. Stat row against MLB · hexagon heat map over the K / BB / HR triangle (red = more PAs end in one of the three than the league) · rolling 100-PA lines ·
 // "where the rest lies" bar · leaderboard (min 300 PA) with a steadiness badge from the spread of his rolling TTO%.
-// Custom SVG for the ternary; Recharts has no ternary. Counts in the table, rates shown with their PA. Descriptions only.
+// Custom SVG for the triangle; Recharts has no ternary. Counts in the table, rates shown with their PA. Descriptions only.
 // Sign-up gate only (the page checks it). Props are plain data.
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { C, Card, Empty, Foot } from '@/components/team/ui'
+import Triangle from '@/components/tto-lab/Triangle'
 import {
   ROLL_STEP, ROLL_WINDOW, STEADY_LABEL, TTO_MIN_PA, steadinessCuts, steadinessOf, ternaryShares, tto, ttoRate, type TtoRow,
 } from '@/lib/nerve-centre/model'
 
 const pct = (x: number | null, d = 1) => (x == null ? '—' : `${(x * 100).toFixed(d)}%`)
 const fmt = (n: number) => n.toLocaleString('en-US')
-const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 const PAGE = 10
 
 export default function TtoSection({ profile, leaders, season }: { profile: TtoRow | null; leaders: { rows: TtoRow[]; league: TtoRow | null } | null; season: number }) {
@@ -53,9 +53,11 @@ export default function TtoSection({ profile, leaders, season }: { profile: TtoR
 
       <div className="tt-g2">
         <Card title="The mix">
-          <p className="tt-cap">K, BB and HR as a share of his three-true-outcome PAs. Each dot is a hitter with {TTO_MIN_PA}+ PA; closer to a corner means more of that outcome. Dot size = the share of all his PAs that end in one of the three.</p>
-          <Ternary me={mine} others={rows} />
-          <Foot>Position = K, BB, HR counts as shares of K + BB + HR ({fmt(tto(mine))} for him). Hitters with {TTO_MIN_PA}+ PA in {season}; the yellow dot is the hitter shown.</Foot>
+          <p className="tt-cap">K, BB and HR as a share of his three-true-outcome PAs. Each hexagon is a patch of the triangle built from hitters with {TTO_MIN_PA}+ PA; closer to a corner means more of that outcome. Red = more of their PAs end in one of the three than the league; blue = fewer.</p>
+          <Ternary me={mine} others={rows} leagueRate={lg ? ttoRate(lg) : null} />
+          <div className="tt-legend"><span><i style={{ background: 'rgb(47,111,181)' }} />Fewer PAs end in K, BB or HR than the league</span><span><i style={{ background: 'rgb(212,83,59)' }} />More</span></div>
+          <Foot>Position = K, BB, HR counts as shares of K + BB + HR ({fmt(tto(mine))} for him). Colour is smoothed over hitters within about 2.7 hexagons ({rows.length} hitters with {TTO_MIN_PA}+ PA in {season}); outlined hexagons have none nearby. The yellow dot is the hitter shown.</Foot>
+          <p style={{ margin: '10px 0 0', fontSize: 13 }}><Link href="/mlb/lab/true-outcomes" style={{ color: C.orange, fontWeight: 700 }}>Open the Three True Outcomes Lab</Link> to repaint this triangle with wOBA, barrel rate and more.</p>
         </Card>
         <Card title="Consistency">
           <p className="tt-cap">Rolling 100 PAs through the season: how steady each outcome has been. Flat lines = a settled profile; swings = streaks.</p>
@@ -92,29 +94,13 @@ export default function TtoSection({ profile, leaders, season }: { profile: TtoR
   )
 }
 
-function Ternary({ me, others }: { me: TtoRow; others: TtoRow[] }) {
-  const W = 440, H = 400, A: [number, number] = [220, 28], B: [number, number] = [34, 356], Cc: [number, number] = [406, 356]
-  const pt = (s: [number, number, number]): [number, number] => [s[0] * A[0] + s[1] * B[0] + s[2] * Cc[0], s[0] * A[1] + s[1] * B[1] + s[2] * Cc[1]]
+function Ternary({ me, others, leagueRate }: { me: TtoRow; others: TtoRow[]; leagueRate: number | null }) {
+  const dots = useMemo(() => others.flatMap(r => { const s = ternaryShares(r); return s && r.pa ? [{ shares: s, v: tto(r) / r.pa }] : [] }), [others])
   const myS = ternaryShares(me)
+  const base = leagueRate ?? (dots.length ? dots.reduce((a, d) => a + d.v, 0) / dots.length : 0)
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: 520 }} role="img" aria-label="Ternary plot of strikeout, walk and home run mix">
-      <polygon points={`${A} ${B} ${Cc}`} fill={C.soft} stroke={C.line} strokeWidth={1.5} />
-      {[0.25, 0.5, 0.75].map(f => {
-        const p1: [number, number] = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f], p2: [number, number] = [A[0] + (Cc[0] - A[0]) * f, A[1] + (Cc[1] - A[1]) * f]
-        return <g key={f}><line x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke={C.line} strokeDasharray="3 3" /><text x={p2[0] + 6} y={p2[1] + 3} fontSize={10} fill={C.mute}>{Math.round((1 - f) * 100)}% K</text></g>
-      })}
-      {others.filter(r => r.batter_id !== me.batter_id).map(r => {
-        const s = ternaryShares(r); if (!s) return null
-        const p = pt(s), share = ttoRate(r) ?? 0
-        return <circle key={r.batter_id} cx={p[0]} cy={p[1]} r={clamp(2 + (share * 100 - 20) / 6, 2, 7)} fill="#B9B0A0" opacity={0.7}><title>{`${r.name}: K ${pct(r.k / r.pa)}, BB ${pct(r.bb / r.pa)}, HR ${pct(r.hr / r.pa)} (n = ${fmt(r.pa)} PA)`}</title></circle>
-      })}
-      {myS && (() => { const p = pt(myS), share = ttoRate(me) ?? 0; return (
-        <g><circle cx={p[0]} cy={p[1]} r={clamp(2 + (share * 100 - 20) / 6, 5, 11)} fill={C.yellow} stroke={C.ink} strokeWidth={2}><title>{`${me.name}: K ${pct(me.k / me.pa)}, BB ${pct(me.bb / me.pa)}, HR ${pct(me.hr / me.pa)} (n = ${fmt(me.pa)} PA)`}</title></circle>
-          <text x={p[0] + 13} y={p[1] + 4} fontSize={11} fontWeight={700} fill={C.ink}>{me.name}</text></g>) })()}
-      <text x={A[0]} y={A[1] - 8} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>Strikeouts</text>
-      <text x={B[0]} y={B[1] + 20} textAnchor="start" fontSize={11} fontWeight={700} fill={C.ink}>Walks</text>
-      <text x={Cc[0]} y={Cc[1] + 20} textAnchor="end" fontSize={11} fontWeight={700} fill={C.ink}>Home runs</text>
-    </svg>
+    <Triangle dots={dots} baseline={base} spread={0.06} format={v => pct(v)} label="share of PAs ending in a K, BB or HR"
+      me={myS ? { shares: myS, name: me.name ?? '', tip: `${me.name}: K ${pct(me.k / me.pa)}, BB ${pct(me.bb / me.pa)}, HR ${pct(me.hr / me.pa)} (n = ${fmt(me.pa)} PA)` } : null} />
   )
 }
 

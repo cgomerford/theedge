@@ -59,7 +59,7 @@ const STATUS: Record<Availability, { label: string; dot: string }> = {
 const BAR_HEIGHT  = 140   // px — total bar track height
 const BAR_MAX     = 50    // pitches = 100% bar height
 const playerHeadshotUrl = (id: number) =>
-  `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
+  `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
 
 /* ── Single arm column ──────────────────────────────────────────────── */
 
@@ -111,7 +111,7 @@ function ArmColumn({ arm }: { arm: BullpenArm }) {
         }}
         onError={(e) => {
           (e.target as HTMLImageElement).src =
-            'https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/0/headshot/67/current'
+            'https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/0/headshot/67/current'
         }}
       />
 

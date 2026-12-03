@@ -10,6 +10,7 @@
 // Each body is wrapped in <Suspense> so a slow one (the Savant pull behind §2
 // takes ~10s on a cold cache) never holds up the others.
 
+import BaseTrot from '@/components/BaseTrot'
 import { Suspense } from 'react'
 import Tabs from '@/components/ui/Tabs'
 import { getDeepLookState } from '@/lib/deep-look'
@@ -72,14 +73,7 @@ function toClub(side: MLBGame['teams']['away']): ScoutClub {
 }
 
 function Skeleton() {
-  return (
-    <div className="animate-pulse space-y-3" aria-busy="true">
-      <div className="h-4 w-1/3 rounded bg-stone-100" />
-      <div className="grid gap-6 md:grid-cols-2">
-        {[0, 1].map((i) => <div key={i} className="h-56 rounded-xl bg-stone-50" />)}
-      </div>
-    </div>
-  )
+  return <BaseTrot what="this part of the scout report" />
 }
 
 // The free and teaser sections are open to everyone. The 8 'pro' sections (registry: sections.ts) open for Pro, or for a free account

@@ -1,23 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useAccount } from '@/components/header/useAccount'
 import { openSignup } from '@/components/signup/openSignup'
 
 // The strip at the top of the homepage: headline, one line, and two buttons. The page stays cacheable (same HTML for everyone);
-// this island only hides "Create account" once it learns the visitor is already signed in (private /api/me/follows).
+// this island only hides "Create account" once useAccount() learns the visitor is already signed in (zero extra API calls).
 // Brand colours only: black #1A1A1A, cream #FAF8F3, orange #FF5722, yellow #FDE047. The tagline is George's.
 
 export default function HeroStrip({ reportHref, reportLabel = 'See a scout report' }: { reportHref: string; reportLabel?: string }) {
-  const [signedIn, setSignedIn] = useState(false)
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/me/follows', { credentials: 'same-origin' })
-      .then(r => (r.ok ? r.json() : null))
-      .then(j => { if (!cancelled && j?.signedIn) setSignedIn(true) })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [])
+  const acct = useAccount()
+  const signedIn = acct.state === 'free' || acct.state === 'pro'
 
   return (
     <section aria-label="x9Lab" style={{ margin: '16px 0 20px', padding: 'clamp(24px, 4vw, 40px) clamp(20px, 4vw, 28px) clamp(24px, 4vw, 34px)', background: 'linear-gradient(115deg, #FAF8F3 0%, #FAF8F3 38%, #FF5722 100%)', border: '1px solid #e7e2d8', color: '#1A1A1A', borderRadius: 2 }}>

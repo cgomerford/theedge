@@ -60,7 +60,7 @@ export default function TrendsTab({ playerId, isPitcher }: { playerId: number; i
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <div>
           <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold">
-            ⊕ Rolling {metric.window}-game {metric.label}
+            Rolling {metric.window}-game {metric.label}
           </div>
           <p className="text-[10px] font-serif italic text-stone-400 mt-1">
             Dashed line = season average. Signal, not noise — needs {metric.window} games to draw.

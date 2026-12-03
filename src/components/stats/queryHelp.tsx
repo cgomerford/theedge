@@ -53,7 +53,7 @@ export default function HelpBar({ onTry }: { onTry: (text: string) => void }) {
           <div style={head}>How to use this page</div>
           <ol style={{ margin: 0, padding: '10px 12px 12px 30px', fontSize: 13, color: '#3a352c', lineHeight: 1.5, display: 'grid', gap: 8 }}>
             <li><b>Ask or set it up.</b> Type a question in the search box, or use the panels: <i>Scope</i> (who and when) and <i>Situation</i> (the moment in the game).</li>
-            <li><b>Say how to show it.</b> After a search it asks for the output and the metrics. Begin with just the answer, then widen it.</li>
+            <li><b>Change how it shows.</b> A search goes straight to the results table. Use the output buttons above the results to switch to just the answer, a chart or the full report, and more metrics there.</li>
             <li><b>Group it.</b> <i>Group results by</i> turns one number into a breakdown — by inning, count, season, team or player.</li>
             <li><b>Watching a game?</b> Open <i>Live situations</i> (top of the page) to see every game in progress and ask when its moment last happened — by year, postseason, club or player. <ProBadge /></li>
             <li><b>Find the last time.</b> Ask “when did this last happen?” (or choose <i>Last happened</i>) for the newest occurrences. Open any row to see every pitch of that plate appearance. <ProBadge /></li>

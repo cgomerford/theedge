@@ -1,4 +1,5 @@
 // Batters tab: both lineups against the opposing starter. The tables are open to all; only the hot-zone grids are gated (per-game deep look).
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { TeamMark, Headshot } from '@/components/home/Logo'
 import { ProGateRow } from '@/components/pro/ProGateView'
@@ -32,7 +33,7 @@ function Table({ t }: { t: TeamBatters }) {
               <tr key={r.id} style={{ borderTop: `1px solid ${LINE}`, textAlign: 'right' }}>
                 <td style={{ textAlign: 'left', padding: '6px 6px', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#fff' }}>
                   <span style={{ color: MUTE, marginRight: 6 }}>{r.order}</span>
-                  <Link href={`/mlb/players/${r.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'inherit', textDecoration: 'none' }}><Headshot id={r.id} name={r.name} size={30} /><b>{r.name}</b></Link>
+                  <Link href={playerPath(r.id, r.name)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'inherit', textDecoration: 'none' }}><Headshot id={r.id} name={r.name} size={30} /><b>{r.name}</b></Link>
                   <span style={{ color: MUTE, fontSize: 12 }}> {r.pos} · {r.hand ?? ''}</span>
                 </td>
                 <td title={r.vSame ? `n ${r.vSame.n} PA` : undefined} style={{ padding: '6px 6px' }}>{r.vSame?.v != null ? <>{ops3(r.vSame.v)}{r.vSame.n < 50 ? <Star /> : null}</> : <Pending />}</td>

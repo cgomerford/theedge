@@ -7,10 +7,8 @@
 // balls in play (so a 3-outing whiff% is total whiffs ÷ total swings, never an
 // average of rates). Not a Lab — no batter matchups, no location maps.
 //
-//   stuff        velocity by pitch (a dot per outing + rolling line) · whiff% by pitch
-//   contact      hard-hit % and barrel % against · zone % and chase % induced
-//   mix          pitch usage share over time (stacked)
-//   results      ERA · FIP (official box lines) and xwOBA against
+//   grid         twelve tiles, two across and six down (velocity, whiff, zone, chase, hard-hit, barrel, xwOBA, ERA, FIP, K/9, BB/9, main-pitch usage),
+//                each with its latest rolling value, change vs season and a mini trend
 //   dial         "concern" read: recent velo, whiff on his put-away pitch, hard-hit spike
 //
 // Extension and spin are intentionally absent: they are not in the precomputed
@@ -19,10 +17,16 @@
 import { useMemo, useState } from 'react'
 import { Card, Foot, Tile, C, MONO, SANS } from '@/components/team/ui'
 import { P, PT, TREND, pitcherDial, trailing, typeTotals, type PitcherTrendsData } from '@/lib/player-trends/rolling'
-import { BASE, PITCH_COLOR, PITCH_NAME, Segmented, StackedShare, TrendLines, Verdict, fmt2, fmt3, fmtPct, fmtPct1 } from './parts'
+import { MetricGrid, PITCH_COLOR, PITCH_NAME, Segmented, Verdict, fmt1, fmt2, fmt3, fmtPct1, type GridMetric } from './parts'
 import BuildYourOwn from './BuildYourOwn'
 
 const WINDOWS = [{ v: 2, label: '2 starts' }, { v: 3, label: '3 starts' }, { v: 5, label: '5 starts' }, { v: 8, label: '8 starts' }]
+
+const sumOf = (a: number[]) => a.reduce((x, y) => x + y, 0)
+/** Whiffs divided by swings over every pitch type (10+ swings), the same way each pitch's whiff % is worked out. */
+const allWhiff = (g: PitcherTrendsData['games']): number | null => { const t = Object.values(typeTotals(g)); const sw = sumOf(t.map(x => x.sw)); return sw >= 10 ? (sumOf(t.map(x => x.wh)) / sw) * 100 : null }
+/** Strikeouts or walks per nine innings from the official box lines (needs 5+ innings and the line on every outing). */
+const per9 = (g: PitcherTrendsData['games'], k: 'so' | 'bb'): number | null => { const ip = sumOf(g.map(x => x.ip ?? 0)); return ip >= 5 && g.every(x => x[k] != null) ? (sumOf(g.map(x => x[k] ?? 0)) * 9) / ip : null }
 
 export default function PitcherTrends({ data, color }: { data: PitcherTrendsData; color: string }) {
   const [win, setWin] = useState(3)
@@ -46,30 +50,36 @@ export default function PitcherTrends({ data, color }: { data: PitcherTrendsData
     const put = (key: string, f: (s: typeof games) => number | null) => trailing(games, win, f).forEach((v, i) => { idx[i][key] = v })
     put('hh', P.hardHit); put('brl', P.barrel); put('zone', P.zone); put('chase', P.chase); put('xw', P.xwobaAgainst)
     put('era', P.era); put('fip', s => P.fip(s, data.cFIP))
-    // usage share, smoothed over the same window of outings
-    const shareTypes = [...ranked.slice(0, 6)]
-    games.forEach((_, i) => {
-      const slice = games.slice(Math.max(0, i - Math.max(win, 1) + 1), i + 1)
-      const tt = typeTotals(slice), tot = Object.values(tt).reduce((a, x) => a + x.n, 0)
-      shareTypes.forEach(t => { idx[i][`u_${t}`] = tot >= 30 ? ((tt[t]?.n ?? 0) / tot) * 100 : null })
-      const other = tot >= 30 ? 100 - shareTypes.reduce((a, t) => a + (idx[i][`u_${t}`] as number), 0) : null
-      idx[i]['u_other'] = other != null ? Math.max(0, other) : null
-    })
+    put('wh', allWhiff); put('k9', s => per9(s, 'so')); put('bb9', s => per9(s, 'bb'))
+    put('up', s => { const tt = typeTotals(s), tot = Object.values(tt).reduce((a, x) => a + x.n, 0); return ranked[0] && tot >= 30 ? ((tt[ranked[0]]?.n ?? 0) / tot) * 100 : null })
     return idx
   }, [games, win, veloTypes, whiffTypes, ranked, data.cFIP])
 
-  const seasonBase = useMemo(() => ({ hh: P.hardHit(games), brl: P.barrel(games), zone: P.zone(games), chase: P.chase(games), xw: P.xwobaAgainst(games), era: P.era(games), fip: P.fip(games, data.cFIP) }), [games, data.cFIP])
-  const usageKeys = useMemo(() => [...ranked.slice(0, 6).map(t => ({ key: `u_${t}`, label: PITCH_NAME[t] ?? t, color: PITCH_COLOR[t] ?? '#888' })), { key: 'u_other', label: 'Other', color: '#e2ddd0' }], [ranked])
-  const usageRows = useMemo(() => chart.filter(r => r['u_other'] != null), [chart])
+  // Box-score rates (ERA, FIP, K and BB per nine) for the season mark come from the outings that HAVE a box line; some outings do not, and requiring all of them left no mark at all.
+  const seasonBase = useMemo(() => {
+    const er = games.filter(g => g.er != null), hr = games.filter(g => g.hr != null), so = games.filter(g => g.so != null), bb = games.filter(g => g.bb != null)
+    return { wh: allWhiff(games), k9: per9(so, 'so'), bb9: per9(bb, 'bb'), hh: P.hardHit(games), brl: P.barrel(games), zone: P.zone(games), chase: P.chase(games), xw: P.xwobaAgainst(games), era: P.era(er), fip: P.fip(hr, data.cFIP) }
+  }, [games, data.cFIP])
 
   const empty = (msg: string) => <p style={{ fontFamily: SANS, fontSize: 12, color: C.faint, fontStyle: 'italic', textAlign: 'center', padding: '40px 0', margin: 0 }}>{msg}</p>
   if (games.length < 3) return <Card><p style={{ fontFamily: SANS, fontSize: 13, color: C.faint, margin: 0 }}>Trends need at least 3 outings this season; {games.length} so far.</p></Card>
   const pitchGames = games.filter(g => g.n > 0).length
 
-  const veloLines = veloTypes.flatMap(t => [
-    { key: `v_${t}`, label: `${PITCH_NAME[t] ?? t} (outing avg)`, color: PITCH_COLOR[t] ?? '#888', dots: true },
-    { key: `r_${t}`, label: `${PITCH_NAME[t] ?? t} (rolling)`, color: PITCH_COLOR[t] ?? '#888', width: 2.4 },
-  ])
+  const pf = veloTypes[0]
+  const metrics: GridMetric[] = [
+    { key: pf ? `r_${pf}` : 'r_none', label: `${pf ? PITCH_NAME[pf] ?? pf : 'Fastball'} velocity`, note: 'mph · rolling', fmt: fmt1, base: pf && totals[pf]?.veloN ? totals[pf].veloW / totals[pf].veloN : null, color },
+    { key: 'wh', label: 'Whiff %', note: 'all pitches', fmt: fmtPct1, base: seasonBase.wh, color: '#1D9E75' },
+    { key: 'zone', label: 'Zone %', note: 'pitches in the zone', fmt: fmtPct1, base: seasonBase.zone, color },
+    { key: 'chase', label: 'Chase % induced', note: 'swings outside the zone', fmt: fmtPct1, base: seasonBase.chase, color: '#1D9E75' },
+    { key: 'hh', label: 'Hard-hit % against', note: '95+ mph', fmt: fmtPct1, base: seasonBase.hh, lowerBetter: true, color: '#D4533B' },
+    { key: 'brl', label: 'Barrel % against', note: 'rolling', fmt: fmtPct1, base: seasonBase.brl, lowerBetter: true, color: '#D4533B' },
+    { key: 'xw', label: 'xwOBA against', note: 'quality of contact + K and BB', fmt: fmt3, base: seasonBase.xw, lowerBetter: true, color: '#D4533B' },
+    { key: 'era', label: 'ERA', note: 'official box lines', fmt: fmt2, base: seasonBase.era, lowerBetter: true, color },
+    { key: 'fip', label: 'FIP', note: 'K, BB, HR only', fmt: fmt2, base: seasonBase.fip, lowerBetter: true, color: '#7F77DD' },
+    { key: 'k9', label: 'Strikeouts per 9', note: 'box lines', fmt: fmt1, base: seasonBase.k9, color: '#1D9E75' },
+    { key: 'bb9', label: 'Walks per 9', note: 'box lines', fmt: fmt1, base: seasonBase.bb9, lowerBetter: true, color: '#D4533B' },
+    { key: 'up', label: `${pf ? PITCH_NAME[pf] ?? pf : 'Main pitch'} usage`, note: 'share of pitches', fmt: fmtPct1, base: ranked[0] ? PT.usage(games, ranked[0]) : null, color },
+  ]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -99,47 +109,9 @@ export default function PitcherTrends({ data, color }: { data: PitcherTrendsData
         )}
       </Card>
 
-      {/* stuff */}
-      <div className="pl-grid-2">
-        <Card title="Velocity by pitch" note="dot = each outing · line = rolling">
-          {veloTypes.length === 0 ? empty('No tracked velocity yet.') : <TrendLines data={chart} fmt={v => `${v.toFixed(0)}`} height={210} lines={veloLines} domain={['auto', 'auto']} />}
-        </Card>
-        <Card title="Whiff % by pitch" note="rolling · 40+ swings on the season">
-          {whiffTypes.length === 0 ? empty('No pitch has enough swings yet.') : (
-            <TrendLines data={chart} fmt={fmtPct} height={210} lines={whiffTypes.map(t => ({ key: `w_${t}`, label: PITCH_NAME[t] ?? t, color: PITCH_COLOR[t] ?? '#888' }))} />
-          )}
-        </Card>
-      </div>
-
-      {/* contact */}
-      <div className="pl-grid-2">
-        <Card title="Hard-hit % and barrel % against" note="rolling">
-          <TrendLines data={chart} fmt={fmtPct} height={190} lines={[{ key: 'hh', label: 'Hard-hit % (95+ mph)', color }, { key: 'brl', label: 'Barrel %', color: '#D4533B' }]}
-            baselines={[{ y: seasonBase.hh, color, label: 'Season hard-hit' }, { y: seasonBase.brl, color: '#D4533B', label: 'Season barrel' }]} />
-        </Card>
-        <Card title="Zone % and chase % induced" note="rolling">
-          <TrendLines data={chart} fmt={fmtPct} height={190} lines={[{ key: 'zone', label: 'Zone %', color }, { key: 'chase', label: 'Chase % induced', color: '#1D9E75' }]}
-            baselines={[{ y: seasonBase.zone, color, label: 'Season zone' }, { y: seasonBase.chase, color: '#1D9E75', label: 'Season chase' }]} />
-        </Card>
-      </div>
-      <Foot>Hard-hit and barrel need 8+ tracked balls in a window; zone % needs 30+ pitches; chase induced = swings at pitches outside the zone ÷ pitches outside the zone (20+).</Foot>
-
-      {/* mix */}
-      <Card title="Pitch usage over time" note="share of pitches · smoothed over the window">
-        {usageRows.length < 3 ? empty('Not enough pitch-level data yet.') : <StackedShare data={usageRows} keys={usageKeys} height={210} />}
-      </Card>
-
-      {/* results */}
-      <div className="pl-grid-2">
-        <Card title="ERA and FIP" note="official box lines · rolling">
-          <TrendLines data={chart} fmt={fmt2} height={200} lines={[{ key: 'era', label: 'ERA', color }, { key: 'fip', label: 'FIP', color: '#7F77DD' }]}
-            baselines={[{ y: seasonBase.era, color, label: 'Season ERA' }, { y: seasonBase.fip, color: '#7F77DD', label: 'Season FIP' }]} />
-        </Card>
-        <Card title="xwOBA against" note="quality of contact allowed + walks and strikeouts">
-          <TrendLines data={chart} fmt={fmt3} height={200} lines={[{ key: 'xw', label: 'xwOBA against', color: '#D4533B' }]} baselines={[{ y: seasonBase.xw, color: BASE, label: 'Season' }]} />
-        </Card>
-      </div>
-      <Foot>ERA and FIP pool the last {win} outings&apos; box-score innings, earned runs, strikeouts, walks, hit batters and homers (FIP constant {data.cFIP.toFixed(2)}, from this season&apos;s league totals). xwOBA against stands in for xERA: it is the input to it, not Savant&apos;s own xERA number, which we don&apos;t recompute.</Foot>
+      {/* the 2 x 6 grid: every rolling metric on the surface */}
+      <MetricGrid data={chart} metrics={metrics} />
+      <Foot>Each tile pools his last {win} outings (whiffs ÷ swings, hard-hit and barrel ÷ tracked balls in play, K and BB per nine from box-score innings), so it is never an average of rates. The dashed line is his season mark. Hard-hit and barrel need 8+ tracked balls in a window, zone % 30+ pitches, chase induced 20+ out-of-zone pitches, whiff 10+ swings. ERA and FIP use a FIP constant of {data.cFIP.toFixed(2)} from this season&apos;s league totals; xwOBA against stands in for xERA (its input, not Savant&apos;s own xERA). A tile with no point has too small a sample, not a zero.</Foot>
 
       {/* pitch-specific */}
       <Card title="By pitch" note="what each pitch has done · this season">

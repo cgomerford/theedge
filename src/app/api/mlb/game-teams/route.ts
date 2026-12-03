@@ -4,6 +4,7 @@
 // Used by the Pitching Lab H2H tab to sort a pitcher's meetings by opponent and ballpark. At most 400 ids per call, fetched 100 at a time.
 import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const ids = (new URL(req.url).searchParams.get('gamePks') ?? '').split(',').map(Number).filter(n => Number.isFinite(n) && n > 0).slice(0, 400)
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
         out[g.gamePk] = { away: g.teams?.away?.team?.id, home: g.teams?.home?.team?.id, venueId: g.venue?.id ?? null, venue: g.venue?.name ?? '' }
       }
     }
-    return NextResponse.json({ games: out })
+    return publicJson({ games: out }, 300)
   } catch (e) {
     log.error('game-teams', 'failed', (e as Error).message)
     return NextResponse.json({ error: 'unavailable' }, { status: 502 })

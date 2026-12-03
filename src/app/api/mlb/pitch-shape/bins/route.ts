@@ -10,6 +10,7 @@ import { getLeagueBins } from '@/lib/pitch-shape/data'
 import { FREE_SANDBOX_TYPES, PITCH_NAMES, type Hand } from '@/lib/pitch-shape/model'
 import { parseLevel, isMilb } from '@/lib/milb-shape/levels'
 import { getCapabilities, resolveSeason } from '@/lib/milb-shape/server'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -23,10 +24,10 @@ export async function GET(req: NextRequest) {
   }
   // level and season: MLB (the default, unchanged) or a minor-league level. A minor-league cohort whose pitches carry no arm angle is read on three axes, and says so.
   const level = parseLevel(searchParams.get('level'))
-  if (!isMilb(level)) return NextResponse.json({ bins: await getLeagueBins(type, hand as Hand) })
+  if (!isMilb(level)) return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), { bins: await getLeagueBins(type, hand as Hand) }, 21600)
   const season = await resolveSeason(level, searchParams.get('season'))
   const caps = await getCapabilities(level, season)
   const armAngle = caps.types[type]?.armAngle ?? caps.axes.armAngle
   const bins = await getLeagueBins(type, hand as Hand, level, season, { arm: armAngle })
-  return NextResponse.json({ bins, level, season, axes: { ...caps.axes, armAngle } })
+  return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), { bins, level, season, axes: { ...caps.axes, armAngle } }, 21600)
 }

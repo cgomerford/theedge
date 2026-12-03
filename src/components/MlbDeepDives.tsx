@@ -17,6 +17,7 @@
 // the second — validated together via scripts/validate_palette.js
 // (light mode, all checks pass).
 
+import { playerPath } from '@/lib/player-slug'
 import type { ABSChallengeRecord } from '@/lib/abs-challenges'
 import type { ExtraBasesRow } from '@/lib/extra-bases'
 import type { PitcherStatcastProfile, PitchCountRunValue, MissWindow, ArsenalPitch } from '@/lib/pitcher-statcast-profile'
@@ -1586,7 +1587,7 @@ function RunValueHeatCard({ pitchers }: { pitchers: PitcherOption[] }) {
                 ))}
               </div>
             )}
-            <Link href={`/mlb/players/${pitcher.id}?tab=lab`} className="inline-block text-[9.5px] font-bold text-[#FF5722] uppercase tracking-wide hover:underline mt-1">
+            <Link href={`${playerPath(pitcher.id, pitcher.name)}?tab=lab`} className="inline-block text-[9.5px] font-bold text-[#FF5722] uppercase tracking-wide hover:underline mt-1">
               View full pitching lab →
             </Link>
           </div>
@@ -1915,7 +1916,7 @@ function MissDistanceCard({ batters }: { batters: BatterMissOption[] }) {
         <div className="text-[9px] text-[#8A8577]">
           {winKey === 'season' ? 'Season' : 'Last 30 days'}
         </div>
-        <Link href={`/mlb/players/${batter.id}?tab=lab`} className="text-[9.5px] font-bold text-[#FF5722] uppercase tracking-wide hover:underline">
+        <Link href={`${playerPath(batter.id, batter.name)}?tab=lab`} className="text-[9.5px] font-bold text-[#FF5722] uppercase tracking-wide hover:underline">
           View full batting lab →
         </Link>
       </div>

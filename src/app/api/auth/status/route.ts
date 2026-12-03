@@ -17,27 +17,42 @@ function initialsFromEmail(email: string): string {
   return (letters || '?').toUpperCase()
 }
 
+const NO_STORE = { 'Cache-Control': 'private, no-store' }
+
 export async function GET(req: Request) {
   try {
     const subscriber = await getCurrentSubscriber()
-    // Lookups left today for the ask lab: null for Pro and when counting is unavailable. Read-only: no cookie, no charge.
-    const viewer = await resolveViewer(req)
-    const lookupsLeft = await getLookupsLeft(viewer).catch(() => null)
-    // The allowance is shown even when counting is unavailable (then only lookupsLeft is null); null perDay = Pro, unlimited.
-    const perDay = perDayFor(viewer)
+    const wantLookups = new URL(req.url).searchParams.get('lookups') === '1'
 
-    if (!subscriber) {
-      return NextResponse.json({ authenticated: false, is_pro: false, lookupsLeft, perDay })
+    let lookupsLeft: number | null | undefined = undefined
+    let perDay: number | null | undefined = undefined
+    if (wantLookups) {
+      // Lookups left today for the ask lab: only queried when explicitly requested (?lookups=1) so normal page loads do zero DB RPCs.
+      const viewer = await resolveViewer(req)
+      lookupsLeft = await getLookupsLeft(viewer).catch(() => null)
+      perDay = perDayFor(viewer)
     }
 
-    return NextResponse.json({
-      authenticated: true,
-      is_pro: subscriber.is_pro ?? false,
-      initials: initialsFromEmail(subscriber.email),
-      label: (subscriber.email.split('@')[0] ?? '').slice(0, 40),
-      lookupsLeft, perDay,
-    })
+    if (!subscriber) {
+      return NextResponse.json(
+        wantLookups
+          ? { authenticated: false, is_pro: false, lookupsLeft, perDay }
+          : { authenticated: false, is_pro: false },
+        { headers: NO_STORE },
+      )
+    }
+
+    return NextResponse.json(
+      {
+        authenticated: true,
+        is_pro: subscriber.is_pro ?? false,
+        initials: initialsFromEmail(subscriber.email),
+        label: (subscriber.email.split('@')[0] ?? '').slice(0, 40),
+        ...(wantLookups ? { lookupsLeft, perDay } : {}),
+      },
+      { headers: NO_STORE },
+    )
   } catch {
-    return NextResponse.json({ authenticated: false, is_pro: false })
+    return NextResponse.json({ authenticated: false, is_pro: false }, { headers: NO_STORE })
   }
 }

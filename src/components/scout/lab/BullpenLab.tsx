@@ -12,6 +12,8 @@
 // Everything is a count of what has happened. Nothing here is a prediction. Head-to-head comes from the MLB Stats API (/api/scout/bullpen-h2h), fetched
 // only when those two views open.
 
+import { labPath } from '@/lib/player-slug'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { Headshot } from '@/components/home/Logo'
@@ -130,7 +132,7 @@ export default function BullpenLab({ gameDate, clubs }: { gameDate: string; club
             <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: '-0.01em' }}>{arm.name}</h2>
             <span style={{ fontSize: 15, color: '#5b5347' }}>{pen.club.abbr} · {arm.role}{arm.hand ? ` · ${arm.hand === 'L' ? 'left' : 'right'}-handed` : ''}</span>
             <span title={arm.flagReason} style={{ fontSize: 13, fontWeight: 800, color: FLAG[arm.flag]?.color, border: `1px solid ${FLAG[arm.flag]?.color}`, borderRadius: 999, padding: '2px 10px' }}>{FLAG[arm.flag]?.word}</span>
-            <Link href={`/mlb/lab/pitching-lab/${arm.id}/arsenal`} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 800, color: C.orange, textDecoration: 'none' }}>Pitching Lab →</Link>
+            <Link href={`${labPath('pitching', arm.id, arm.name)}/arsenal`} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 800, color: C.orange, textDecoration: 'none' }}>Pitching Lab →</Link>
           </div>
         )}
         <Pills items={VIEWS} value={view} onChange={setView} />

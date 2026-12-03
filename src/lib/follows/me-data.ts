@@ -9,6 +9,7 @@
 import { throttledMlbFetch } from '@/lib/mlb-fetch-limiter'
 import { MIN_SAMPLE } from '@/lib/min-sample'
 import { slugifyGame } from '@/lib/mlb'
+import { parseInningsPitched, scoreHitting, scorePitching, singlesFromHits } from '@/lib/fantasy-scoring'
 import type { MLBGame } from '@/lib/mlb'
 import { MLB_TEAMS, type Team } from '@/lib/teams'
 import { log } from '@/lib/log'
@@ -56,6 +57,30 @@ async function gamesAround(teamId: number): Promise<GameRef[]> {
   return p
 }
 const nextOf = (g: GameRef[]) => g.find(x => !x.final) ?? null
+
+// The offseason has no games in the 14 days either side of today, so a club's last game would be missing. This reads the club's whole season so far (one schedule call per club, cached 5 minutes like the rest)
+// and is only asked when the 14-day window holds no finished game.
+const seasonWindow = new Map<string, Promise<GameRef[]>>()
+async function seasonGames(teamId: number, year: number): Promise<GameRef[]> {
+  const key = `${year}:${teamId}`
+  let p = seasonWindow.get(key)
+  if (!p) {
+    p = (async () => {
+      const j = await get<{ dates?: { games?: SchedGame[] }[] }>(`/schedule?sportId=1&teamId=${teamId}&startDate=${year}-02-15&endDate=${iso(new Date())}&gameType=R,F,D,L,W`, 'seasonGames')
+      const out: GameRef[] = []
+      for (const g of (j?.dates ?? []).flatMap(d => d.games ?? [])) {
+        if (g.status?.abstractGameState !== 'Final') continue
+        const home = g.teams.home.team.id === teamId, me = home ? g.teams.home : g.teams.away, opp = home ? g.teams.away : g.teams.home
+        const oppAbbr = MLB_TEAMS.find(t => t.id === opp.team.id)?.abbrev ?? opp.team.abbreviation ?? opp.team.name
+        const ms = (me as { score?: number }).score, os = (opp as { score?: number }).score
+        out.push({ slug: slugifyGame(g), date: g.officialDate ?? g.gameDate.split('T')[0], label: `${home ? 'vs' : 'at'} ${oppAbbr}`, final: true, result: ms != null && os != null ? `${ms > os ? 'W' : 'L'} ${ms}–${os} ${home ? 'vs' : 'at'} ${oppAbbr}` : null })
+      }
+      return out.sort((a, b) => a.date.localeCompare(b.date))
+    })()
+    seasonWindow.set(key, p)
+  }
+  return p
+}
 const lastOf = (g: GameRef[]) => [...g].reverse().find(x => x.final) ?? null
 
 // ─── Teams ───────────────────────────────────────────────────────────────
@@ -71,7 +96,8 @@ export async function getFollowedTeams(slugs: string[]): Promise<FollowedTeam[]>
   for (const r of st?.records ?? []) for (const t of r.teamRecords ?? []) rec.set(t.team.id, `${Number(t.wins)}–${Number(t.losses)}`)
   return Promise.all(teams.map(async t => {
     const g = await gamesAround(t.id)
-    return { slug: t.slug, name: t.name, abbrev: t.abbrev, id: t.id, record: rec.get(t.id) ?? null, last: lastOf(g), next: nextOf(g) }
+    const last = lastOf(g) ?? (await seasonGames(t.id, season)).slice(-1)[0] ?? null
+    return { slug: t.slug, name: t.name, abbrev: t.abbrev, id: t.id, record: rec.get(t.id) ?? null, last, next: nextOf(g) }
   }))
 }
 
@@ -89,7 +115,8 @@ export type FollowedPlayer = {
   raw: Record<string, string>
   /** n = plate appearances (hitters) or batters faced (pitchers) over the whole season, for the percentile minimums */
   seasonN: number
-  lastGame: { date: string; line: string; opp: string; kind: 'Postseason' | 'Regular season' } | null
+  /** fantasy = ESPN-scoring points for that one game (src/lib/fantasy-scoring.ts); null when the game line is missing a field */
+  lastGame: { slug: string | null; date: string; line: string; opp: string; kind: 'Postseason' | 'Regular season'; fantasy: number | null } | null
   /** n = plate appearances (hitters) or batters faced (pitchers) in the last 30 days; rows is null when n is under the minimum */
   change: { n: number; seasonN: number; need: number; unit: string; rows: ChangeRow[] | null }
   next: GameRef | null
@@ -103,6 +130,18 @@ function gameLine(s: Stat, pitcher: boolean, opp: string): string {
   if (pitcher) return `${rate(s.inningsPitched)} IP, ${Number(s.earnedRuns ?? 0)} ER, ${Number(s.strikeOuts ?? 0)} K, ${Number(s.baseOnBalls ?? 0)} BB ${opp}`
   const bits = [Number(s.homeRuns) > 0 ? (Number(s.homeRuns) > 1 ? `${s.homeRuns} HR` : 'HR') : null, Number(s.rbi) > 0 ? `${s.rbi} RBI` : null, Number(s.stolenBases) > 0 ? `${s.stolenBases} SB` : null].filter(Boolean)
   return `${Number(s.hits ?? 0)}-for-${Number(s.atBats ?? 0)}${bits.length ? `, ${bits.join(', ')}` : ''} ${opp}`
+}
+
+/** ESPN-scoring fantasy points for one game line; null when a counting stat is missing rather than a guess. */
+function fantasyOf(s: Stat, pitcher: boolean): number | null {
+  const n = (k: string) => (s[k] == null || s[k] === '' ? 0 : Number(s[k]))
+  if (pitcher) {
+    const ip = parseInningsPitched(s.inningsPitched)
+    if (!Number.isFinite(ip)) return null
+    return scorePitching('ESPN', { ip, k: n('strikeOuts'), er: n('earnedRuns'), bb: n('baseOnBalls'), h: n('hits'), w: n('wins'), sv: n('saves'), hld: n('holds') }).points
+  }
+  if (s.atBats == null) return null
+  return scoreHitting('ESPN', { singles: singlesFromHits(n('hits'), n('doubles'), n('triples'), n('homeRuns')), doubles: n('doubles'), triples: n('triples'), hr: n('homeRuns'), r: n('runs'), rbi: n('rbi'), bb: n('baseOnBalls'), k: n('strikeOuts'), sb: n('stolenBases'), hbp: n('hitByPitch'), cs: n('caughtStealing') }).points
 }
 
 const num = (v: string | number | undefined) => (v == null || v === '' ? null : Number(v))
@@ -134,11 +173,20 @@ async function onePlayer(id: number, name: string, statsSeason: number): Promise
   const pos = p?.primaryPosition?.abbreviation ?? null
   const pitcher = pos === 'P'
   const group = pitcher ? 'pitching' : 'hitting'
-  const [seasonR, last30R, logR, postR] = await Promise.all([
-    get<StatsResp>(`/people/${id}/stats?stats=season&group=${group}&season=${statsSeason}`, 'getFollowedPlayers'),
-    get<StatsResp>(`/people/${id}/stats?stats=byDateRange&group=${group}&startDate=${iso(shift(-30))}&endDate=${iso(new Date())}&season=${season}`, 'getFollowedPlayers'),
-    get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=R`, 'getFollowedPlayers'),
-    get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=P`, 'getFollowedPlayers'),
+  // MLB first; a player with no MLB season line is read at the minor-league level that has one (Triple-A 11, Double-A 12, High-A 13, Single-A 14). sid 1 = MLB.
+  let seasonR = await get<StatsResp>(`/people/${id}/stats?stats=season&group=${group}&season=${statsSeason}`, 'getFollowedPlayers')
+  let sid = 1
+  if (!seasonR?.stats?.[0]?.splits?.[0]) {
+    for (const lv of [11, 12, 13, 14]) {
+      const r = await get<StatsResp>(`/people/${id}/stats?stats=season&group=${group}&season=${statsSeason}&sportId=${lv}`, 'getFollowedPlayers')
+      if (r?.stats?.[0]?.splits?.[0]) { seasonR = r; sid = lv; break }
+    }
+  }
+  const sp = sid === 1 ? '' : `&sportId=${sid}`
+  const [last30R, logR, postR] = await Promise.all([
+    get<StatsResp>(`/people/${id}/stats?stats=byDateRange&group=${group}&startDate=${iso(shift(-30))}&endDate=${iso(new Date())}&season=${season}${sp}`, 'getFollowedPlayers'),
+    get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=R${sp}`, 'getFollowedPlayers'),
+    get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=P${sp}`, 'getFollowedPlayers'),
   ])
   const sStat = seasonR?.stats?.[0]?.splits?.[0]?.stat ?? null
   const lStat = last30R?.stats?.[0]?.splits?.[0]?.stat ?? null
@@ -154,10 +202,12 @@ async function onePlayer(id: number, name: string, statsSeason: number): Promise
   const oppAbbr = MLB_TEAMS.find(t => t.id === lastSplit?.opponent?.id)?.abbrev ?? lastSplit?.opponent?.name ?? ''
   const teamId = p?.currentTeam?.id ?? null
   const games = teamId ? await gamesAround(teamId) : []
+  // the page of that game (its post-game report): from the 14-day window, else from the club's season so far when he last played longer ago than that
+  const lastRef = lastSplit?.date && teamId ? (games.find(x => x.final && x.date === lastSplit.date) ?? (await seasonGames(teamId, statsSeason)).find(x => x.date === lastSplit.date)) : undefined
   const { stats, raw } = tilesOf(sStat, pitcher)
   return {
-    id, name, teamId, teamAbbrev: MLB_TEAMS.find(t => t.id === teamId)?.abbrev ?? null, isPitcher: pitcher, pos, statsSeason, stats, raw, seasonN,
-    lastGame: lastSplit?.stat && lastSplit.date ? { date: lastSplit.date, line: gameLine(lastSplit.stat, pitcher, '').trim(), opp: oppAbbr, kind: lastSplit.gameType === 'R' ? 'Regular season' : 'Postseason' } : null,
+    id, name, teamId, teamAbbrev: MLB_TEAMS.find(t => t.id === teamId)?.abbrev ?? ({ 11: 'AAA', 12: 'AA', 13: 'A+', 14: 'A' } as Record<number, string>)[sid] ?? null, isPitcher: pitcher, pos, statsSeason, stats, raw, seasonN,
+    lastGame: lastSplit?.stat && lastSplit.date ? { slug: lastRef?.slug ?? null, date: lastSplit.date, line: gameLine(lastSplit.stat, pitcher, '').trim(), opp: oppAbbr, kind: lastSplit.gameType === 'R' ? 'Regular season' : 'Postseason', fantasy: lastSplit.stat ? fantasyOf(lastSplit.stat, pitcher) : null } : null,
     change: { n, seasonN, need, unit, rows: lStat && sStat && n >= need ? cols.map(([label, k]) => ({ label, last30: rate(lStat[k]), season: rate(sStat[k]) })) : null },
     next: nextOf(games),
   }
@@ -166,3 +216,6 @@ async function onePlayer(id: number, name: string, statsSeason: number): Promise
 export async function getFollowedPlayers(follows: { player_id: number; player_name: string }[], statsSeason = new Date().getFullYear()): Promise<FollowedPlayer[]> {
   return Promise.all(follows.map(f => onePlayer(f.player_id, f.player_name, statsSeason)))
 }
+
+/** The same throttled, logged MLB Stats API read, for other follow loaders (src/lib/follows/trend-data.ts). */
+export { get as mlbGet }

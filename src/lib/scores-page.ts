@@ -2,6 +2,7 @@
 // Source: MLB Stats API schedule (linescore + decisions hydrated), cached 60 seconds.
 import { mlb } from '@/lib/mlb-cockpit.server-fetch-allowed'
 import { slugifyGame, type MLBGame } from '@/lib/mlb'
+import { MLB_TEAMS } from '@/lib/teams'
 
 type Raw = MLBGame & {
   gameType?: string; seriesDescription?: string; seriesGameNumber?: number; ifNecessary?: string
@@ -62,4 +63,38 @@ export async function nextGameAfter(date: string): Promise<{ date: string; label
     if (g) { const row = toRow(g); return { date: d.date, label: row.label, matchup: `${row.away.abbr} at ${row.home.abbr}` } }
   }
   return null
+}
+
+// ─── Scores strip (the horizontal row of day labels and small score cards above the list) ───
+
+export type StripGame = {
+  gamePk: number; status: string; live: boolean; final: boolean
+  away: { id: number; abbr: string; score: number | null }; home: { id: number; abbr: string; score: number | null }
+  series: string | null   // e.g. "WS G2 | MIL leads 2-0"; regular season: "Series tied 1-1"
+}
+export type StripDay = { date: string; games: StripGame[] }
+type StripRaw = Raw & { seriesStatus?: { result?: string; abbreviation?: string; gameNumber?: number }; linescore?: { currentInning?: number; inningState?: string; currentInningOrdinal?: string }; gameType?: string }
+
+/** Games for the `span` days either side of `date`, grouped by day (days without games are left out), regular season and postseason only. Empty on failure. */
+export async function getStrip(date: string, span = 6): Promise<StripDay[]> {
+  const r = await mlb<{ dates?: { date: string; games: StripRaw[] }[] }>(`/schedule?sportId=1&gameType=R,F,D,L,W&startDate=${shiftDay(date, -span)}&endDate=${shiftDay(date, span)}&hydrate=seriesStatus,linescore`, 120)
+  const abbr = (t: { id: number; abbreviation?: string }) => t.abbreviation ?? MLB_TEAMS.find(x => x.id === t.id)?.abbrev ?? ''
+  return (r?.dates ?? []).filter(d => d.games.length > 0).map(d => ({
+    date: d.date,
+    games: d.games.map((g): StripGame => {
+      const abs = g.status.abstractGameState, final = abs === 'Final', live = abs === 'Live'
+      const extra = final && g.linescore?.currentInning && g.linescore.currentInning > 9 ? `/${g.linescore.currentInning}` : ''
+      const status = final ? (g.status.detailedState === 'Final' ? `FINAL${extra}` : g.status.detailedState.toUpperCase())
+        : live ? [g.linescore?.inningState, g.linescore?.currentInningOrdinal].filter(Boolean).join(' ').toUpperCase() || 'LIVE'
+        : /postponed|cancelle|suspended/i.test(g.status.detailedState) ? g.status.detailedState.toUpperCase()
+        : new Date(g.gameDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).toUpperCase() + ' ET'
+      const ss = g.seriesStatus
+      const series = ss?.result ? (g.gameType !== 'R' && ss.abbreviation && ss.gameNumber ? `${ss.abbreviation} G${ss.gameNumber} | ${ss.result}` : ss.result) : null
+      return {
+        gamePk: g.gamePk, status, live, final, series,
+        away: { id: g.teams.away.team.id, abbr: abbr(g.teams.away.team), score: g.teams.away.score ?? null },
+        home: { id: g.teams.home.team.id, abbr: abbr(g.teams.home.team), score: g.teams.home.score ?? null },
+      }
+    }),
+  }))
 }

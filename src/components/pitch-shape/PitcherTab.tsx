@@ -12,6 +12,7 @@
 // Access: the repertoire route only sends free pitch types (four-seam, sweeper) to a viewer who is not Pro; the A-versus-B change is Pro (as the sandbox's compare is).
 // `isPro` is a REQUIRED prop. Bins come from /api/mlb/pitch-shape/bins, which refuses locked types server-side.
 
+import { playerPath } from '@/lib/player-slug'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { C, Foot } from '@/components/team/ui'
@@ -119,7 +120,7 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
         <img src={headshotCutoutUrl(rep.pitcherId, 320)} alt="" width={84} height={84} style={{ width: 84, height: 84, flex: 'none', objectFit: 'contain', objectPosition: 'center bottom' }} />
         <div style={{ flex: 1, minWidth: 220 }}>
           <div className="pv-k" style={{ color: ORANGE_TEXT }}>Pitcher · {season}</div>
-          <Link href={`/mlb/players/${rep.pitcherId}`} style={{ fontWeight: 800, fontSize: 'clamp(24px,3.4vw,34px)', letterSpacing: '-.02em', color: C.ink, textDecoration: 'none' }}>{rep.name}</Link>
+          <Link href={playerPath(rep.pitcherId, rep.name)} style={{ fontWeight: 800, fontSize: 'clamp(24px,3.4vw,34px)', letterSpacing: '-.02em', color: C.ink, textDecoration: 'none' }}>{rep.name}</Link>
           <div style={{ fontSize: 13.5, color: '#5b5347' }}>{rep.teamAbbr} · {rep.hand === 'L' ? 'left' : 'right'}-handed · {rep.rows.length} pitch type{rep.rows.length === 1 ? '' : 's'}{rep.lockedTypes > 0 ? ` shown, ${rep.lockedTypes} more with Pro` : ''}</div>
         </div>
         <div style={{ color: C.ink }}><FollowIsland kind="player" refId={String(rep.pitcherId)} name={rep.name} /></div>

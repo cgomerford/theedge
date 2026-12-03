@@ -1,20 +1,13 @@
 {
   "crons": [
-    {"path": "/api/cron/refresh-pitcher-stats", "schedule": "0 5,10 * * *"},
-    {"path": "/api/cron/refresh-team-stats",    "schedule": "0 5,10 * * *"},
-{"path": "/api/cron/log-predictions",       "schedule": "5 5,10,14,17,20,23 * * *"},
-{"path": "/api/cron/log-predictions",       "schedule": "40 11 * * *"},
-{"path": "/api/cron/refresh-lineups",       "schedule": "0 14,17,20,23 * * *"},
-{"path": "/api/cron/grade-predictions",     "schedule": "0 9 * * *"},
-{"path": "/api/cron/send-daily-brief",      "schedule": "0 12 * * *"},
-{
-  "path": "/api/cron/key-players-snapshot",
-  "schedule": "*/30 * * * *"
-},
-{ "path": "/api/cron/check-finished-games", "schedule": "*/15 * * * *" },
-{
-  "path": "/api/cron/series-top3-snapshot",
-  "schedule": "0 13,17,21 * * *"
-}
+    { "path": "/api/cron/refresh-pitcher-stats", "schedule": "0 10 * * 3-11" },
+    { "path": "/api/cron/refresh-team-stats",    "schedule": "0 10 * * 3-11" },
+    { "path": "/api/cron/log-predictions",       "schedule": "5 12,17,22 * * 3-11" },
+    { "path": "/api/cron/refresh-lineups",       "schedule": "0 14,17,20,23 * * 3-11" },
+    { "path": "/api/cron/grade-predictions",     "schedule": "0 9 * * 3-11" },
+    { "path": "/api/cron/send-daily-brief",      "schedule": "0 12 * * 3-11" },
+    { "path": "/api/cron/key-players-snapshot",  "schedule": "0 13,15,17,19,21,23 * * 3-11" },
+    { "path": "/api/cron/check-finished-games",  "schedule": "*/15 17-23,0-8 * * 3-11" },
+    { "path": "/api/cron/series-top3-snapshot",  "schedule": "0 13,17,21 * * 3-11" }
   ]
 }

@@ -39,7 +39,7 @@ export default function MockupsHome() {
   return (
     <main style={{ background: C.cream, minHeight: '100vh', padding: '40px 24px 80px', fontFamily: SANS }}>
       <div style={{ maxWidth: 1240, margin: '0 auto' }}>
-        <div style={{ fontSize: 11, color: C.orange, letterSpacing: '.16em' }}>⊕ MOCKUPS</div>
+        <div style={{ fontSize: 11, color: C.orange, letterSpacing: '.16em' }}>MOCKUPS</div>
         <h1 style={{ fontWeight: 800, fontSize: 40, letterSpacing: '-.02em', margin: '6px 0 8px', color: C.ink }}>Mockups, before they&apos;re built.</h1>
         <p style={{ fontSize: 15, color: '#5b5347', maxWidth: 640, lineHeight: 1.5, margin: '0 0 28px' }}>
           Static HTML mockups with sample data, from the <code>mockups/</code> folder. Approve the look here, then it gets built as a real page.

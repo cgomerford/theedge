@@ -11,6 +11,8 @@
 
 'use client'
 
+import { labPath } from '@/lib/player-slug'
+
 import { useState } from 'react'
 import Link from 'next/link'
 import { playerHeadshotUrl } from '@/lib/mlb'
@@ -127,7 +129,7 @@ export default function BatterSelector({
               season={season}
             />
             <div className="pt-3 border-t border-stone-100">
-              <LabFunnelLink href={`/mlb/lab/batting-lab/${selected.player_id}`} label={`See ${selected.player_name} in Batting Lab`} isPro={isPro} />
+              <LabFunnelLink href={labPath('batting', selected.player_id, selected.player_name)} label={`See ${selected.player_name} in Batting Lab`} isPro={isPro} />
             </div>
           </div>
         </DetailModal>
@@ -144,7 +146,7 @@ export default function BatterSelector({
               )}
             </ProGateView>
             <div className="pt-3 border-t border-stone-100">
-              <LabFunnelLink href={`/mlb/lab/batting-lab/${selected.player_id}`} label={`See ${selected.player_name} in Batting Lab`} isPro={isPro} />
+              <LabFunnelLink href={labPath('batting', selected.player_id, selected.player_name)} label={`See ${selected.player_name} in Batting Lab`} isPro={isPro} />
             </div>
           </div>
         </DetailModal>

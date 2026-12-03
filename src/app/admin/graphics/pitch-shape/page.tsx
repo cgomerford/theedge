@@ -14,7 +14,7 @@ export default function PitchShapeGraphicsPage() {
       <style>{css}</style>
       <div className="wrap">
         <div className="topbar">
-          <div className="brand"><span className="mark">⊕</span> X9LAB <span className="sub">/ admin</span></div>
+          <div className="brand">X9LAB <span className="sub">/ admin</span></div>
           <div className="topmeta"><a href="/admin/graphics" style={{ color: 'inherit' }}>← Graphic Blocks</a></div>
         </div>
         <section className="sec card">

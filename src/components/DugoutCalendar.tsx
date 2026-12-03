@@ -257,7 +257,7 @@ export default function DugoutCalendar({
       >
         <div>
           <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500 mb-0.5">
-            ⊕ {teamShort} · Season at a glance
+            {teamShort} · Season at a glance
           </div>
           <h2 className="font-serif text-3xl font-light text-stone-900 leading-none tracking-tight">
             {getMonthName(currentMonth)}

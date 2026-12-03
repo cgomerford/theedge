@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterHotZones } from '@/lib/hot-zones'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 3600
 
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
     const all = (await getBatterHotZones(Number(playerId)))['all']
     if (!all) return NextResponse.json({ zones: {} })
     const zones = Object.fromEntries(Object.entries(all.zones).map(([z, c]) => [z, { xwoba: c.xwoba ?? null, pitches: c.pitches ?? 0 }]))
-    return NextResponse.json({ zones: { all: { player_id: all.player_id, player_name: all.player_name, total_pitches: all.total_pitches, zones } } })
+    return publicJson({ zones: { all: { player_id: all.player_id, player_name: all.player_name, total_pitches: all.total_pitches, zones } } }, 3600)
   } catch (err) {
     log.error('batter-zones/summary', 'failed', err)
     return NextResponse.json({ zones: {} }, { status: 500 })

@@ -215,7 +215,7 @@ export default function WeeklyWrapBoard({ data }: { data: WeeklyWrapData }) {
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <div className="font-mono text-[10px] uppercase tracking-widest text-[#7C3AED] font-bold mb-1">
-              ⊕ Weekly Wrap
+              Weekly Wrap
             </div>
             <h1 className="font-serif text-3xl md:text-4xl font-bold tracking-tight leading-none">
               The week in review<span className="text-[#FF5722]">.</span>

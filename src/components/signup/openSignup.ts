@@ -1,8 +1,15 @@
-// Opens the pop-up signup form from anywhere on the client: openSignup('header'). The dialog itself is mounted
-// once in the root layout (SignupModal) and listens for this event.
+// Routes any client-side signup prompt directly to the dedicated /signup page (preserving source and return_to).
+// OPEN_SIGNUP_EVENT stays exported for compatibility with any listeners still mounted.
 export const OPEN_SIGNUP_EVENT = 'x9-open-signup'
 
 export function openSignup(source: string) {
   if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent(OPEN_SIGNUP_EVENT, { detail: { source } }))
+  const params = new URLSearchParams()
+  if (source) params.set('source', source)
+  const current = window.location.pathname + window.location.search
+  if (current && current !== '/signup' && current !== '/login') {
+    params.set('return_to', current)
+  }
+  const qs = params.toString()
+  window.location.assign(qs ? `/signup?${qs}` : '/signup')
 }

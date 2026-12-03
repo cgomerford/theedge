@@ -105,7 +105,7 @@ function StatcastGroup({
   return (
     <div className="bg-white border border-stone-200 rounded-xl p-5">
       <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-1">
-        ⊕ {title}
+        {title}
       </div>
       {note && <p className="text-[10px] font-serif italic text-stone-400 mb-3">{note}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">

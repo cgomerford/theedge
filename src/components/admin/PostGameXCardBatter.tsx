@@ -25,7 +25,7 @@ type Props = {
 }
 
 function mlbHeadshot(batterId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_180,q_auto:best/v1/people/${batterId}/headshot/silo/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${batterId}/headshot/67/current`
 }
 
 export default function PostGameXCardBatter({ batter, battedBalls, pitchLog, teamColor, teamAbbr, opponentAbbr, grade, gameInfo }: Props) {

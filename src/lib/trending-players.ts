@@ -211,7 +211,7 @@ function buildBatterTweetText(b: { name: string; teamAbbr: string; avg: number; 
   const opsStr = b.ops.toFixed(3).replace(/^0/, '')
   const hrPart = b.hr > 0 ? `${b.hr} HR, ` : ''
   const levelTag = level === 'mlb' ? '#MLB' : level === 'aaa' ? '#MiLB #TripleA' : '#MiLB #DoubleA'
-  return `${b.name} (${b.teamAbbr}) is heating up — ${avgStr} AVG, ${opsStr} OPS, ${hrPart}${b.rbi} RBI, ${b.r} R over his last ${b.gamesCounted}. ${levelTag} ⊕`
+  return `${b.name} (${b.teamAbbr}) is heating up — ${avgStr} AVG, ${opsStr} OPS, ${hrPart}${b.rbi} RBI, ${b.r} R over his last ${b.gamesCounted}. ${levelTag}`
 }
 
 function buildPitcherTweetText(
@@ -220,7 +220,7 @@ function buildPitcherTweetText(
 ): string {
   const levelTag = level === 'mlb' ? '#MLB' : level === 'aaa' ? '#MiLB #TripleA' : '#MiLB #DoubleA'
   const roleWord = p.role === 'starter' ? `over his last ${p.gamesCounted} starts` : `over his last ${p.gamesCounted} outings`
-  return `${p.name} (${p.teamAbbr}) is dealing — ${p.era.toFixed(2)} ERA, ${p.whip.toFixed(2)} WHIP, ${p.k} K in ${p.ip} IP ${roleWord}. ${levelTag} ⊕`
+  return `${p.name} (${p.teamAbbr}) is dealing — ${p.era.toFixed(2)} ERA, ${p.whip.toFixed(2)} WHIP, ${p.k} K in ${p.ip} IP ${roleWord}. ${levelTag}`
 }
 
 // ── Batters ──────────────────────────────────────────────────────────

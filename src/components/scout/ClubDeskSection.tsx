@@ -1,6 +1,7 @@
 // src/components/scout/ClubDeskSection.tsx: Club, form & park tab body (server). For each club: who is available (getClubStatus), who they are (getRosterProfiles), the form windows
 // and trend explorer (getTeamTrend); once: tonight's park (getParkDeep, getParkFactor). Triple-A and Double-A rosters are server components wrapped in Suspense and handed to the
 // client ClubLab as slots, so a slow affiliate fetch never holds up the MLB view. Nothing is fetched by the browser.
+import BaseTrot from '@/components/BaseTrot'
 import { Suspense } from 'react'
 import { Headshot } from '@/components/home/Logo'
 import { getClubStatus, type ClubPlayer } from '@/lib/scout/club-status'
@@ -70,7 +71,7 @@ async function load(club: ScoutClub, ctx: ScoutContext): Promise<ClubDeskSide> {
     contractsLoaded: profiles?.contractsLoaded ?? false,
     trend: trend ? { l7: trend.l7, l15: trend.l15, l30: trend.l30, seasonXwoba: trend.seasonXwoba, seasonWoba: trend.seasonWoba, verdict: trend.verdict } : null,
     explorer: trend?.explorer ?? null,
-    minors: Object.fromEntries(MINOR_LEVELS.map(l => [String(l.sportId), { label: l.label, node: <Suspense fallback={<p style={{ fontSize: 14, color: '#8a8275' }}>Loading the {l.label} roster…</p>}><MinorPanel club={club} sportId={l.sportId} label={l.label} on40={on40} ctx={ctx} /></Suspense> }])),
+    minors: Object.fromEntries(MINOR_LEVELS.map(l => [String(l.sportId), { label: l.label, node: <Suspense fallback={<BaseTrot what={`the ${l.label} roster`} />}><MinorPanel club={club} sportId={l.sportId} label={l.label} on40={on40} ctx={ctx} /></Suspense> }])),
   }
 }
 

@@ -27,7 +27,7 @@ type Props = {
 }
 
 function mlbHeadshot(pitcherId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_180,q_auto:best/v1/people/${pitcherId}/headshot/silo/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${pitcherId}/headshot/67/current`
 }
 function outsToIP(outs: number): string {
   return `${Math.floor(outs / 3)}.${outs % 3}`

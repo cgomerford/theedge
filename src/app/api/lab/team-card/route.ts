@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
 import { TEAM_CONTEXT_GROUPS } from '@/lib/player-stats'
+import { publicJson } from '@/lib/cache-headers'
 
 type PercentileResult = { rank: number; poolSize: number; percentile: number }
 type Row = { team_id: number; [k: string]: unknown }
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ team, percentiles })
+    return publicJson({ team, percentiles }, 3600)
   } catch (e) {
     return NextResponse.json(
       { error: 'Failed to load team card', detail: e instanceof Error ? e.message : String(e) },

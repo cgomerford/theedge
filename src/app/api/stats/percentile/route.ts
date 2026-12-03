@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMetricPercentile } from '@/lib/lab'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 const BATTER_METRICS = ['ops', 'avg', 'obp', 'slg', 'homeRuns', 'rbi', 'stolenBases', 'hits', 'totalBases', 'baseOnBalls'] as const
 const PITCHER_METRICS = ['era', 'whip', 'k9'] as const
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
         return { key: metric, label: LABELS[metric], percentile: result?.percentile ?? null }
       })
     )
-    return NextResponse.json({ percentiles: results })
+    return publicJson({ percentiles: results }, 3600)
   } catch (err) {
     log.error('percentile', 'percentile route failed', err)
     return NextResponse.json({ percentiles: metrics.map(m => ({ key: m, label: LABELS[m], percentile: null })) }, { status: 200 })

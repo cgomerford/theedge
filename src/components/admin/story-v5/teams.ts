@@ -19,7 +19,7 @@ const T: Record<number, { primary: string; light: string }> = {
 }
 
 export const logoUrl = (teamId: number) => `https://www.mlbstatic.com/team-logos/${teamId}.svg`
-export const headshotUrl = (playerId: number) => `https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/${playerId}/headshot/67/current`
+export const headshotUrl = (playerId: number) => `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${playerId}/headshot/67/current`
 
 /** Null when the team id is not in the table (a loud error upstream, never a guessed colour). */
 export function teamInfo(id: number, abbr: string, name: string, nickname: string): TeamInfo | null {

@@ -552,10 +552,10 @@ export type RepertoireRow = {
   pitchType: string; nPitches: number; velo: number; ivb: number; hb: number; slot: number
   nSwings: number; nWhiffs: number; diag: Diag
 }
-export type Repertoire = { pitcherId: number; name: string; teamAbbr: string; hand: Hand; season: number; rows: RepertoireRow[]; /** pitch types left out because they are Pro */ lockedTypes: number }
+export type Repertoire = { pitcherId: number; /** every pitch he threw that season across all his stored pitch types, locked ones included: the denominator for usage, so a free viewer who sees one type still sees its true share */ totalPitches: number; name: string; teamAbbr: string; hand: Hand; season: number; rows: RepertoireRow[]; /** pitch types left out because they are Pro */ lockedTypes: number }
 
 /**
- * Every pitch type one pitcher threw that season (50+ pitches, as the writer keeps), with his own results and diagnostics. A viewer who is not Pro only gets the free
+ * Every pitch type one pitcher threw that season (10+ pitches, as the writer keeps; a small sample is tagged thin by the app), with his own results and diagnostics. A viewer who is not Pro only gets the free
  * pitch types (four-seam and sweeper); the rest are counted in lockedTypes and never sent. null when he has no rows (empty state).
  */
 export async function getPitcherRepertoire(pitcherId: number, season: number, proTypes: boolean, level: Level = 'mlb'): Promise<Repertoire | null> {
@@ -574,7 +574,7 @@ export async function getPitcherRepertoire(pitcherId: number, season: number, pr
     pitchType: r.pitch_type, nPitches: r.n_pitches, velo: Number(r.velo), ivb: Number(r.ivb), hb: Number(r.hb), slot: Number(r.slot),
     nSwings: r.n_swings ?? 0, nWhiffs: r.n_whiffs ?? 0, diag: diagOf(r),
   }))
-  return { pitcherId, name: all[0].pitcher_name, teamAbbr: all[0].team_abbr ?? '', hand: all[0].p_throws === 'L' ? 'L' : 'R', season, rows, lockedTypes: all.filter(r => !ok(r.pitch_type) && r.pitch_type in PITCH_NAMES).length }
+  return { pitcherId, totalPitches: all.reduce((t, r) => t + r.n_pitches, 0), name: all[0].pitcher_name, teamAbbr: all[0].team_abbr ?? '', hand: all[0].p_throws === 'L' ? 'L' : 'R', season, rows, lockedTypes: all.filter(r => !ok(r.pitch_type) && r.pitch_type in PITCH_NAMES).length }
 }
 
 /** One pitcher's sampled pitches (up to 60) as [hb, ivb], for drawing his dots. [] when he has none. */

@@ -45,7 +45,7 @@ export default function HeroSection({ team, profile: p, followSlot }: { team: Te
           <img src={teamLogo(team.id)} alt={team.name} referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: C.yellow, marginBottom: 6 }}>⊕ Team profile · {team.league} {team.division} · {p.season}</div>
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: C.yellow, marginBottom: 6 }}>Team profile · {team.league} {team.division} · {p.season}</div>
           <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(34px, 5.6vw, 56px)', lineHeight: 1, color: on, letterSpacing: '-.02em' }}>{team.name}</h1>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginTop: 10, fontFamily: MONO, fontSize: 12, color: on }}>
             <span style={{ opacity: 0.85 }}>{ordinal(s.divRank)} in {team.league} {team.division} · {s.gb === '-' ? 'leads the division' : `${s.gb} GB`}</span>

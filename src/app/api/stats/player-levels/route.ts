@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPlayerLevelStats } from '@/lib/player-levels'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,5 +11,5 @@ export async function GET(req: NextRequest) {
   const season = Number(searchParams.get('season') ?? new Date().getFullYear())
   if (!playerId) return NextResponse.json({ error: 'playerId required' }, { status: 400 })
   const levels = await getPlayerLevelStats(playerId, subject, season)
-  return NextResponse.json({ levels })
+  return publicJson({ levels }, 3600)
 }

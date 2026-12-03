@@ -13,7 +13,11 @@ type Opt = { value: string; label: string }
 export type PitchOpt = { code: string; name: string; locked: boolean }
 export type HisPitch = { code: string; name: string; n: number; href: string }
 
-export default function ShapeControls({ level, type, hand, view, pitcher = null, levels, types, repertoire = [], lockedTypes = 0, levelName, handName, variant = 'card' }: {
+export default function ShapeControls({ level, type, hand, view, pitcher = null, levels, types, repertoire = [], lockedTypes = 0, levelName, handName, variant = 'card', hideBack = false, teams = [], team = '' }: {
+  /** the clubs to choose from (column variant) and the one chosen; kept in the address so it stays chosen as the pitch changes */
+  teams?: string[]; team?: string
+  /** no "Back to the league view" (the Pitching Lab's Shape tab is only about the one pitcher) */
+  hideBack?: boolean
   /** 'card' lays the filters out as rows of buttons; 'column' stacks them as dropdowns, for the narrow column beside the league banner */
   variant?: 'card' | 'column'
   level: string; type: string | null; hand: string; view: 'one' | 'all' | 'compare'
@@ -24,13 +28,16 @@ export default function ShapeControls({ level, type, hand, view, pitcher = null,
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
-  const go = (o: Partial<{ level: string; type: string; hand: string; view: string }>) => {
-    const v = { level, type: type ?? '', hand, view, ...o }
+  const go = (o: Partial<{ level: string; type: string; hand: string; view: string; team: string }>) => {
+    const v = { level, type: type ?? '', hand, view, team, ...o }
     const q = new URLSearchParams()
     if (v.level && v.level !== 'mlb') q.set('level', v.level)
     if (v.type) q.set('type', v.type)
     if (v.hand && v.hand !== 'R') q.set('hand', v.hand)
     if (v.view !== 'one') q.set('view', v.view)
+    if (v.team) q.set('team', v.team)
+    const tabNow = new URLSearchParams(window.location.search).get('tab')
+    if (tabNow) q.set('tab', tabNow)   // moving through the pitches keeps the tab you are on
     if (new URLSearchParams(window.location.search).get('ui') === 'v2') q.set('ui', 'v2')   // keep the page design the viewer is comparing
     const s = q.toString()
     start(() => router.push(`/mlb/lab/pitch-shape${s ? `?${s}` : ''}`, { scroll: false }))
@@ -53,7 +60,7 @@ export default function ShapeControls({ level, type, hand, view, pitcher = null,
             {lockedTypes > 0 && <span style={{ alignSelf: 'center', fontSize: 12.5, color: '#6b6355' }}>+ {lockedTypes} more pitch type{lockedTypes === 1 ? '' : 's'} in Pro</span>}
           </div>
         </div>
-        <button type="button" onClick={() => go({})} style={{ border: 0, background: 'none', color: C.orange, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, minHeight: 40, marginLeft: 'auto' }}>← Back to the league view</button>
+        {!hideBack && <button type="button" onClick={() => go({})} style={{ border: 0, background: 'none', color: C.orange, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, minHeight: 40, marginLeft: 'auto' }}>← Back to the league view</button>}
       </div>
     )
   }
@@ -74,6 +81,10 @@ export default function ShapeControls({ level, type, hand, view, pitcher = null,
           <select style={sel} value={hand} onChange={e => go({ hand: e.target.value })}>
             <option value="R">Right-handed pitchers</option><option value="L">Left-handed pitchers</option><option value="B">Both (left- and right-handed)</option>
           </select></label>
+        {teams.length > 0 && <label><span style={k}>Team</span>
+          <select style={sel} value={team} onChange={e => go({ team: e.target.value })}>
+            <option value="">Any team</option>{teams.map(t => <option key={t} value={t}>{t}</option>)}
+          </select></label>}
         <label><span style={k}>Pitch type</span>
           <select style={sel} value={type ?? ''} disabled={view === 'all' || types.length === 0} onChange={e => go({ type: e.target.value })}>
             {view === 'all' ? <option value="">All pitch types</option> : null}

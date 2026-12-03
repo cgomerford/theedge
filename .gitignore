@@ -56,3 +56,11 @@ story-v5-out/
 /confirm/
 /x9lab_cache/
 /x9lab_output/
+
+# xSit+ pipeline: local parquet cache and the virtualenv
+pipeline/cache/
+# Shape Lab v2: local Savant / MLB download cache and model outputs
+scripts/shape_lab_v2/cache/
+venv-xsit/
+# Biomechanics Lab: Python 3.12 virtualenv (pose models, torch) and local-only clip/overlay footage
+venv-biomech/

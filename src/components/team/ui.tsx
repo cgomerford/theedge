@@ -11,6 +11,8 @@
 // Rank language: "3rd of 30", green → red by rank. A rank chip is always
 // accompanied by the number it ranks — never shown alone.
 
+import { snapHeadshotWidth } from '@/lib/headshot-width'
+import { playerPath } from '@/lib/player-slug'
 import XMark from '@/components/XMark'
 import Link from 'next/link'
 import type { Metric } from '@/lib/team-profile'
@@ -172,12 +174,13 @@ export function StackedBar({ segments, height = 22 }: { segments: { label: strin
   )
 }
 
-export function PlayerLink({ id, children }: { id: number; children: React.ReactNode }) {
-  return <Link href={`/mlb/players/${id}`} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{children}</Link>
+export function PlayerLink({ id, name, children }: { id: number; name?: string; children: React.ReactNode }) {
+  // the name in the address helps search; fall back to the link text when it is a plain string
+  return <Link href={playerPath(id, name ?? (typeof children === 'string' ? children : null))} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{children}</Link>
 }
 
 export function headshot(id: number, w = 120): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_${w},q_auto:best/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(w)},q_auto:best/v1/people/${id}/headshot/67/current`
 }
 export function teamLogo(id: number): string {
   return `https://www.mlbstatic.com/team-logos/${id}.svg`

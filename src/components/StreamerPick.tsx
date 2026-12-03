@@ -70,7 +70,7 @@ export default function StreamerPick({ result, isPro = false }: Props) {
 
       {/* Section label */}
       <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-3">
-        ⊕ The Streamer Pick · Fantasy
+        The Streamer Pick · Fantasy
       </div>
 
       {/* Header row: name + tier badge */}

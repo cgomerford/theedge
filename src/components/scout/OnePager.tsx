@@ -5,6 +5,8 @@
 // Lineups, Bullpen & late game, Run game, defense & park). Server component, free for everyone; descriptions of what has happened, not predictions.
 // Data: lib/scout/one-pager.ts. A part with no data says so instead of guessing.
 
+import { labPath } from '@/lib/player-slug'
+
 import Link from 'next/link'
 import { Headshot, TeamMark } from '@/components/home/Logo'
 import { C, SANS } from '@/components/team/ui'
@@ -90,7 +92,7 @@ function ClubPage({ d }: { d: ClubOnePager }) {
               {lineup.batters.map(b => (
                 <tr key={b.player_id} style={{ borderTop: `1px solid ${C.soft}` }}>
                   <td style={{ padding: '5px 0', color: C.mute }}>{b.batting_order}</td>
-                  <td><Link href={`/mlb/lab/batting-lab/${b.player_id}`} style={{ color: C.ink, textDecoration: 'none', fontWeight: 800 }}>{b.player_name}</Link> <span style={{ color: C.faint, fontSize: 11 }}>{b.position}</span></td>
+                  <td><Link href={labPath('batting', b.player_id, b.player_name)} style={{ color: C.ink, textDecoration: 'none', fontWeight: 800 }}>{b.player_name}</Link> <span style={{ color: C.faint, fontSize: 11 }}>{b.position}</span></td>
                   <td style={{ textAlign: 'center' }}>{b.switch_hitter ? 'S' : b.bat_side ?? '—'}</td>
                   <td style={{ textAlign: 'center' }}>{f3(b.season_avg)}</td><td style={{ textAlign: 'center' }}>{f3(b.season_ops)}</td>
                 </tr>
@@ -105,7 +107,7 @@ function ClubPage({ d }: { d: ClubOnePager }) {
         {d.bench.length ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
             {d.bench.map(h => (
-              <Link key={h.id} href={`/mlb/lab/batting-lab/${h.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${C.line}`, borderRadius: 999, padding: '3px 10px 3px 4px', textDecoration: 'none', color: C.ink, fontSize: 12, fontWeight: 800 }}>
+              <Link key={h.id} href={labPath('batting', h.id, h.name)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${C.line}`, borderRadius: 999, padding: '3px 10px 3px 4px', textDecoration: 'none', color: C.ink, fontSize: 12, fontWeight: 800 }}>
                 <Headshot id={h.id} name={h.name} size={24} />{h.name} <span style={{ color: C.faint, fontWeight: 600 }}>{h.pos} · {f3(h.ops)} OPS · {h.pa} PA</span>
               </Link>
             ))}

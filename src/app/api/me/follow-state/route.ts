@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentSubscriber } from '@/lib/auth'
 import { getFollowState } from '@/lib/follows'
+import { isProViewer } from '@/lib/require-pro'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,5 +14,5 @@ export async function GET(req: Request) {
   const sub = await getCurrentSubscriber()
   if (!sub || !ref) return NextResponse.json({ signedIn: false }, { headers: { 'Cache-Control': 'private, no-store' } })
   const st = await getFollowState(sub, kind, ref)
-  return NextResponse.json({ signedIn: true, ...st }, { headers: { 'Cache-Control': 'private, no-store' } })
+  return NextResponse.json({ signedIn: true, isPro: await isProViewer(), ...st }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

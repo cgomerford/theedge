@@ -64,7 +64,7 @@ export default function ChartBuilderRail({ playerId, isPitcher }: { playerId: nu
   return (
     <div className="sticky top-6 bg-white border border-stone-200 rounded-xl p-4">
       <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-1">
-        ⊕ Build a chart
+        Build a chart
       </div>
       <p className="text-[10px] font-serif italic text-stone-400 mb-4">
         Pick a stat and a window — rolling average over this season's games.

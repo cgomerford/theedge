@@ -189,7 +189,7 @@ export function generateTweetCopy(
   }
 
   return [
-    `⊕ Top 3 For The Series — ${teamName}`,
+    `Top 3 For The Series — ${teamName}`,
     ``,
     `${top.player_name} leads the read: ${leanText(top.series_score).toLowerCase()} across the confirmed starters left in this series.`,
     ``,
@@ -315,7 +315,7 @@ function ShareCardInner({
                 letterSpacing: 1.4,
               }}
             >
-              ⊕ NO. 1 READ
+              NO. 1 READ
             </div>
 
             <div

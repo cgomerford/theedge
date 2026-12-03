@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPitcherZoneArsenal } from '@/lib/pitcher-arsenal'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 3600
 
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
       low_sample: Object.values(p.zones).every(z => z.low_sample),
       zones: Object.fromEntries(Object.entries(p.zones).map(([z, c]) => [z, { usage_pct: c.usage_pct, ba_against: c.ba_against, pitches: c.pitches, low_sample: c.low_sample }])),
     }]))
-    return NextResponse.json({ arsenal: { all: { player_id: all.player_id, player_name: all.player_name, total_pitches: all.total_pitches, arsenal: pitches } } })
+    return publicJson({ arsenal: { all: { player_id: all.player_id, player_name: all.player_name, total_pitches: all.total_pitches, arsenal: pitches } } }, 3600)
   } catch (err) {
     log.error('zone-arsenal/summary', 'failed', err)
     return NextResponse.json({ arsenal: {} }, { status: 500 })

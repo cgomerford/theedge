@@ -261,7 +261,7 @@ export default function MLBLeaderboardPage({ initialBoards, categories, windows,
 
       {/* ── Header ─────────────────────────────────────────── */}
       <div className="mb-8">
-        <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 mb-2">⊕ League leaders</div>
+        <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 mb-2">League leaders</div>
         <h1 className="text-3xl md:text-4xl font-serif font-light text-stone-900 leading-tight">
           Who&apos;s leading baseball<span className="text-orange-600">.</span>
         </h1>

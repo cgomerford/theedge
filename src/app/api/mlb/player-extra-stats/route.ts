@@ -21,6 +21,7 @@ import { getBatterVenueRecord } from '@/lib/batter-venue-record'
 import { getPitcherVenueRecord } from '@/lib/pitcher-venue-record'
 import { getBatterVsPitcher } from '@/lib/batter-stats'
 import { fetchHittingSplit, fetchPitchingSplit } from '@/lib/player-splits'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,10 +44,10 @@ export async function GET(req: NextRequest) {
       fetchPitchingSplit(playerId, season, 'risp'),
       fetchPitchingSplit(playerId, season, 'e'),
     ])
-    return NextResponse.json({
+    return publicJson({
       parkRecord: venueName ? findVenueRow(parkRows, venueName) : null,
       risp, basesEmpty,
-    })
+    }, 3600)
   }
 
   const opposingPitcherId = Number(searchParams.get('opposingPitcherId') ?? 0)
@@ -56,8 +57,8 @@ export async function GET(req: NextRequest) {
     fetchHittingSplit(playerId, season, 'risp'),
     fetchHittingSplit(playerId, season, 'l'),
   ])
-  return NextResponse.json({
+  return publicJson({
     parkRecord: venueName ? findVenueRow(parkRows, venueName) : null,
     vsPitcher, risp, basesLoaded,
-  })
+  }, 3600)
 }

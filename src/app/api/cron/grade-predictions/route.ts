@@ -35,7 +35,7 @@ if (!isValid) {
 
     const { data: predictions, error: fetchError } = await supa
       .from('edge_predictions')
-      .select('*')
+      .select('id, game_pk, game_date, confidence_tier, predicted_winner')
       .is('graded_at', null)
       .gte('game_date', threeDaysAgo)
       .lte('game_date', yesterday)

@@ -1,5 +1,6 @@
 // The player page body, rendered on the server: latest game, last 5, season line + career, arsenal / vs pitch type, zones (the one gate),
 // percentiles, what changed + splits. Plain divider rows and tables; no cards inside cards, no tabs.
+import { labPath, playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Headshot, TeamMark } from '@/components/home/Logo'
@@ -162,6 +163,7 @@ export function SeasonReadout({ o }: { o: PlayerOverview }) {
   )
 }
 
+import SimilarSnippet from '@/components/similar-pitchers/SimilarSnippet'
 import CareerTableClient, { type CareerLine } from './CareerTableClient'
 
 export function CareerTable({ o, data }: { o: PlayerOverview; data: PlayerPageData }) {
@@ -285,9 +287,10 @@ export function Percentiles({ o }: { o: PlayerOverview }) {
   const small = o.lineN < MIN_SAMPLE.pitcherPercentileBF
   return (
     <>
+      <style>{`.pl-pct-row{display:grid;grid-template-columns:84px 1fr 112px;align-items:center;gap:10px}@media (max-width:480px){.pl-pct-row{grid-template-columns:72px 1fr 94px;gap:8px}}`}</style>
       <div style={{ display: 'grid', gap: 6 }}>
         {p.stats.filter(s => s.percentile != null).map(s => (
-          <div key={s.key} style={{ display: 'grid', gridTemplateColumns: '84px 1fr 112px', alignItems: 'center', gap: 10, fontSize: 14, ...num }}>
+          <div key={s.key} className="pl-pct-row" style={{ fontSize: 14, ...num }}>
             <span style={{ fontWeight: 700 }}>{s.label}</span>
             <span style={{ background: '#f1eee6', height: 10, borderRadius: 5 }}><span style={{ display: 'block', height: 10, borderRadius: 5, background: pctBar(s.percentile as number), width: `${Math.max(s.percentile as number, 2)}%` }} /></span>
             <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><span style={{ fontSize: 13, color: '#5b5347' }}>{s.value}{small ? <Star /> : null}</span> <b style={{ fontSize: 17, fontWeight: 800, color: pctText(s.percentile as number), display: 'inline-block', minWidth: 42 }}>{ordinal(s.percentile as number)}</b></span>
@@ -326,8 +329,9 @@ export function Splits({ o }: { o: PlayerOverview }) {
 /** A clear pointer from the player page to the lab for a deeper view. Two-way players get both. */
 export function GoDeeper({ data, current }: { data: PlayerPageData; current?: 'player' | 'batting' | 'pitching' }) {
   const id = data.identity.id
-  const bat = { href: `/mlb/lab/batting-lab/${id}`, label: 'Batting Lab', note: 'swing, contact, zones, pitch types, head-to-head' }
-  const pit = { href: `/mlb/lab/pitching-lab/${id}`, label: 'Pitching Lab', note: 'arsenal, location, shape, sequencing, head-to-head' }
+  const nm = data.identity.fullName
+  const bat = { href: labPath('batting', id, nm), label: 'Batting Lab', note: 'swing, contact, zones, pitch types, head-to-head' }
+  const pit = { href: labPath('pitching', id, nm), label: 'Pitching Lab', note: 'arsenal, location, shape, sequencing, head-to-head' }
   const links = data.identity.isPitcher ? [pit] : [bat]
   if (data.identity.primaryPosition.abbreviation === 'TWP' || (data.yearByYearHitting.length > 0 && data.yearByYearPitching.length > 0)) { if (!links.includes(bat)) links.push(bat); if (!links.includes(pit)) links.push(pit) }
   return (
@@ -336,13 +340,14 @@ export function GoDeeper({ data, current }: { data: PlayerPageData; current?: 'p
       {links.map(l => (
         <span key={l.href}><Link href={l.href} style={{ color: '#FF5722', fontWeight: 800 }}>{l.label} →</Link> <span style={{ color: MUTE }}>{l.note}</span></span>
       ))}
-      {current && current !== 'player' ? <Link href={`/mlb/players/${id}`} style={{ color: '#FF5722', fontWeight: 800 }}>Player page →</Link> : null}
+      {current && current !== 'player' ? <Link href={playerPath(id, nm)} style={{ color: '#FF5722', fontWeight: 800 }}>Player page →</Link> : null}
     </div>
   )
 }
 
 /** The shared body: main column + right rail. Zones (the gate) are passed in by the player page; the lab overview leaves them to the lab tabs. */
-export function OverviewBody({ o, data }: { o: PlayerOverview; data: PlayerPageData }) {
+/** The long per-level "Pitch shape" tables are no longer on the profile (George, 2026-11-14): the page keeps only "Which MLB pitcher he is like". `showShape` is kept so callers still compile; it does nothing now. */
+export function OverviewBody({ o, data }: { o: PlayerOverview; data: PlayerPageData; showShape?: boolean }) {
   const lv = o.isMlb ? '' : ` at ${o.level.name}`
   return (
     <>
@@ -351,6 +356,7 @@ export function OverviewBody({ o, data }: { o: PlayerOverview; data: PlayerPageD
         <div style={{ minWidth: 0 }}>
           <Section title={`Last 5 games${lv}`}><LastFive o={o} /></Section>
           <Section title={data.identity.isPitcher ? 'Arsenal' : 'vs pitch type'}><Arsenal o={o} playerId={data.identity.id} /></Section>
+          {data.identity.isPitcher && <Section title="Who he throws like" sub="His closest MLB comps, the same as the Similar pitchers tab"><SimilarSnippet playerId={data.identity.id} name={data.identity.fullName ?? 'He'} levelKey={o.level.key} /></Section>}
           <Section title="Career" sub={o.isMlb ? undefined : 'Every level he has played at'}><CareerTable o={o} data={data} /></Section>
         </div>
         <aside className="pl-rail" aria-label="Season summary">

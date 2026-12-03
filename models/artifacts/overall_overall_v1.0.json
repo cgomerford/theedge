@@ -1,0 +1,12 @@
+{
+ "method_version": "overall_v1.0",
+ "rho": 1.1118939604940146,
+ "rho_fitted": 1.1118939604940146,
+ "rho_ci95": [
+  0.5736845526818304,
+  1.7054355581423888
+ ],
+ "n": 635,
+ "min_pitches": 500,
+ "formula": "overall = 50 + (stuff-50) + rho*(command-50), clamped 20-80"
+}

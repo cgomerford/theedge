@@ -75,7 +75,7 @@ export default function StatLineCard(p: StatLineCardProps) {
 
       {/* top row: brand + game context */}
       <div style={{ position: 'absolute', left: padX, top, width: w - photoSize - padX + 40 }}>
-        <div style={{ fontWeight: 700, fontSize: 34, letterSpacing: '.14em', textTransform: 'uppercase' }}>⊕ x9Lab</div>
+        <div style={{ fontWeight: 700, fontSize: 34, letterSpacing: '.14em', textTransform: 'uppercase' }}>x9Lab</div>
         {p.context && <div style={{ fontFamily: MONO, fontSize: 32, color: faint, marginTop: 10, lineHeight: 1.25 }}>{p.context}</div>}
       </div>
 

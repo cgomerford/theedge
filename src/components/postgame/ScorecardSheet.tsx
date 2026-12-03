@@ -115,7 +115,7 @@ export function ScorecardSheet({ sc, team, opp, visitor }: { sc: Scorecard; team
     <section style={{ background: PAPER, padding: 22, width: 'fit-content', boxShadow: '0 1px 0 #d8d4c8, 0 14px 40px rgba(0,0,0,.12)', color: PRINT }}>
       <div style={{ background: PRINT, color: PAPER, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', margin: '-22px -22px 14px', borderBottom: `4px solid ${ORANGE}` }}>
         <span className={display.className} style={{ fontSize: 28, fontWeight: 800, letterSpacing: '.02em', lineHeight: 1 }}>THE <span style={{ color: ORANGE }}>EDGE</span> · SCORECARD</span>
-        <span style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: YELLOW }}>⊕ {team.name} batting</span>
+        <span style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: YELLOW }}>{team.name} batting</span>
         <span style={{ fontSize: 11, letterSpacing: '.08em', opacity: .75 }}>{SITE_HOST}</span>
       </div>
 

@@ -7,9 +7,10 @@
 
 import SequenceLab from '@/components/pitching-lab/SequenceLab'
 import { useParams } from 'next/navigation'
+import { playerIdFromParam } from '@/lib/player-slug'
 
 // The id comes from the address, not from the MLB lab data the other tabs wait for, so a hitter who has only played in the minors opens too (his pitches at the chosen level are fetched by the explorer itself).
 export default function BattingSequencingPage() {
-  const id = Number(useParams().playerId)
+  const id = playerIdFromParam(useParams().playerId)
   return Number.isInteger(id) && id > 0 ? <SequenceLab id={id} role="batter" /> : null
 }

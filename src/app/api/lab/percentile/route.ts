@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMetricPercentile, LEADER_METRICS } from '@/lib/lab'
+import { publicJson } from '@/lib/cache-headers'
 
 const VALID_METRICS = Object.keys(LEADER_METRICS) as (keyof typeof LEADER_METRICS)[]
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     const result = await getMetricPercentile(metric, seasonNum, Number(id), pool)
     // null is a valid, honest response — player exists but isn't in the
     // qualified pool. Not an error.
-    return NextResponse.json({ result })
+    return publicJson({ result }, 3600)
   } catch (e) {
     return NextResponse.json(
       { error: 'Failed to load percentile', detail: e instanceof Error ? e.message : String(e) },

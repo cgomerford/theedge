@@ -97,7 +97,7 @@ function SectionLabel({ title, pro }: { title: string; pro?: boolean }) {
       </p>
       {pro && (
         <span className="text-[8px] font-mono font-bold text-orange-500 bg-orange-50 border border-orange-200 px-1.5 py-0.5 rounded-sm">
-          ⊕ PRO
+          PRO
         </span>
       )}
     </div>

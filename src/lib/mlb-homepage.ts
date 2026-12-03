@@ -35,6 +35,7 @@ export type MLBStatLeader = {
   headshot: string
   statValue: string
   personId: number 
+  teamId?: number | null
 }
 
 export type MLBStatCategory = {
@@ -217,7 +218,8 @@ export async function getMLBStatLeaders(
         name: l.person?.fullName ?? '—',
         teamAbbr: l.team?.abbreviation ?? l.team?.name?.split(' ').slice(-1)[0] ?? '—',
         personId,
-        headshot: `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`,
+        teamId: l.team?.id ?? null,
+        headshot: `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`,
         statValue: String(l.value ?? '—'),
       }
     })
@@ -270,6 +272,7 @@ export async function getMLBNews(): Promise<MLBNewsItem[]> {
       published: a.published ?? a.lastModified ?? '',
       link: a.links?.web?.href ?? a.webUrl ?? '#',
       image: a.images?.[0]?.url ?? undefined,
+      source: 'ESPN',
     }))
   } catch (e) {
     logOnce('mlb-homepage:' + 'MLB news error', 'mlb-homepage', 'MLB news error', e)
@@ -291,7 +294,15 @@ function stripHtml(html: string): string {
     .trim()
 }
 
-function parseRSSItems(xml: string): MLBNewsItem[] {
+// A feed's own publish time as an ISO string, or '' when it has none or it cannot be read (an unreadable date must never throw away the whole feed or stand in for "now").
+function isoOrEmpty(raw: string): string {
+  const t = raw ? new Date(raw).getTime() : NaN
+  return Number.isFinite(t) ? new Date(t).toISOString() : ''
+}
+
+const decodeTitle = (t: string) => t.replace(/&#0*39;|&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+
+function parseRSSItems(xml: string, source: string): MLBNewsItem[] {
   const items: MLBNewsItem[] = []
   const itemBlocks = xml.match(/<item[\s\S]*?<\/item>/g) ?? []
 
@@ -321,18 +332,19 @@ function parseRSSItems(xml: string): MLBNewsItem[] {
     if (title && link) {
       items.push({
         id: link,
-        headline: title,
+        headline: decodeTitle(title),
         description,
-        published: pubDate ? new Date(pubDate).toISOString() : '',
+        published: isoOrEmpty(pubDate),
         link,
         image: image ?? undefined,
+        source,
       })
     }
   }
   return items
 }
 
-async function fetchRSS(url: string): Promise<MLBNewsItem[]> {
+async function fetchRSS(url: string, source: string): Promise<MLBNewsItem[]> {
   try {
     const res = await fetch(url, {
       next: { revalidate: 1800 },
@@ -341,7 +353,7 @@ async function fetchRSS(url: string): Promise<MLBNewsItem[]> {
     })
     if (!res.ok) return []
     const xml = await res.text()
-    return parseRSSItems(xml)
+    return parseRSSItems(xml, source)
   } catch {
     return []
   }
@@ -351,8 +363,8 @@ async function fetchRSS(url: string): Promise<MLBNewsItem[]> {
 export async function getMLBNewsMultiSource(): Promise<MLBNewsItem[]> {
   const [espn, mlbCom, cbs] = await Promise.all([
     getMLBNews(),
-    fetchRSS('https://www.mlb.com/feeds/news/rss.xml'),
-    fetchRSS('https://www.cbssports.com/rss/headlines/mlb/'),
+    fetchRSS('https://www.mlb.com/feeds/news/rss.xml', 'MLB.com'),
+    fetchRSS('https://www.cbssports.com/rss/headlines/mlb/', 'CBS Sports'),
   ])
 
   const all = [...espn, ...mlbCom, ...cbs]

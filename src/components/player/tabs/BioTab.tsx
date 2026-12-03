@@ -114,7 +114,7 @@ export default function BioTab({ data }: { data: PlayerPageData }) {
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-4">
-      ⊕ {children}
+      {children}
     </div>
   )
 }

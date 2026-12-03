@@ -40,7 +40,7 @@ export default function ContactLab({ leaders, selectedId, contact, swing, ttoPro
       <style>{CONTACT_CSS}</style>
       <style>{CSS}</style>
       <header style={{ paddingTop: 6 }}>
-        <div className="cl-eyebrow">⊕ Contact Lab · Batting</div>
+        <div className="cl-eyebrow">Contact Lab · Batting</div>
         <h1 style={{ margin: '4px 0 10px', fontWeight: 800, fontSize: 'clamp(32px,5.4vw,54px)', letterSpacing: '-.03em', lineHeight: 1.02, maxWidth: '20ch' }}>Setup, swing, contact, outcome. All in one place.</h1>
         <p style={{ margin: 0, maxWidth: '64ch', color: '#5b5347', fontSize: 16 }}>Three views that follow a hitter from how he stands to what the ball did. Choose a hitter and every section updates. <b>A description of what happened, not a forecast.</b></p>
       </header>

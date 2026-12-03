@@ -1,0 +1,52 @@
+name: nightly-xsit
+
+# Single writer of situational_craft_team, situational_craft_player and situational_craft_meta (pipeline/export.py) and of src/lib/situational-craft/xsit_sim_grid.json (committed by hand when the model changes, not by this job).
+# Reads Baseball Savant (Statcast Search CSV one day at a time, sprint-speed and arm-strength leaderboards) via pipeline/ingest.py, which caches finished months in pipeline/cache. The cache is kept between runs with actions/cache,
+# so only the current month is re-pulled. The FIRST run has no cache and pulls 2021 onward day by day: it took about an hour locally, hence the long timeout; run it once by hand (workflow_dispatch) before relying on the schedule.
+# DEPENDS ON: nothing else in this repo (Savant is the only input). Runs at 11:30 UTC, after the day's games are final in Savant. Python crons live only in GitHub Actions, so there is no vercel.json entry.
+# The export is a dry run unless --write is passed, so this workflow passes it (and --wait 0: no abort window in CI).
+
+on:
+  schedule:
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+
+jobs:
+  nightly-xsit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install -r pipeline/requirements.txt
+      - name: Restore the Statcast cache
+        uses: actions/cache@v4
+        with:
+          path: pipeline/cache
+          key: xsit-cache-${{ github.run_id }}
+          restore-keys: xsit-cache-
+      - name: Pull new Statcast days
+        run: |
+          # the season being played: before March 20 it is still last year's, so an off-season run never fails on an empty season
+          SEASON=$(python -c "from datetime import date; t = date.today(); print(t.year - 1 if (t.month, t.day) < (3, 20) else t.year)")
+          python pipeline/ingest.py --seasons 2021-$SEASON
+      - name: Build and write the tables
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          SEASON=$(python -c "from datetime import date; t = date.today(); print(t.year - 1 if (t.month, t.day) < (3, 20) else t.year)")
+          python pipeline/export.py --seasons $SEASON --no-grid --rebuild --write --wait 0
+      - name: Build and write the v2 tables (four confounders)
+        # Single writer of situational_craft_v2_team/_player/_meta. DEPENDS ON the step above (it rebuilds the v1 plate-appearance cache that v2 is layered on) and on the
+        # committed pipeline/benchmark_v2.json (composite weights, spline setting, benchmark numbers), which is refreshed locally whenever the experiments are re-run.
+        # The two browser lookup grids are rebuilt by hand (--grids-only) when the model changes, not here.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          SEASON=$(python -c "from datetime import date; t = date.today(); print(t.year - 1 if (t.month, t.day) < (3, 20) else t.year)")
+          python pipeline/export_v2.py --seasons $SEASON --rebuild --write --wait 0

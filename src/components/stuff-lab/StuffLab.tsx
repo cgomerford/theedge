@@ -34,10 +34,10 @@ const TIPS: Record<string, string> = {
   spin: 'Average spin rate, in revolutions per minute.',
   miss: 'How often hitters swing and miss at this pitch, compared with the league for the pitch type.',
   chase: 'How often hitters swing at it outside the zone. More swings at balls help the pitcher.',
-  steal: 'How often it gets a called strike where a take would usually be a ball.',
+  steal: 'How often it gets a called strike on a take within 3 inches outside the strike zone, where a take would usually be a ball. The catcher and umpire have a say, so this is the noisiest of the six.',
   gb: 'How often a ball in play is on the ground. Ground balls rarely go for extra bases.',
   pop: 'How often a ball in play is an infield pop-up. Infield pop-ups are nearly as good as a strikeout.',
-  weak: 'How softly balls in play are hit, by exit speed and angle, not by whether they became hits.',
+  weak: 'How softly balls in play are hit: the share with an expected wOBA of .100 or lower from exit speed and angle, not by whether they became hits.',
   actual: 'Runs saved per 100 pitches from what really happened. Positive is better than average for the pitcher.',
   expected: 'Runs saved per 100 pitches that the pitch\'s stuff suggests. Positive is better than average for the pitcher.',
 }
@@ -178,7 +178,7 @@ export default function StuffLab({ board, selected, detail, season, preview, emb
             {cur && (
               <div className="st-span2" style={tile}>
                 <div style={kick}>Why it grades this way · {pitchLabel(cur.type)}</div>
-                {cur.miss == null ? <PendingBlock label="The six things a pitch can do for a pitcher: miss bats, chase, steal strikes, ground balls, pop-ups, weak contact (the full pitch model has not written them yet)" /> : (
+                {cur.miss == null ? <PendingBlock label="The six things a pitch can do for a pitcher: miss bats, chase, steal strikes, ground balls, pop-ups, weak contact (not graded for this pitch: it needs enough swings and balls in play, or the sub-grades are not loaded yet)" /> : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
                     {([['miss', 'Miss bats', cur.miss], ['chase', 'Chase', cur.chase], ['steal', 'Steal strikes', cur.steal], ['gb', 'Ground balls', cur.gb], ['pop', 'Pop-ups', cur.pop], ['weak', 'Weak contact', cur.weak]] as [keyof typeof TIPS, string, number | null][]).map(([k, l, g]) => (
                       <div key={k}>
@@ -186,6 +186,7 @@ export default function StuffLab({ board, selected, detail, season, preview, emb
                         {g != null && <GradeBar g={g} />}
                       </div>
                     ))}
+                    <p style={note}>Each bar compares this pitch with the same pitch type across the league: 100 is average, every 10 points is one standard deviation, and a rate is pulled toward average when the sample is small. A dash means too few swings or balls in play. From one year to the next, Miss bats, Chase, Ground balls and Pop-ups repeat well (about 0.5 to 0.6); Steal strikes (about 0.2) and Weak contact (about 0.3) repeat less, so read them as softer. Regular season, Statcast pitch data.</p>
                   </div>
                 )}
               </div>

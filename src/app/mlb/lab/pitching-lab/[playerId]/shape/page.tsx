@@ -14,14 +14,20 @@ import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 import { isSignedIn } from '@/lib/require-signup'
 import LockedTab from '@/components/pro/LockedTab'
 import { demoSnapshot } from '@/lib/lab-demo-server'
+import PitchShapeContent, { type SP } from '@/components/pitch-shape/PitchShapeContent'
+import { getPitcherRepertoire } from '@/lib/pitch-shape/data'
+import { seasonFor } from '@/lib/pitch-shape/cells-for'
+import { isProViewer } from '@/lib/require-pro'
+import { LEVELS, parseLevel, type Level } from '@/lib/milb-shape/levels'
 
 async function sampleShape() {
   const data = demoSnapshot<Awaited<ReturnType<typeof getShapeLabData>>>('shape')   // stored sample, never a live read
   return data ? <ShapeLab data={data} isPro /> : <Card title="Pitch Shape"><Empty>No example available right now.</Empty></Card>
 }
 
-export default async function ShapeTab({ params }: { params: Promise<{ playerId: string }> }) {
+export default async function ShapeTab({ params, searchParams }: { params: Promise<{ playerId: string }>; searchParams: Promise<SP> }) {
   const { playerId } = await params
+  const sp = await searchParams
   const person = await getMlbPerson(Number(playerId))
   const name = person?.fullName ?? 'this player'
   // Signed out: this tab needs an account; nothing is read or rendered.
@@ -32,9 +38,14 @@ export default async function ShapeTab({ params }: { params: Promise<{ playerId:
         feature="pitch_shape" entityId={playerId} source="pitch_shape" claim who={{ lab: 'pitching', name }}
         shell={async () => <DemoFrame lab="pitching" realName={name}>{await sampleShape()}</DemoFrame>}
         full={async () => {
-          const data = await getShapeLabData(Number(playerId))
-          if (!data) return <Card title="Pitch Shape"><Empty>Shape data for this pitcher isn’t built yet. Check back after the next nightly refresh.</Empty></Card>
-          return <ShapeLab data={data} isPro />
+          // The same view as the Pitch Shape Lab page for this pitcher: his story tabs, his shape on the league map, who else throws it, why the results. The level is the one in the address, else the first level
+          // (MLB first, then the minor levels) where we hold shape for him; with none at all the lab view says so.
+          const pro = await isProViewer()
+          let level: Level = parseLevel(sp.level)
+          if (!sp.level) {
+            for (const l of LEVELS) { const r = await getPitcherRepertoire(Number(playerId), await seasonFor(l), pro, l); if (r && r.rows.length + r.lockedTypes > 0) { level = l; break } }
+          }
+          return <PitchShapeContent sp={{ ...sp, pitcher: playerId, level }} base={`/mlb/lab/pitching-lab/${playerId}/shape`} />
         }}
       />
     </div>

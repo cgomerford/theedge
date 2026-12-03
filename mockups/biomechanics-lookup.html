@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biomechanics lookup (mockup)</title>
+<!-- MOCKUP, WORKING PROTOTYPE. Paste a Baseball Savant player link; the page calls /api/admin/biomechanics, which reads Savant's own CSV exports
+     (bat tracking, swing path, pitcher arm angle, and the player's pitch-level export) and ranks the player against the league.
+     No number on this page is invented: anything Savant does not publish for the player shows an empty state.
+     Ranks are "highest value first" and are descriptive only, not good or bad. Admin-only, local dev. Fonts: Red Hat Display only. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FAF8F3;--line:#e7e2d8;--soft:#f1eee6;--ink:#1A1A1A;--mute:#8a8275;--faint:#a89e8c;--body:#5b5347;--orange:#FF5722;--yellow:#FDE047;--f:'Red Hat Display',system-ui,sans-serif}
+*{box-sizing:border-box;font-family:var(--f)}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.mock{background:#1A1A1A;color:#fff;padding:8px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px}
+.mock b{letter-spacing:.14em;font-size:10px;color:var(--yellow)}
+.mock .note{color:#aaa;margin-left:auto}
+.wrap{max-width:1800px;margin:0 auto;padding:28px 32px 80px}
+.kick{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);font-weight:700}
+h1{font-weight:800;font-size:clamp(30px,4vw,46px);letter-spacing:-.02em;line-height:1.05;margin:6px 0 8px}
+.lede{color:var(--body);max-width:760px;font-size:15px;margin:0 0 22px}
+.finder{background:#fff;border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:6px;padding:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.finder input[type=text]{flex:1 1 420px;min-width:260px;border:1px solid var(--line);border-radius:6px;padding:11px 14px;background:var(--cream);font-size:15px}
+.finder select{border:1px solid var(--line);border-radius:6px;padding:11px 12px;background:#fff;font-weight:600}
+.go{background:var(--orange);color:#fff;border:0;border-radius:6px;padding:11px 22px;font-weight:800;letter-spacing:.02em}
+.go:disabled{opacity:.55;cursor:progress}
+.hint{font-size:12px;color:var(--faint);margin:8px 2px 0}
+.state{margin-top:22px;border:1.5px dashed var(--line);border-radius:6px;padding:26px;color:var(--mute);background:transparent}
+.state.err{border-color:#D4533B;color:#D4533B}
+.banner{margin-top:22px;border-radius:6px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--orange);padding:20px 22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.banner img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:top;background:var(--soft);border:1px solid var(--line)}
+.banner h2{margin:0;font-weight:800;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.02em;line-height:1}
+.meta{color:var(--mute);font-size:13px;margin-top:4px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{border:1px solid var(--line);border-radius:6px;padding:2px 9px;font-size:11px;font-weight:700;background:var(--cream);color:var(--body)}
+.pill.thin{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.sec{margin-top:34px}
+.sec h3{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.mark{width:22px;height:22px;border-radius:5px;background:var(--ink);color:var(--yellow);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;letter-spacing:-.02em}
+.q{color:var(--body);margin:0 0 14px;max-width:900px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px}
+.card .t{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--orange)}
+.card .v{font-weight:800;font-size:30px;letter-spacing:-.01em;line-height:1.1;margin-top:4px}
+.card .v small{font-size:13px;color:var(--mute);font-weight:600;margin-left:4px}
+.card .d{font-size:12.5px;color:var(--body);margin:6px 0 10px}
+.card .rk{font-size:12px;color:var(--mute);margin-top:6px}
+.card .rk b{color:var(--ink)}
+.track{position:relative;height:8px;background:var(--soft);border-radius:4px}
+.track i{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--orange);border:2px solid #fff;box-shadow:0 0 0 1px var(--orange);transform:translateX(-50%)}
+.track u{position:absolute;top:-2px;width:2px;height:12px;background:var(--faint);text-decoration:none}
+.scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);margin-top:5px}
+.empty{color:var(--mute);font-size:13px;font-style:normal}
+.two{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:right;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--soft);text-align:right}
+th:first-child,td:first-child{text-align:left}
+td:first-child{font-weight:700}
+.foot{font-size:10.5px;color:var(--faint);margin-top:10px;max-width:1000px}
+.skel{height:84px;border-radius:6px;background:linear-gradient(90deg,var(--soft),#fff,var(--soft));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<div class="mock"><b>MOCKUP</b><span>Working prototype: live Savant numbers, admin only</span><span class="note">Not public. Moves to a precomputed table if approved.</span></div>
+
+<div class="wrap">
+  <div class="kick">Biomechanics lookup</div>
+  <h1>Paste a Savant link, see how they move.</h1>
+  <p class="lede">Bat speed, swing path and attack angle for hitters; arm slot, release point and extension for pitchers. Each number shows where the player sits among everyone with enough swings or pitches that season.</p>
+
+  <form class="finder" id="f">
+    <input type="text" id="url" placeholder="https://baseballsavant.mlb.com/savant-player/shohei-ohtani-660271" autocomplete="off" spellcheck="false" aria-label="Baseball Savant player link">
+    <select id="season" aria-label="Season"></select>
+    <button class="go" id="go" type="submit">Pick up biomechanics</button>
+  </form>
+  <p class="hint">Works with any baseballsavant.mlb.com/savant-player/… address, or just the player's MLB id number.</p>
+
+  <div id="out"><div class="state">Nothing loaded yet. Paste a Savant player link above.</div></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const fmt = (v, d = 1) => v == null ? '—' : Number(v).toFixed(d)
+const yr = new Date().getFullYear()
+$('#season').innerHTML = [yr, yr - 1, yr - 2].filter(y => y >= 2023).map(y => `<option value="${y}">${y} season</option>`).join('')
+
+// what each number means, in plain words (definitions follow Savant's glossary)
+const BAT = [
+  ['batSpeed','Bat speed','mph',1,'How fast the sweet spot of the bat is moving at contact.',1],
+  ['swingLength','Swing length','ft',1,'How far the bat head travels from start of the swing to contact.',1],
+  ['hardSwingRate','Hard-swing rate','%',0,'Share of swings at 75 mph or faster.',100],
+  ['blastPerSwing','Blasts per swing','%',1,'Share of swings that are both fast and squared up.',100],
+  ['swingTilt','Swing tilt','°',1,'How steep the bat path is, measured from flat. Higher means more uphill.',1],
+  ['attackAngle','Attack angle','°',1,'Up or down angle of the bat at contact. Positive is swinging up through the ball.',1],
+  ['attackDirection','Attack direction','°',1,'Side-to-side angle of the bat path at contact (Savant sign convention).',1],
+  ['idealAttackAngleRate','Ideal attack angle','%',0,'Share of swings with the bat angled up between 5° and 20°.',100],
+  ['interceptYVsPlate','Contact point','in',1,'How far in front of home plate the ball is hit. More negative is further out front.',1],
+  ['batterYPosition','Stance depth','in',1,'How far back in the box the batter stands, on average.',1],
+]
+
+function track(m, scale) {
+  if (!m || m.max === m.min) return ''
+  const p = x => Math.min(100, Math.max(0, (x - m.min) / (m.max - m.min) * 100))
+  const k = scale, u = x => fmt(x * k, 1)
+  return `<div class="track" role="img" aria-label="Position among the league"><u style="left:${p(m.median)}%"></u><i style="left:${p(m.value)}%"></i></div>
+  <div class="scale"><span>${u(m.min)}</span><span>league median ${u(m.median)}</span><span>${u(m.max)}</span></div>`
+}
+
+function card(def, m) {
+  const [, name, unit, dp, desc, k] = def
+  if (!m) return `<div class="card"><div class="t">${name}</div><div class="v">—</div><div class="d">${desc}</div><div class="empty">Savant does not publish this for the player in this season.</div></div>`
+  return `<div class="card"><div class="t">${name}</div>
+    <div class="v">${fmt(m.value * k, dp)}<small>${unit}</small></div><div class="d">${desc}</div>
+    ${track(m, k)}
+    <div class="rk">Rank <b>${m.rank}</b> of ${m.of} (highest first)</div></div>`
+}
+
+// back-view arm slot: shoulder, release point and the line between them, in feet
+function slot(r, angle) {
+  if (!r || r.x == null || r.z == null || r.shoulderX == null || r.shoulderZ == null) return '<div class="empty">No release-point data for this season.</div>'
+  const W = 380, H = 300, sx = 60, base = 270 // px per foot, ground line
+  const X = f => W / 2 + f * sx, Z = f => base - f * 40
+  const pts = [[r.shoulderX, r.shoulderZ], [r.x, r.z]]
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Back view of the arm slot: shoulder to release point">
+    <line x1="10" x2="${W - 10}" y1="${base}" y2="${base}" stroke="#e7e2d8" stroke-width="2"/>
+    <rect x="${X(-.708)}" y="${base - 4}" width="${sx * 1.416}" height="4" fill="#d9d3c5"/>
+    <line x1="${X(pts[0][0])}" y1="${Z(pts[0][1])}" x2="${X(pts[1][0])}" y2="${Z(pts[1][1])}" stroke="#FF5722" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="${X(pts[0][0])}" cy="${Z(pts[0][1])}" r="7" fill="#1A1A1A"/>
+    <circle cx="${X(pts[1][0])}" cy="${Z(pts[1][1])}" r="9" fill="#fff" stroke="#FF5722" stroke-width="4"/>
+    <text x="${X(pts[0][0]) + 12}" y="${Z(pts[0][1]) - 8}" font-size="11" font-weight="700" fill="#5b5347">shoulder</text>
+    <text x="${X(pts[1][0]) - 12}" y="${Z(pts[1][1]) - 14}" font-size="11" font-weight="700" fill="#FF5722" text-anchor="middle">release ${fmt(r.z, 1)} ft high</text>
+    <text x="${W / 2}" y="${H - 8}" font-size="10" fill="#a89e8c" text-anchor="middle">back view · rubber (grey bar) is 1.4 ft wide · catcher's side looking out</text>
+  </svg>`
+}
+
+function render(d) {
+  const p = d.person, b = d.batter, pi = d.pitcher
+  const thinBat = b && b.swings != null && b.swings < 200
+  let h = `<div class="banner"><img src="https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${d.id}/headshot/67/current" alt="" onerror="this.style.visibility='hidden'">
+    <div><h2>${esc(p.name)}</h2><div class="meta">${esc(p.team || 'No current club')} · ${esc(p.pos)} · bats ${esc(p.bats || '?')} · throws ${esc(p.throws || '?')} · ${d.season} regular season</div>
+    <div class="pills">${b ? `<span class="pill">${b.swings ?? '?'} tracked swings</span>` : ''}${thinBat ? '<span class="pill thin">Thin sample</span>' : ''}${pi ? `<span class="pill">${pi.pitches} pitches</span>` : ''}</div></div></div>`
+
+  if (!b && !pi) {
+    h += `<div class="state">No biomechanics published for ${esc(p.name)} in ${d.season}. Savant ranks hitters with at least ${d.minimums.swings} tracked swings and pitchers with at least ${d.minimums.pitches} pitches. Try another season.</div>`
+    return h
+  }
+  if (b) {
+    h += `<div class="sec"><h3><span class="mark">x9</span>The swing</h3><p class="q">The question: how fast, how long and at what angle does ${esc(p.name)} swing?</p>
+      <div class="grid">${BAT.slice(0, 4).map(x => card(x, b.metrics[x[0]])).join('')}</div></div>
+      <div class="sec"><h3><span class="mark">x9</span>The swing path</h3><p class="q">Where the bat travels and where it meets the ball. Each bar runs from the lowest to the highest ranked hitter, with the league median marked.</p>
+      <div class="grid">${BAT.slice(4).map(x => card(x, b.metrics[x[0]])).join('')}</div>
+      <p class="foot">Source: Baseball Savant bat tracking and swing path leaderboards, ${d.season} regular season, hitters with ${d.minimums.swings}+ tracked swings (${b.metrics.batSpeed?.of ?? '—'} ranked). Rank 1 is the highest value, not the best. Definitions follow Savant's glossary.</p></div>`
+  }
+  if (pi) {
+    h += `<div class="sec"><h3><span class="mark">x9</span>The delivery</h3><p class="q">The question: where does ${esc(p.name)} let go of the ball, and from what arm slot?</p>
+      <div class="two"><div class="card"><div class="t">Arm slot, back view</div>${slot(pi.release)}</div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">
+        ${card(['armAngle','Arm angle','°',1,'How far the arm is raised at release. 0° is sidearm, 90° is straight overhead.',1], pi.armAngle)}
+        <div class="card"><div class="t">Extension</div><div class="v">${fmt(pi.extension, 1)}<small>ft</small></div><div class="d">How far in front of the rubber the ball is released. Average across all pitches.</div><div class="empty">${pi.extension == null ? 'Not published for this season.' : `${pi.pitches} pitches`}</div></div>
+        <div class="card"><div class="t">Release height</div><div class="v">${fmt(pi.release?.z, 1)}<small>ft</small></div><div class="d">Height of the ball at release, off the ground.</div><div class="empty">${pi.release ? 'From the arm angle leaderboard' : 'Not published for this season.'}</div></div>
+      </div></div>
+      <p class="foot">Source: Baseball Savant pitcher arm angle leaderboard (${d.minimums.pitches}+ pitches, ${pi.armAngle?.of ?? '—'} ranked) and this pitcher's own Statcast pitch export, ${d.season} regular season.</p></div>`
+    h += `<div class="sec"><h3><span class="mark">x9</span>By pitch</h3><p class="q">Does the release change from pitch to pitch? A pitch that leaves from a different spot is easier to read.</p>
+      <div class="card" style="overflow-x:auto">${pi.byPitch.length ? `<table><thead><tr><th>Pitch</th><th>Thrown</th><th>Velo</th><th>Spin rpm</th><th>Extension</th><th>Release side</th><th>Release height</th><th>Arm angle</th></tr></thead><tbody>${
+        pi.byPitch.map(r => `<tr><td>${esc(r.name || r.type)}</td><td>${r.n}${r.n < 50 ? ' <span class="pill thin">Thin</span>' : ''}</td><td>${fmt(r.velo, 1)}</td><td>${fmt(r.spin, 0)}</td><td>${fmt(r.extension, 1)}</td><td>${fmt(r.releaseX, 1)}</td><td>${fmt(r.releaseZ, 1)}</td><td>${fmt(r.armAngle, 1)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No pitch-level rows came back for this season.</div>'}
+      <p class="foot">Averages of every pitch of that type in the ${d.season} regular season. Release side is feet from the middle of the rubber (negative is toward first base). Pitches under 50 are tagged thin, not hidden.</p></div></div>`
+  }
+  return h
+}
+
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault()
+  const url = $('#url').value.trim()
+  if (!url) { $('#out').innerHTML = '<div class="state err">Paste a Baseball Savant player link first.</div>'; return }
+  $('#go').disabled = true; $('#go').textContent = 'Reading Savant…'
+  $('#out').innerHTML = '<div class="skel" style="margin-top:22px"></div>'
+  try {
+    const r = await fetch('/api/admin/biomechanics?' + new URLSearchParams({ url, season: $('#season').value }), { credentials: 'same-origin' })
+    const d = await r.json()
+    $('#out').innerHTML = r.ok ? render(d) : `<div class="state err">${esc(d.error || 'Something went wrong.')}</div>`
+  } catch (err) {
+    $('#out').innerHTML = '<div class="state err">Could not reach the lookup. Is the dev server running?</div>'
+  } finally { $('#go').disabled = false; $('#go').textContent = 'Pick up biomechanics' }
+})
+</script>
+</body>
+</html>

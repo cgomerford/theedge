@@ -5,6 +5,7 @@
 // existing, already-verified data functions (getTeamComposition,
 // getTeamTransactions, getAffiliateStandouts) — restyled, not re-fetched.
 
+import { playerPath } from '@/lib/player-slug'
 import type { Team } from '@/lib/teams'
 import type { TeamComposition } from '@/lib/team-composition'
 import type { TeamTransaction } from '@/lib/team-transactions'
@@ -57,7 +58,7 @@ export default function RosterSection({ team, profile, isPro, composition, ilLis
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={headshot(tx.player_id, 60)} alt="" referrerPolicy="no-referrer" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', background: C.soft }} />
               <div style={{ minWidth: 0, flex: 1 }}>
-                <Link href={`/mlb/players/${tx.player_id}`} style={{ fontSize: 12, fontWeight: 600, color: C.ink, textDecoration: 'none' }}>{tx.player_name}</Link>
+                <Link href={playerPath(tx.player_id, tx.player_name)} style={{ fontSize: 12, fontWeight: 600, color: C.ink, textDecoration: 'none' }}>{tx.player_name}</Link>
                 <div style={{ fontFamily: MONO, fontSize: 9, color: C.faint }}>{short(tx.transaction_date)}{tx.injury_reason ? ` · ${tx.injury_reason}` : ''}</div>
               </div>
               <span style={{ fontFamily: SANS, fontVariantNumeric: 'tabular-nums', fontSize: 9, fontWeight: 700, background: '#FAEEDA', color: '#412402', padding: '2px 6px', borderRadius: 5 }}>{tx.il_days ? `IL-${tx.il_days}` : 'IL'}</span>

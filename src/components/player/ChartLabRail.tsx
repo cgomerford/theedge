@@ -24,7 +24,7 @@ export default function ChartLabRail({ playerId, isPitcher }: { playerId: number
     <>
       <div className="sticky top-6 bg-white border border-stone-200 rounded-xl p-4">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-1">
-          ⊕ Chart Lab
+          Chart Lab
         </div>
         <p className="text-[10px] font-serif italic text-stone-400 mb-4">
           Pick a category to build and save a custom chart.

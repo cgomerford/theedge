@@ -108,7 +108,7 @@ export function generateKeyPlayersTweetCopy(candidates: KeyPlayerCandidate[], te
   }
 
   return [
-    `⊕ Top 3 Key Players — ${teamName}`,
+    `Top 3 Key Players — ${teamName}`,
     ``,
     `${top.playerName}${top.subLabel ? ` (${top.subLabel})` : ''} leads the read: ${leanText(top.score).toLowerCase()}.`,
     ``,
@@ -210,7 +210,7 @@ function ShareCardInner({
               fontFamily: "'Red Hat Display', sans-serif", fontSize: 13, fontWeight: 700, color: '#FF5722',
               marginBottom: 6, letterSpacing: 1.4,
             }}>
-              ⊕ NO. 1 READ
+              NO. 1 READ
             </div>
             <div style={{
               fontFamily: 'var(--font-redhat), system-ui, sans-serif', fontWeight: 800, fontSize: 41, lineHeight: 0.95, color: '#1A1A1A',

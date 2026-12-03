@@ -19,6 +19,7 @@ import {
   computeSplitStat, computeTeamSplitBreakdown,
   type SplitStatKey, type CountSituationKey, type SituationKey, type InningKey, type PitchTypeCode, type RbiKey, type SplitFilters,
 } from '@/lib/pitch-splits'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 3600
 
@@ -55,7 +56,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ team: { value: 0, sampleSize: 0 }, players: [], teamAbbr, teamName, noData: true })
     }
     const breakdown = computeTeamSplitBreakdown(rows, stat, filters)
-    return NextResponse.json({ ...breakdown, teamAbbr, teamName })
+    return publicJson({ ...breakdown, teamAbbr, teamName }, 3600)
   }
 
   if (!playerId) {
@@ -66,5 +67,5 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ value: 0, sampleSize: 0, noData: true })
   }
   const result = computeSplitStat(rows, stat, filters)
-  return NextResponse.json(result)
+  return publicJson(result, 3600)
 }

@@ -4,14 +4,13 @@
  * Every URL is built from SITE_URL, has no query string, and uses the same slugs the routes use:
  *  - team pages use the short slugs in src/lib/teams.ts (/mlb/teams/yankees)
  *  - game pages use "-vs-" (/mlb/yankees-vs-red-sox-2026-09-27 style, via teamSlug())
- *  - players are /mlb/players/{id}
+ *  - players are in /players-sitemap.xml as /mlb/players/{name}-{id}
  * Left out on purpose: /login, /signup, /me, /lab, /account, /admin, /dev, /preferences, /maintenance.
  */
 
 import type { MetadataRoute } from 'next'
 import { isMaintenanceGated } from '@/lib/maintenance-gates'
 import { createAdminClient } from '@/lib/supabase'
-import { getTeamRoster, LEAGUE_BY_TEAM_ID } from '@/lib/lab'
 import { teamSlug } from '@/lib/mlb'
 import { MLB_TEAMS } from '@/lib/teams'
 import { LABS_MENU } from '@/lib/nav/labsMenu'
@@ -20,7 +19,7 @@ import { authorFor } from '@/lib/authors'
 import { SITE_URL } from '@/lib/site'
 import { log } from '@/lib/log'
 
-export const revalidate = 86400 // 24h: the roster section makes 30 MLB API calls, rosters barely change day to day
+export const revalidate = 86400 // 24h
 
 type Entry = MetadataRoute.Sitemap[number]
 
@@ -81,29 +80,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .order('game_date', { ascending: false })
       .range(0, 999)
     if (error) log.error('sitemap', 'games Supabase error', error.message)
+    const todayIso = now.toISOString().split('T')[0]
     const seen = new Set<string>()
     for (const p of (data ?? []) as { game_date: string; home_team: string | null; away_team: string | null }[]) {
       if (!p.home_team || !p.away_team) continue
       const path = `/mlb/${teamSlug(p.away_team)}-vs-${teamSlug(p.home_team)}-${p.game_date}`
       if (seen.has(path)) continue
       seen.add(path)
-      gamePages.push({ url: url(path), lastModified: new Date(p.game_date), changeFrequency: 'hourly', priority: 0.6 })
+      const isPast = p.game_date < todayIso
+      gamePages.push({ url: url(path), lastModified: new Date(p.game_date), changeFrequency: isPast ? 'monthly' : 'daily', priority: isPast ? 0.4 : 0.6 })
     }
   } catch (e) {
     log.error('sitemap', 'game pages failed', e)
   }
 
-  // Players: active rosters, one clean URL each.
-  const playerPages: MetadataRoute.Sitemap = []
-  try {
-    const teamIds = Object.keys(LEAGUE_BY_TEAM_ID).map(Number)
-    const rosters = await Promise.all(teamIds.map(id => getTeamRoster(id).catch(() => [])))
-    const ids = new Set<number>()
-    for (const r of rosters) for (const p of r) ids.add(p.id)
-    for (const id of ids) playerPages.push({ url: url(`/mlb/players/${id}`), lastModified: now, changeFrequency: 'daily', priority: 0.5 })
-  } catch (e) {
-    log.error('sitemap', 'player pages failed', e)
-  }
+  // Players are in their own file, /players-sitemap.xml (named addresses, src/app/players-sitemap.xml/route.ts), so this one stays short.
 
   const articlePages: MetadataRoute.Sitemap = []
   try {
@@ -119,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     log.error('sitemap', 'articles failed', e)
   }
 
-  return [...staticPages, ...labPages, ...teamPages, ...gamePages, ...playerPages, ...articlePages].filter(
+  return [...staticPages, ...labPages, ...teamPages, ...gamePages, ...articlePages].filter(
     e => !isMaintenanceGated(new URL(e.url).pathname),
   )
 }

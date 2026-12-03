@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getPlayerPageData } from '@/lib/player-page'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 3600
 
@@ -20,5 +21,5 @@ export async function GET(req: NextRequest) {
 
   const data = await getPlayerPageData(playerId)
   if (!data) return NextResponse.json({ error: 'not found' }, { status: 404 })
-  return NextResponse.json(data)
+  return publicJson(data, 3600)
 }

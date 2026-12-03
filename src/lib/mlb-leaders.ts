@@ -203,7 +203,7 @@ export async function getSeasonLeaders(categorySlug: string, limit = 15): Promis
         name: l.person?.fullName ?? '—',
         teamAbbr: l.team?.abbreviation ?? l.team?.name?.split(' ').slice(-1)[0] ?? '—',
         personId,
-        headshot: `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`,
+        headshot: `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`,
         statValue: formatValue(l.value, cat?.format),
       }
     })
@@ -290,7 +290,7 @@ async function getPitcherStartsLeaders(cat: LeaderCategory, numStarts: number, l
       name: a.name,
       teamAbbr: a.teamAbbr,
       personId: a.personId,
-      headshot: `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${a.personId}/headshot/67/current`,
+      headshot: `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${a.personId}/headshot/67/current`,
       statValue: formatValue(a.value, cat.format),
     }))
 
@@ -374,7 +374,7 @@ async function getRelieverAppearanceLeaders(cat: LeaderCategory, numAppearances:
       name: a.name,
       teamAbbr: a.teamAbbr,
       personId: a.personId,
-      headshot: `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${a.personId}/headshot/67/current`,
+      headshot: `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${a.personId}/headshot/67/current`,
       statValue: formatValue(a.value, cat.format),
     }))
 
@@ -440,7 +440,7 @@ export async function getWindowLeaders(
         name: s.player?.fullName ?? '—',
         teamAbbr: s.team?.abbreviation ?? s.team?.name?.split(' ').slice(-1)[0] ?? '—',
         personId,
-        headshot: `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`,
+        headshot: `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`,
         statValue: formatValue(s.stat?.[cat.sortStat], cat.format),
       }
     })

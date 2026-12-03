@@ -11,7 +11,7 @@ type SubjectType = 'pitcher' | 'batter'
 type SelectedPlayer = { id: number; fullName: string; primaryPosition: string; subjectType: SubjectType }
 
 function headshotUrl(id: number) {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_180,q_auto:best/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 function lastName(fullName: string) {
   return fullName.split(' ').slice(-1)[0]

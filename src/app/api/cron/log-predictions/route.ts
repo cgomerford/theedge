@@ -73,6 +73,7 @@ export async function GET(request: Request) {
 
     const games = data.dates?.[0]?.games ?? []
     console.log(`Found ${games.length} games for ${today}`)
+    if (games.length === 0) return NextResponse.json({ ok: true, games_found: 0, message: 'No games today' }) // nothing to log
 
  let predictions_logged    = 0
     let predictions_skipped   = 0

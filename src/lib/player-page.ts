@@ -7,6 +7,7 @@
 // Nothing here calls Savant — Statcast data lives in player-statcast-full.ts
 // and gets fetched per-tab, since Savant CSVs are slow (~500-800ms each).
 
+import { cache } from 'react'
 import { MLB_TEAMS } from './teams'
 import { getDraftPickDetail } from './player-draft'
 import { log } from '@/lib/log'
@@ -118,7 +119,16 @@ function teamMeta(team: { id?: number; name?: string } | undefined | null) {
 
 // ─── Main fetcher ─────────────────────────────────────────────────────────
 
-export async function getPlayerPageData(playerId: number): Promise<PlayerPageData | null> {
+/** Thrown (only when asked, see `strict`) when MLB's data could not be reached at all, so a page can say "temporarily unavailable" instead of pretending the player does not exist. */
+export class PlayerDataUnavailable extends Error {
+  constructor(detail: string) { super(`MLB player data unavailable: ${detail}`); this.name = 'PlayerDataUnavailable' }
+}
+
+/**
+ * `strict: true` separates "this player does not exist" (null, a 404 page) from "MLB's API did not answer" (throws PlayerDataUnavailable, a server error that search engines retry later
+ * rather than drop the page). The default keeps the old behaviour for every other caller: any failure is null.
+ */
+async function loadPlayerPageData(playerId: number, opts: { strict?: boolean }): Promise<PlayerPageData | null> {
   const hydrate = [
     'currentTeam',
     'draft',
@@ -131,7 +141,10 @@ export async function getPlayerPageData(playerId: number): Promise<PlayerPageDat
 
   try {
     const res = await fetch(url, { next: { revalidate: 3600 } })
-    if (!res.ok) return null
+    if (!res.ok) {
+      if (opts.strict && res.status >= 500) throw new PlayerDataUnavailable(`HTTP ${res.status}`)
+      return null
+    }
     const json = await res.json()
     const p = json?.people?.[0]
     if (!p) return null
@@ -176,7 +189,7 @@ export async function getPlayerPageData(playerId: number): Promise<PlayerPageDat
 
 // ...inside getPlayerPageData, after identity is built:
 const draftYear = p.draftYear ?? null
-const draftDetail = draftYear ? await getDraftPickDetail(p.id, draftYear) : null
+const draftDetail = draftYear ? getDraftPickDetail(draftYear, p.drafts) : null
 
 const draft: PlayerDraft | null = draftDetail ? {
   year: draftDetail.year,
@@ -279,7 +292,18 @@ const draft: PlayerDraft | null = draftDetail ? {
       minorsPitching,
     }
   } catch (err) {
+    if (err instanceof PlayerDataUnavailable) throw err
     log.error('getPlayerPageData', 'failed', err)
+    // a network failure (the request never got an answer) is an outage, not a missing player
+    if (opts.strict && err instanceof TypeError) throw new PlayerDataUnavailable(err.message)
     return null
   }
+}
+
+// One run per player per request. generateMetadata, the page, the lab layouts and lab-scope.ts all ask for the same player in one render, and without this each ask re-parsed the MLB hydrate JSON,
+// re-read team levels and the draft pick, and re-ran the per-level minor-league calls (Active CPU is billed on that work, not on the network wait).
+// React's cache() compares arguments by reference, so the key is the two primitives (id, strict); the { strict } object callers pass would never match. A thrown PlayerDataUnavailable is shared too, which is what we want.
+const cachedPlayerPageData = cache((playerId: number, strict: boolean) => loadPlayerPageData(playerId, { strict }))
+export function getPlayerPageData(playerId: number, opts: { strict?: boolean } = {}): Promise<PlayerPageData | null> {
+  return cachedPlayerPageData(playerId, opts.strict === true)
 }

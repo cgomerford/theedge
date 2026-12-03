@@ -19,7 +19,7 @@ export default async function ProSuccessPage() {
     <main className="min-h-screen bg-[#FAF8F3]">
       <SiteHeader variant="page" />
       <div className="max-w-[640px] mx-auto px-6 py-20">
-        <div style={{ fontFamily: 'var(--font-redhat), sans-serif', fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: '#FF5722' }}>⊕ Pro</div>
+        <div style={{ fontFamily: 'var(--font-redhat), sans-serif', fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: '#FF5722' }}>Pro</div>
         <h1 style={{ ...F, fontWeight: 800, fontSize: 44, letterSpacing: '-.02em', margin: '10px 0 12px', color: '#1A1A1A' }}>{active ? "You're in. Welcome to Pro." : 'Payment received — thank you.'}</h1>
         {active ? (
           <p style={{ ...F, fontSize: 16, color: '#4A4740', lineHeight: 1.55 }}>Pro is active on your account. The Batting and Pitching Labs and the zones and arsenal detail are open.</p>

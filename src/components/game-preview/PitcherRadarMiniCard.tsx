@@ -9,6 +9,8 @@
 
 'use client'
 
+import { labPath } from '@/lib/player-slug'
+
 import { useState } from 'react'
 import SavantPercentileBar from '@/components/charts/SavantPercentileBar'
 import DetailModal from './DetailModal'
@@ -53,7 +55,7 @@ export default function PitcherRadarMiniCard({ data, isPro }: { data: StartingPi
           <div className="space-y-4">
             <StartingPitcherPanel data={data} />
             <div className="pt-3 border-t border-stone-100">
-              <LabFunnelLink href={`/mlb/lab/pitching-lab/${data.pitcherId}`} label={`See ${data.pitcherName} in Pitching Lab`} isPro={isPro} />
+              <LabFunnelLink href={labPath('pitching', data.pitcherId, data.pitcherName)} label={`See ${data.pitcherName} in Pitching Lab`} isPro={isPro} />
             </div>
           </div>
         </DetailModal>

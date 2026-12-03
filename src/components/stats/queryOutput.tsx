@@ -137,7 +137,7 @@ export function AskCard({
   const asc = ranked?.sortAsc ?? (sortMetric ? !sortMetric.sortDesc : false)
   return (
     <div style={{ background: '#fff', border: `2px solid ${C.orange}`, borderRadius: 8, padding: 18, marginBottom: 14 }}>
-      <div style={{ ...labelStyle, marginBottom: 2 }}>⊕ {ranked ? 'Before we build the table' : 'Before we show it'}</div>
+      <div style={{ ...labelStyle, marginBottom: 2 }}>{ranked ? 'Before we build the table' : 'Before we show it'}</div>
       <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: 22, letterSpacing: '-0.01em' }}>{ranked ? `How should the ${ranked.noun} table look?` : 'How do you want to see this?'}</div>
       {heard.length > 0 && <div style={{ fontFamily: SANS, fontSize: 13, color: C.mute, margin: '2px 0 12px' }}>Searching for: {heard.join(' · ')}</div>}
 
@@ -284,12 +284,12 @@ export function DeepPanel({
       {has('who') && <WhoFilter who={deep.who} onChange={w => onChange({ ...deep, who: w })} />}
 
       {has('hit') && <div>
-        <div style={{ ...labelStyle, display: 'flex', gap: 6, alignItems: 'center' }}>⊕ The batted ball <Hint text="Search by how the ball was hit: exit velocity, launch angle, distance and kind of contact — plus the result. Tip: open any result row and use “Find hits like this” to begin from a real hit." /></div>
+        <div style={{ ...labelStyle, display: 'flex', gap: 6, alignItems: 'center' }}>The batted ball <Hint text="Search by how the ball was hit: exit velocity, launch angle, distance and kind of contact — plus the result. Tip: open any result row and use “Find hits like this” to begin from a real hit." /></div>
         <HitFields deep={deep} onChange={onChange} />
       </div>}
 
       {has('stack') && <div>
-        <div style={labelStyle}>⊕ Stack situations <span style={{ color: C.mute, letterSpacing: 0, textTransform: 'none', fontSize: 12 }}>— one from each group; they all apply together</span></div>
+        <div style={labelStyle}>Stack situations <span style={{ color: C.mute, letterSpacing: 0, textTransform: 'none', fontSize: 12 }}>— one from each group; they all apply together</span></div>
         {usable.map(f => {
           const defs = familySplits(f, group).filter(s => deepSupports(s.code, group))
           const codes = defs.map(d => d.code)

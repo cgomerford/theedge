@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterCareerTable, getPitcherCareerTable } from '@/lib/lab'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,5 +10,5 @@ export async function GET(req: NextRequest) {
   const subject = searchParams.get('subject') === 'pitcher' ? 'pitcher' : 'batter'
   if (!playerId) return NextResponse.json({ error: 'playerId required' }, { status: 400 })
   const seasons = subject === 'pitcher' ? await getPitcherCareerTable(playerId) : await getBatterCareerTable(playerId)
-  return NextResponse.json({ seasons })
+  return publicJson({ seasons }, 3600)
 }

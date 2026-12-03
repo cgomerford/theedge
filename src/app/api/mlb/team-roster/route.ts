@@ -4,6 +4,7 @@
 // H2H tab to list who a pitcher could be set against once a team is chosen.
 import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
     const players = (json.roster ?? [])
       .filter((r: any) => (pitchers ? r.position?.type === 'Pitcher' : r.position?.type !== 'Pitcher') && r.person?.id)
       .map((r: any) => ({ id: r.person.id as number, name: (r.person.fullName ?? '') as string, pos: (r.position?.abbreviation ?? '') as string }))
-    return NextResponse.json({ players })
+    return publicJson({ players }, 3600)
   } catch (e) {
     log.error('team-roster', 'failed', (e as Error).message)
     return NextResponse.json({ error: 'roster unavailable' }, { status: 502 })

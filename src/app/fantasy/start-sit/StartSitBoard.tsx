@@ -7,6 +7,7 @@
 // Layout: summary strip → Start (pitchers / hitters, tiered) → Waiver Wire
 // Each card: headshot · name/team · matchup · signal meter · ownership · one-liner
 
+import { playerPath } from '@/lib/player-slug'
 import XMark from '@/components/XMark'
 import Link from 'next/link'
 import type { FantasyPick } from '@/lib/fantasy'
@@ -16,9 +17,9 @@ import type { FantasyPick } from '@/lib/fantasy'
 // on the Fantasy tab (regression charts, expected-vs-actual, splits, trends).
 // Falls back to null when there's no player_id (e.g. TBD pitcher).
 
-function playerHref(playerId: number | null): string | null {
+function playerHref(playerId: number | null, name?: string | null): string | null {
   if (!playerId) return null
-  return `/mlb/players/${playerId}?tab=fantasy`
+  return `${playerPath(playerId, name)}?tab=fantasy`
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ function formatDate(iso: string): string {
 
 function headshotUrl(playerId: number | null): string | null {
   if (!playerId) return null
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_80,q_auto:best/v1/people/${playerId}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_80,q_auto:best/v1/people/${playerId}/headshot/67/current`
 }
 
 function tierFromScore(score: number | null): 'strong' | 'viable' | 'fringe' {
@@ -181,7 +182,7 @@ function PlayerCard({ pick, ownership }: { pick: FantasyPick; ownership: number 
   const headshot = headshotUrl(pick.player_id)
   const time = gameTimeShort(pick.game_time)
   const opponent = pick.opponent_name
-  const pHref = playerHref(pick.player_id)
+  const pHref = playerHref(pick.player_id, (pick as { player_name?: string | null }).player_name)
 
   const cardStyles = `
     .pick-card { border: 1px solid ${COLORS.grid}; background: #fff; transition: border-color 0.15s; }
@@ -363,7 +364,7 @@ function EmptySlot({ label, accent }: { label: string; accent: string }) {
         fontSize: 9, letterSpacing: '0.15em', textTransform: 'uppercase',
         color: accent, marginBottom: 6, fontWeight: 700,
       }}>
-        ⊕ Pending
+        Pending
       </div>
       <p style={{
         fontFamily: 'Red Hat Display, sans-serif',
@@ -590,7 +591,7 @@ export default function StartSitBoard({
           fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase',
           color: COLORS.orange, fontWeight: 700, marginBottom: 6,
         }}>
-          ⊕ x9Lab · Fantasy Desk · {isPro ? 'Pro' : 'Free'}
+          x9Lab · Fantasy Desk · {isPro ? 'Pro' : 'Free'}
         </div>
         <h1 style={{
           fontFamily: 'Red Hat Display, sans-serif',
@@ -635,7 +636,7 @@ export default function StartSitBoard({
       {/* ── WAIVER WIRE ── */}
       <section style={{ marginBottom: 48 }}>
         <SectionHead
-          icon="⊕"
+          icon=""
           title="Waiver wire"
           subtitle="Signal-based, not hype-based — these clear the model's threshold on underlying skill metrics regardless of roster percentage."
           accent={COLORS.amber}

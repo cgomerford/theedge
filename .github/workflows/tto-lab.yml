@@ -1,0 +1,40 @@
+name: tto-lab
+
+# Single writer of tto_lab_hitters (scripts/build_tto_lab.py) and of tto_lab_hitters_milb (scripts/build_tto_lab_milb.py).
+# Reads batter_tto, batter_contact_profile and pitch_events (all in Supabase) plus the MLB Stats API season dates. No Savant fetch.
+# The minor-league step reads milb_pa (mlb-test-nightly, 12:00 UTC daily, so Sunday's run sees Saturday's games).
+# DEPENDS ON: batter-tto (Sunday 05:00 UTC) and contact-profile (Sunday 03:00 UTC), so this runs at 09:00 UTC Sunday, after swing-monthly (07:00). It also runs after pitch_events has filled the week.
+# The builder is a dry run unless --write is passed, so this workflow passes it (and --wait 0: no abort window in CI).
+# Python crons live only in GitHub Actions (Vercel cannot run them), so there is no vercel.json entry.
+
+on:
+  schedule:
+    - cron: '0 9 * * 0'
+  workflow_dispatch:
+
+jobs:
+  tto-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install requests python-dotenv
+      - name: Build tto_lab_hitters
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          # the season being played: before March 20 it is still last year's, so an off-season run never fails on an empty season
+          SEASON=$(python -c "from datetime import date; t = date.today(); print(t.year - 1 if (t.month, t.day) < (3, 20) else t.year)")
+          python scripts/build_tto_lab.py --seasons "$SEASON" --write --wait 0
+      - name: Build tto_lab_hitters_milb
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          SEASON=$(python -c "from datetime import date; t = date.today(); print(t.year - 1 if (t.month, t.day) < (3, 20) else t.year)")
+          python scripts/build_tto_lab_milb.py --seasons "$SEASON" --levels aaa,aa,higha,a --write --wait 0

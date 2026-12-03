@@ -11,12 +11,15 @@ const H: React.CSSProperties = { margin: '0 0 6px', fontSize: 13, fontWeight: 80
 const ROW: React.CSSProperties = { display: 'flex', gap: 12, padding: '12px 0', borderTop: '1px solid #e7e2d8', color: '#1A1A1A', textDecoration: 'none' }
 const TITLE: React.CSSProperties = { fontSize: 14, fontWeight: 700, lineHeight: 1.3 }
 
+// "12m", "2h", "1d" from a feed's published time. No time (missing, unreadable, or in the future beyond a few minutes of clock difference) gives '' so the row shows no time at all.
 function ago(iso: string | null): string {
-  if (!iso) return ''
-  const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000)
-  if (h < 1) return 'just now'
-  if (h < 24) return `${h}h ago`
-  return `${Math.floor(h / 24)}d ago`
+  const t = iso ? new Date(iso).getTime() : NaN
+  if (!Number.isFinite(t)) return ''
+  const m = Math.floor((Date.now() - t) / 60_000)
+  if (m < -5) return ''
+  if (m < 60) return `${Math.max(1, m)}m`
+  if (m < 1440) return `${Math.floor(m / 60)}h`
+  return `${Math.floor(m / 1440)}d`
 }
 
 export default async function HomeRail({ top, articleCount = 4 }: { /** extra sections shown above the articles (e.g. on /mlb) */ top?: React.ReactNode; /** x9Lab articles listed; 0 hides the section (the page shows them elsewhere) */ articleCount?: number }) {

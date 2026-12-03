@@ -205,7 +205,7 @@ export default function PlayerCompareView() {
   return (
     <div className="space-y-6">
       <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400">
-        ⊕ Compare — search two players, batter-vs-batter or pitcher-vs-pitcher
+        Compare — search two players, batter-vs-batter or pitcher-vs-pitcher
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">

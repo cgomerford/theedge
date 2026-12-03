@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isProViewer } from '@/lib/require-pro'
 import { getLocationWindow } from '@/lib/pitch-shape/data'
 import { FREE_SANDBOX_TYPES, PITCH_NAMES, type Hand } from '@/lib/pitch-shape/model'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
@@ -21,5 +22,5 @@ export async function GET(req: NextRequest) {
   const free = sp.get('scope') === 'league' && (FREE_SANDBOX_TYPES as readonly string[]).includes(type)
   if (!free && !(await isProViewer())) return NextResponse.json({ error: 'Pro required', upgrade: '/pricing' }, { status: 403 })
   const payload = await getLocationWindow(type, hand as Hand, hb, ivb, radius)
-  return NextResponse.json({ payload })
+  return publicJsonIf(free, { payload }, 21600)
 }

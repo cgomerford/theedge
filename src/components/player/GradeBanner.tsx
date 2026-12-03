@@ -86,7 +86,7 @@ export default function GradeBanner({
 
   return (
     <div className="bg-white border border-stone-200 rounded-xl p-4 h-full">
-      <div className="font-mono text-[9px] uppercase tracking-widest text-orange-600 font-bold mb-3">⊕ Grade</div>
+      <div className="font-mono text-[9px] uppercase tracking-widest text-orange-600 font-bold mb-3">Grade</div>
       <div className="space-y-4 divide-y divide-stone-100">
         <GradeDial title={`${new Date().getFullYear()} Season`} caption="Statcast + league percentile blend" grade={seasonGrade} accent={teamColor} />
         <div className="pt-4">

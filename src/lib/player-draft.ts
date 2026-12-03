@@ -1,13 +1,10 @@
 import { log } from '@/lib/log'
 // src/lib/player-draft.ts
 //
-// Draft round/pick isn't available via /people/{id} hydration — confirmed
-// 2026-07-15, draftYear is a top-level person field but nothing else is.
-// Round/pick/school live in the full draft-class endpoint instead, keyed
-// by year, searched by person.id. Cached hard since draft history never
-// changes once published.
-
-const MLB_API = 'https://statsapi.mlb.com/api/v1'
+// Draft round/pick/school/club come from the player's own record: /people/{id}?hydrate=draft returns a `drafts` list on the person
+// (re-confirmed with curl 2026-12-03; the old note that only draftYear was available is out of date).
+// The old code downloaded the whole draft class (/draft/{year}, about 2.3 MB) on every page load just to find one row, and that body is
+// over Next's 2 MB data-cache limit, so it was refetched every time. This reads the row already in the player fetch: no extra request at all.
 
 export interface DraftPickDetail {
   year: number
@@ -15,40 +12,42 @@ export interface DraftPickDetail {
   pickNumber: number
   overallPick: number
   school: string | null
-  team: string | null // populated once confirmed present on the payload
+  team: string | null
 }
 
-export async function getDraftPickDetail(
-  playerId: number,
-  draftYear: number | null,
-): Promise<DraftPickDetail | null> {
-  if (!draftYear) return null
+/** The shape of one entry of a person's `drafts` list, as the live response gives it. */
+export interface PersonDraftEntry {
+  year?: string | number
+  pickRound?: string
+  pickNumber?: number
+  roundPickNumber?: number
+  displayPickNumber?: number
+  school?: { name?: string }
+  team?: { name?: string }
+}
 
-  try {
-    const res = await fetch(`${MLB_API}/draft/${draftYear}?sportId=1`, {
-      next: { revalidate: 86400 }, // draft history is immutable — cache a full day
-    })
-    if (!res.ok) return null
-    const json = await res.json()
-    const rounds = json?.drafts?.rounds ?? []
+/** A draft year must be a whole year (logs once showed values like "2018.2"); anything else is rejected before it is used. */
+export function parseDraftYear(v: unknown): number | null {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{4}$/.test(v.trim()) ? Number(v) : NaN
+  return Number.isInteger(n) && n >= 1965 && n <= new Date().getFullYear() + 1 ? n : null
+}
 
-    for (const round of rounds) {
-      for (const pick of round.picks ?? []) {
-        if (pick.person?.id === playerId) {
-          return {
-            year: draftYear,
-            round: pick.pickRound ?? '—',
-            pickNumber: pick.pickNumber ?? pick.roundPickNumber ?? 0,
-            overallPick: pick.displayPickNumber ?? pick.pickNumber ?? 0,
-            school: pick.school?.name ?? null,
-            team: pick.team?.name ?? null, // TODO: confirm exact field once full dump is seen
-          }
-        }
-      }
-    }
+export function getDraftPickDetail(draftYear: number | null, drafts: PersonDraftEntry[] | null | undefined): DraftPickDetail | null {
+  const year = parseDraftYear(draftYear)
+  if (year == null) return null
+  if (!Array.isArray(drafts)) {
+    log.error('getDraftPickDetail', 'no drafts list on the player record', year)
     return null
-  } catch (err) {
-    log.error('getDraftPickDetail', 'failed', err)
-    return null
+  }
+  // a player can have several entries (a pick he did not sign, then a later one): use the one for the year his record names
+  const pick = drafts.find(d => Number(d.year) === year)
+  if (!pick) return null
+  return {
+    year,
+    round: pick.pickRound ?? '—',
+    pickNumber: pick.pickNumber ?? pick.roundPickNumber ?? 0,
+    overallPick: pick.displayPickNumber ?? pick.pickNumber ?? 0,
+    school: pick.school?.name ?? null,
+    team: pick.team?.name ?? null,
   }
 }

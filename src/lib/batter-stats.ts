@@ -71,7 +71,7 @@ export async function getBatterSeasonStats(
   const url = `${MLB_API}/people/${playerId}/stats?stats=season&group=hitting&season=${season}`
 
   try {
-    const res = await fetch(url, { cache: 'no-store' })
+    const res = await fetch(url, { next: { revalidate: 300 } }) // public season line, same for every visitor
     if (!res.ok) return null
     const data = await res.json()
     const s = data.stats?.[0]?.splits?.[0]?.stat
@@ -128,7 +128,7 @@ export async function getBatterSplits(
  async function fetchDateRange(startDate: string, endDate: string) {
     try {
       const url = `${MLB_API}/people/${playerId}/stats?stats=byDateRange&group=hitting&startDate=${startDate}&endDate=${endDate}&season=${season}`
-      const res = await fetch(url, { cache: 'no-store' })
+      const res = await fetch(url, { next: { revalidate: 300 } })
       if (!res.ok) return null
       const data = await res.json()
       const s = data.stats?.[0]?.splits?.[0]?.stat
@@ -153,7 +153,7 @@ export async function getBatterSplits(
   async function fetchSplit(sitCode: string) {
     try {
       const url = `${MLB_API}/people/${playerId}/stats?stats=statSplits&group=hitting&season=${season}&sitCodes=${sitCode}`
-      const res = await fetch(url, { cache: 'no-store' })
+      const res = await fetch(url, { next: { revalidate: 3600 } })
       if (!res.ok) return null
       const data = await res.json()
       const s = data.stats?.[0]?.splits?.[0]?.stat

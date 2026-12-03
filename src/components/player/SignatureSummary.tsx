@@ -21,7 +21,7 @@ export default function SignatureSummary({
   return (
     <div className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6">
       <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-3">
-        ⊕ Signature
+        Signature
       </div>
 
       {loading ? (

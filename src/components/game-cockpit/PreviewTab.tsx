@@ -1,4 +1,5 @@
 // Game Preview tab, laid out like the build guide's round-3 mockup (08): status chips, away starter | bullpen + park | home starter, then the two bats-vs-starter tables.
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Headshot, TeamMark } from '@/components/home/Logo'
@@ -227,7 +228,7 @@ function BatsTable({ title, lineup, pitcher, through }: { title: string; lineup:
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ color: MUTE, width: 12 }}>{r.order}</span>
                       <Headshot id={r.id} name={r.name} size={34} />
-                      <Link href={`/mlb/players/${r.id}`} style={{ color: 'inherit', fontWeight: 800, textDecoration: 'none' }}>{r.name}</Link>
+                      <Link href={playerPath(r.id, r.name)} style={{ color: 'inherit', fontWeight: 800, textDecoration: 'none' }}>{r.name}</Link>
                       <span style={{ color: MUTE, fontSize: 12 }}>bats {r.hand ?? ''}</span>
                     </span>
                   </td>

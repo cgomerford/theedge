@@ -88,7 +88,7 @@ export default function Preview({ preview, isPro }: { preview: NhlPreview; isPro
         <div style={{ borderRadius: 18, overflow: 'hidden', position: 'relative', background: `linear-gradient(100deg, ${awayColor} 0%, ${awayColor} 46%, ${homeColor} 54%, ${homeColor} 100%)` }}>
           <div style={{ padding: '22px 26px 20px' }}>
             <div style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: '.16em', textTransform: 'uppercase', color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,.35)', marginBottom: 14 }}>
-              ⊕ NHL Preview (private prototype) · {game.gameDate}
+              NHL Preview (private prototype) · {game.gameDate}
             </div>
             <div className="nhl-hero-grid">
               <div style={{ textAlign: 'left' }}>

@@ -6,12 +6,17 @@
 
 import LabShell from './LabShell'
 import { getLabScope } from '@/lib/lab-scope'
-import FollowControl from '@/components/signup/FollowControl'
+import FollowIsland from '@/components/signup/FollowIsland'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 import { pageMeta } from '@/lib/seo'
 import { fitDescription } from '@/lib/game-slug'
+import { labPath } from '@/lib/player-slug'
+import RecordView from '@/components/mlb-hub/RecordView'
+
+// This layout reads no session (the Follow button is a client island), so it does not make the cached overview dynamic. It deliberately sets NO revalidate / generateStaticParams: the gated tabs under it read
+// the session at request time and must stay per-viewer, and a route marked cacheable that then reads cookies fails with a 500 (seen 2026-11-24). Caching is set on the overview pages themselves.
 
 export async function generateMetadata({ params }: { params: Promise<{ playerId: string }> }): Promise<Metadata> {
   const { playerId } = await params
@@ -20,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ playerId:
   return pageMeta({
     title: `${person.fullName} pitching lab`,
     description: fitDescription(`${person.fullName} pitching lab: arsenal, shape, locations, sequencing and trends by pitch type, with the number of pitches behind every stat.`, ['Sample size shown beside each number.', 'Free account.']),
-    path: `/mlb/lab/pitching-lab/${playerId}`,
+    path: labPath('pitching', Number(playerId), person.fullName),
   })
 }
 
@@ -29,6 +34,11 @@ export default async function PitchingLabGate({ children, params }: { children: 
   const person = await getMlbPerson(Number(playerId))
   if (!person) notFound()
   const scope = await getLabScope(Number(playerId))
-  const follow = <FollowControl kind="player" refId={playerId} name={person.fullName} />
-  return <LabShell playerName={person.fullName} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbShape={scope.hasMilbShape}>{children}</LabShell>
+  const follow = <FollowIsland kind="player" refId={playerId} name={person.fullName} />
+  return (
+    <>
+      <RecordView kind="lab" refId={`pitching-${playerId}`} label={`${person.fullName} · Pitching Lab`} href={labPath('pitching', Number(playerId), person.fullName)} />
+      <LabShell playerName={person.fullName} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbShape={scope.hasMilbShape}>{children}</LabShell>
+    </>
+  )
 }

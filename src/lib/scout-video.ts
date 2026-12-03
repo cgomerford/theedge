@@ -74,7 +74,7 @@ function leanPhrase(row: ScoutRow, awayAbbr: string, homeAbbr: string): string {
   return `Leans ${row.lean === 'home' ? homeAbbr : awayAbbr}`
 }
 
-// ── Image preload (headshot for pitching rows, team logo otherwise, ⊕ for
+// ── Image preload (headshot for pitching rows, team logo otherwise, for
 // neutral rows — never fabricated, always a graceful fallback) ──────────
 
 export interface ScoutImage {
@@ -94,7 +94,7 @@ function loadImg(src: string): Promise<HTMLImageElement | null> {
 }
 
 function initialsOf(name: string | null | undefined): string {
-  if (!name) return '⊕'
+  if (!name) return '?'
   return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('')
 }
 
@@ -110,7 +110,7 @@ export async function preloadScoutRowImage(row: ScoutRow, ctx: ScoutVideoContext
     const img = await loadImg(teamLogoUrlPng(teamId, 240))
     return { img, isTeam: true, initials: abbr }
   }
-  return { img: null, isTeam: false, initials: '⊕' }
+  return { img: null, isTeam: false, initials: '?' }
 }
 
 // ── Drawing primitives ───────────────────────────────────────────────────
@@ -126,9 +126,8 @@ function drawBrandBar(ctx: CanvasRenderingContext2D, revealT: number) {
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = COLORS.orange
   ctx.font = `700 44px "${FONTS.display}"`
-  ctx.fillText('⊕', 60, 110)
   ctx.fillStyle = COLORS.stone
-  ctx.fillText('X9LAB', 110, 110)
+  ctx.fillText('X9LAB', 60, 110)
   ctx.restore()
 }
 
@@ -207,7 +206,7 @@ export function drawScoutRowFrame(
 
   const cx = CANVAS.w / 2
 
-  // Badge (headshot / team logo / ⊕ mark)
+  // Badge (headshot / team logo / mark)
   const badgeCy = 500
   const badgeR = 160
   const badgeScale = 0.6 + 0.4 * windowProgress(elapsedMs, 200, 900, easeOutBack)

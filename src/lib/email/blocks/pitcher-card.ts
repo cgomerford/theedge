@@ -32,10 +32,10 @@ function headshot(pitcher: PitcherInfo): string {
   if (pitcher.id && pitcher.fullName) {
     // Real MLB headshot — 48px circle, falls back to initials on broken image
     return `
-    <img src="https://img.mlbstatic.com/mlb-photos/image/upload/c_fill,g_face,w_180,h_180,q_auto:best/v1/people/${pitcher.id}/headshot/67/current"
+    <img src="https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${pitcher.id}/headshot/67/current"
          alt="${escapeHtml(pitcher.fullName)}"
          width="48" height="48"
-         style="display:block;width:48px;height:48px;border-radius:50%;background:${COLORS.rowDivider};object-fit:cover;-ms-interpolation-mode:bicubic;border:1px solid ${COLORS.ink};">`
+         style="display:block;width:48px;height:48px;border-radius:50%;background:${COLORS.rowDivider};object-fit:cover;object-position:top;-ms-interpolation-mode:bicubic;border:1px solid ${COLORS.ink};">`
   }
   // TBD fallback — grey circle with "?"
   return `

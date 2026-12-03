@@ -5,6 +5,7 @@
 // The ABS card is an async server component (streamed) backed by the same
 // abs_challenge_log module the Scout Report uses.
 
+import BaseTrot from '@/components/BaseTrot'
 import { Suspense } from 'react'
 import type { Team } from '@/lib/teams'
 import type { TeamProfile } from '@/lib/team-profile'
@@ -87,7 +88,7 @@ export default function DefenseRunningSection({ team, profile: p, todayET, isPro
           <RankBars metrics={p.ranks.running} />
           <Foot>Steals are a real-results ranking, not a claim about any single runner. Sprint speed is the public season figure in feet per second.</Foot>
         </Card>
-        <Suspense fallback={<Card title="ABS challenges"><Empty>Loading the ABS challenge record…</Empty></Card>}>
+        <Suspense fallback={<Card title="ABS challenges"><BaseTrot what="the ABS challenge record" /></Card>}>
           <AbsCard team={team} todayET={todayET} />
         </Suspense>
       </div>

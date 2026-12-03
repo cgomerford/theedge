@@ -272,7 +272,7 @@ export default function SecondLook({ filters, data, season, lockedNode, nameOfSc
           {!lockedNode && (
             <section style={{ ...tile, padding: 0, marginTop: 14, overflow: 'hidden' }} aria-label="Matching pairs">
               <div style={{ padding: '14px 16px', display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>⊕ Matching pairs, newest first</h3>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Matching pairs, newest first</h3>
                 <span style={{ fontSize: 13, color: '#5b5347' }}>First time through, then the second, same game. Each dot is a pitch in order; ring = swing and miss.</span>
               </div>
               {allPairs.length === 0 ? <p style={{ ...note, margin: 0, padding: '0 16px 14px' }}>No pairs to list for this selection.</p> : (

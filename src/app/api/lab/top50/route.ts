@@ -14,7 +14,10 @@ export async function GET(req: NextRequest) {
 
   try {
     const rows = await getLeaders(metric, season ? Number(season) : new Date().getFullYear(), 50)
-    return NextResponse.json({ rows, group: LEADER_METRICS[metric].group, label: LEADER_METRICS[metric].label })
+    return NextResponse.json(
+      { rows, group: LEADER_METRICS[metric].group, label: LEADER_METRICS[metric].label },
+      { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } },
+    )
   } catch (e) {
     return NextResponse.json({ error: 'Failed to load leaders', detail: e instanceof Error ? e.message : String(e) }, { status: 502 })
   }

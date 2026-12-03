@@ -1,6 +1,7 @@
   'use client'
 
   import { useState } from 'react'
+  import { playerPath } from '@/lib/player-slug'
   import PlayerGradeDetailModal from './PlayerGradeDetailModal'
   import Link from 'next/link'
   import type { TeamTransaction } from '@/lib/team-transactions'
@@ -68,7 +69,7 @@
     return pos === 'P' ? 'pitcher' : 'batter'
   }
   function headshotUrl(personId: number): string {
-    return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
+    return `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
   }
   function teamLogoUrl(mlbId: number): string {
     return `https://www.mlbstatic.com/team-logos/${mlbId}.svg`
@@ -518,7 +519,7 @@
                 {[...battingLeaders.slice(0, 2), ...pitchingLeaders.slice(0, 2)].map(l => (
                   <div key={l.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f7f5ef' }}>
                     <div>
-                      <Link href={`/mlb/players/${l.personId}`} style={{ fontSize: 12, fontWeight: 600, color: '#1A1A1A', textDecoration: 'none' }}>{shortName(l.name)}</Link>
+                      <Link href={playerPath(l.personId, l.name)} style={{ fontSize: 12, fontWeight: 600, color: '#1A1A1A', textDecoration: 'none' }}>{shortName(l.name)}</Link>
                       <div style={{ fontSize: 9, color: '#a89e8c', textTransform: 'uppercase' }}>{l.label}</div>
                     </div>
                     <div style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 17, fontWeight: 700, color: team.primary_color }}>{l.value}</div>

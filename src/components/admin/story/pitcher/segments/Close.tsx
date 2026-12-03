@@ -13,7 +13,7 @@ export default function Close({ localT }: { localT: number }) {
   const h = TYPE.label * 1.1 + SPACE.l + headLines * Math.ceil(head.size * 1.04) + SPACE.xl + 14 + SPACE.xxl + TYPE.sub * 1.3
   return (
     <div style={{ position: 'absolute', left: SAFE.left, top: centreInSafe(h), width: SAFE_W }}>
-      <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: TYPE.label, letterSpacing: '.14em', color: '#FF5722' }}>⊕ X9LAB</div>
+      <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: TYPE.label, letterSpacing: '.14em', color: '#FF5722' }}>X9LAB</div>
       <div style={{ fontFamily: SANS, fontWeight: 800, fontSize: Math.min(head.size, 110), lineHeight: 1.04, letterSpacing: '-0.02em', color: '#FAF8F3', marginTop: SPACE.l, opacity: e1, transform: `translateY(${(1 - e1) * 50}px)` }}>{PR_CLOSE_HEADLINE}</div>
       <div style={{ height: 14, width: 420, background: '#FF5722', borderRadius: 7, marginTop: SPACE.xl, clipPath: `inset(0 ${(1 - e1) * 100}% 0 0)` }} />
       <div style={{ marginTop: SPACE.xxl, opacity: e2, transform: `translateY(${(1 - e2) * 40}px)` }}>

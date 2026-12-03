@@ -30,7 +30,7 @@ export function YesterdayStatsView({ payload }: { payload: YesterdayStatsPayload
   return (
     <div className="ys-wrap">
       <div className="ys-header">
-        <div className="ys-title"><span className="ys-glyph">⊕</span> YESTERDAY'S STATS</div>
+        <div className="ys-title">YESTERDAY'S STATS</div>
         <div className="ys-meta">
           {payload.date} · {payload.gamesIncluded} games{payload.gamesMissing > 0 ? ` · ${payload.gamesMissing} unavailable` : ''} · {payload.nuggets.length} nuggets
         </div>

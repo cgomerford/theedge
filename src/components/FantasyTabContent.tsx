@@ -187,7 +187,7 @@ function MethodologyPanel() {
       >
         <div className="flex items-center gap-2">
           <span className="font-mono text-[9px] text-orange-500 font-bold uppercase tracking-widest">
-            ⊕ How we build this
+            How we build this
           </span>
           <span className="font-mono text-[9px] text-stone-400">— tap to expand</span>
         </div>
@@ -203,7 +203,7 @@ function MethodologyPanel() {
         style={{ background: '#FAFAF8' }}
       >
         <span className="font-mono text-[9px] text-orange-500 font-bold uppercase tracking-widest">
-          ⊕ How we build this
+          How we build this
         </span>
         <button
           onClick={dismiss}
@@ -256,7 +256,7 @@ function MethodologyPanel() {
           ].map((item, i) => (
             <div key={i} className="bg-stone-50 rounded-lg px-4 py-3">
               <div className="font-mono text-[9px] font-bold text-orange-500 uppercase tracking-wider mb-1.5">
-                ⊕ {item.label}
+                {item.label}
               </div>
               <p className="font-serif text-xs text-stone-600 leading-relaxed">{item.body}</p>
             </div>
@@ -438,7 +438,7 @@ function SPCard({
             className="mt-3 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold px-2.5 py-1 rounded"
             style={{ background: 'rgba(255,87,34,0.15)', color: '#FF5722' }}
           >
-            ⊕ {card.top_pitch}
+            {card.top_pitch}
           </div>
         )}
       </div>
@@ -722,7 +722,7 @@ function StackHero({
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="font-mono text-[9px] text-orange-500 uppercase tracking-widest mb-2">
-              ⊕ Tonight's DFS Stack · {stack.team}
+              Tonight's DFS Stack · {stack.team}
             </div>
             <div className="flex flex-wrap gap-2">
               {stack.players.map(p => (
@@ -852,7 +852,7 @@ export default function FantasyTabContent({
     return (
       <div className="py-16 flex flex-col items-center justify-center text-center gap-4">
         <div className="font-mono text-[9px] uppercase tracking-widest text-stone-400">
-          ⊕ Pro feature
+          Pro feature
        </div>
         <div className="font-serif text-2xl font-semibold text-stone-900">
           Fantasy Desk

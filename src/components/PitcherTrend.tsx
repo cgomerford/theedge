@@ -17,7 +17,7 @@ const METRICS: { key: 'era' | 'whip' | 'k9' | 'fip'; label: string; format: (v: 
 const FALLBACK_COLORS = ['#FF5722', '#1A1A1A', '#2563EB', '#15803D']
 
 function headshotUrl(id: number) {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_180,q_auto:best/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 
 export default function PitcherTrendChart({ players }: { players: SelectedPlayer[] }) {

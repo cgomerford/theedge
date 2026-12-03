@@ -6,6 +6,8 @@
 // Every chart reads real stored or public data and shows its sample and source underneath; with no data it shows an empty state, which is not captured.
 // Pitcher charts read Baseball Savant's pitch-arsenal table (/api/pitcher-arsenal) or our pitch_arsenals table; percentiles read player_percentiles (admin route).
 
+import { labPath } from '@/lib/player-slug'
+
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
 import { loadFFmpegInstance } from '@/lib/video-export'
@@ -721,7 +723,7 @@ export default function ChartPickerModal({ onInsert, onClose }: Props) {
 
   /** Draws the chart at 30 points along its animation, then asks ffmpeg.wasm (already used for the story videos) to join the pictures into one looping GIF that holds on the finished chart. */
   /** The shape card links to the pitcher's Shape page; the other charts insert as plain pictures. */
-  const linkFor = () => (kindId === 'shape' && player ? { href: `/mlb/lab/pitching-lab/${player.playerId}/shape`, caption: `${player.name}'s full pitch shape` } : undefined)
+  const linkFor = () => (kindId === 'shape' && player ? { href: `${labPath('pitching', player.playerId, player.name)}/shape`, caption: `${player.name}'s full pitch shape` } : undefined)
 
   async function insertAnimated() {
     if (!stage.current || !ready) return
@@ -788,7 +790,7 @@ export default function ChartPickerModal({ onInsert, onClose }: Props) {
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, fontFamily: SANS }}>
       <div style={{ background: '#FAF8F3', border: `1px solid ${C.line}`, borderRadius: 14, padding: 22, width: 'min(1040px, 96vw)', maxHeight: '92vh', overflowY: 'auto', color: C.ink }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>⊕ Insert chart</h2>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Insert chart</h2>
           <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 700, fontFamily: SANS }}>Close</button>
         </div>
         <div className="cp-grid" style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr)', gap: 18 }}>

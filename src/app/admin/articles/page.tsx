@@ -36,7 +36,7 @@ export default async function ArticlesListPage() {
   return (
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 36 }}>⊕ Articles</h1>
+        <h1 style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 36 }}>Articles</h1>
         <Link href="/admin/articles/new" style={newBtnStyle}>
           + New article
         </Link>

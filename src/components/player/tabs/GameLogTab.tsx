@@ -39,7 +39,7 @@ export default function GameLogTab({ playerId, isPitcher }: { playerId: number; 
     <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
       <div className="px-5 py-3 border-b border-stone-100 flex items-center gap-3 flex-wrap">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold">
-          ⊕ Game log
+          Game log
         </div>
         <div className="ml-auto flex gap-2 items-center flex-wrap">
           <FilterGroup label="Site" value={filter} setValue={setFilter as any} options={[['all', 'All'], ['home', 'Home'], ['away', 'Away']]} />

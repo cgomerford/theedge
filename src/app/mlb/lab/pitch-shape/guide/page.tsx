@@ -51,7 +51,7 @@ export default function PitchShapeGuidePage() {
       <SiteHeader variant="page" />
       <MLBSubNav />
       <div style={WRAP}>
-        <div style={K}>⊕ MLB · Lab · Pitch shape · Guide</div>
+        <div style={K}>MLB · Lab · Pitch shape · Guide</div>
         <h1 style={{ margin: '6px 0 10px', fontWeight: 800, fontSize: 'clamp(30px,5vw,46px)', letterSpacing: '-.02em', lineHeight: 1.05 }}>How to read the Pitch Shape Lab</h1>
         <p style={{ ...P, fontSize: 18 }}>A pitch has a shape: how fast it is, how much it rises, how far it runs toward the pitcher’s arm side, and the angle of his arm. The Lab places every pitch of one type by how it moves, shows how often hitters missed pitches that move that way, and lists who throws them. This page walks through each part in the order you meet it.</p>
         <p style={{ ...P, marginBottom: 18 }}><Link href="/mlb/lab/pitch-shape" style={{ color: '#B83A0E', fontWeight: 800 }}>Open the Pitch Shape Lab →</Link></p>

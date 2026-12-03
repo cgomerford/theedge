@@ -8,6 +8,8 @@
 // left- and right-handed hitters. Built from his season of pitches (the open version of the log, so nothing here needs the Pro deep look);
 // sequencing, the overlay and H2H are one click away in the Pitching Lab. Descriptions of what he has done, not what he will do.
 
+import { labPath } from '@/lib/player-slug'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { Headshot, TeamMark } from '@/components/home/Logo'
@@ -113,9 +115,9 @@ export default function StarterDesk({ starters, profiles = {} }: { starters: Sta
               <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: '-0.01em' }}>{cur.name}</h2>
               <span style={{ fontSize: 15, color: '#5b5347' }}>{log.throws ? `${log.throws === 'L' ? 'Left' : 'Right'}-handed · ` : ''}{log.pitches.length} pitches in {season}{pitch !== 'ALL' ? ` · ${labName(pitch)}` : ''}</span>
               <span style={{ marginLeft: 'auto', display: 'flex', gap: 14, fontSize: 13, fontWeight: 800 }}>
-                <Link href={`/mlb/lab/pitching-lab/${cur.id}/arsenal`} style={{ color: C.orange, textDecoration: 'none' }}>Arsenal →</Link>
-                <Link href={`/mlb/lab/pitching-lab/${cur.id}/location`} style={{ color: C.orange, textDecoration: 'none' }}>Location Lab →</Link>
-                <Link href={`/mlb/lab/pitching-lab/${cur.id}/sequencing`} style={{ color: C.orange, textDecoration: 'none' }}>Sequencing →</Link>
+                <Link href={`${labPath('pitching', cur.id, cur.name)}/arsenal`} style={{ color: C.orange, textDecoration: 'none' }}>Arsenal →</Link>
+                <Link href={`${labPath('pitching', cur.id, cur.name)}/location`} style={{ color: C.orange, textDecoration: 'none' }}>Location Lab →</Link>
+                <Link href={`${labPath('pitching', cur.id, cur.name)}/sequencing`} style={{ color: C.orange, textDecoration: 'none' }}>Sequencing →</Link>
               </span>
             </div>
 

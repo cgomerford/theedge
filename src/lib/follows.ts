@@ -13,12 +13,23 @@ export type FollowKind = 'player' | 'team'
 
 export type PlayerFollow = { player_id: number; player_name: string }
 
-// Local "view as Pro" only (next dev, never a deployed build): when that view is on and the list is empty, these three players are shown as followed, so the follows row, /me and
+// Local "view as Pro" only (next dev, never a deployed build): when that view is on and the list is empty, these seven players (five MLB, two Phillies minor leaguers) are shown as followed, so the follows row, /me and
 // the Follow buttons can be seen filled in. Read-only: nothing is written to player_follows. Ids checked against the MLB people search.
 const DEV_PRO_DEMO_FOLLOWS: PlayerFollow[] = [
   { player_id: 547180, player_name: 'Bryce Harper' },
   { player_id: 681082, player_name: 'Bryson Stott' },
   { player_id: 664761, player_name: 'Alec Bohm' },
+  { player_id: 554430, player_name: 'Zack Wheeler' },   // a pitcher, so the Pitching Lab's "Your pitchers" row has someone to show
+  { player_id: 650911, player_name: 'Cristopher Sánchez' }, // a pitcher with stored pitch data and clip links, so Last game vs season and the Trend explorer have real rows
+  { player_id: 804858, player_name: 'Bryan Rincon' },   // minor leaguer: Reading Fightin Phils (Double-A) SS, 2026 .927 OPS, 26 HR in 534 PA; id from the MLB Stats API affiliate roster
+  { player_id: 694372, player_name: 'Adam Seminaris' },  // minor leaguer: Reading Fightin Phils (Double-A) LHP, 2026 4.03 ERA, 162 K in 138.1 IP; id from the MLB Stats API affiliate roster
+]
+
+// Local "view as Signed in" (free) only: three players (a hitter, a two-way player, a pitcher) so the free hub band has follows to show. Read-only, never written, never on a deployed build.
+const DEV_MEMBER_DEMO_FOLLOWS: PlayerFollow[] = [
+  { player_id: 592450, player_name: 'Aaron Judge' },
+  { player_id: 660271, player_name: 'Shohei Ohtani' },
+  { player_id: 694973, player_name: 'Paul Skenes' },
 ]
 
 export async function getPlayerFollows(subscriberId: string): Promise<PlayerFollow[]> {
@@ -36,7 +47,11 @@ export async function getPlayerFollows(subscriberId: string): Promise<PlayerFoll
     player_id: Number(r.player_id),
     player_name: r.player_name,
   }))
-  if (rows.length === 0 && (await getDevView()) === 'pro') return DEV_PRO_DEMO_FOLLOWS
+  if (rows.length === 0) {
+    const view = await getDevView()
+    if (view === 'pro') return DEV_PRO_DEMO_FOLLOWS
+    if (view === 'member') return DEV_MEMBER_DEMO_FOLLOWS
+  }
   return rows
 }
 

@@ -201,7 +201,7 @@ export default function LastTimePanel({ game, play, pitch, isPro }: { game: ExGa
 
   return (
     <div style={{ fontFamily: SANS, color: C.ink }}>
-      <h3 style={{ margin: '0 0 3px', fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: C.orange, textTransform: 'uppercase' }}>⊕ {heading}</h3>
+      <h3 style={{ margin: '0 0 3px', fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: C.orange, textTransform: 'uppercase' }}>{heading}</h3>
       {past && <div style={{ display: 'inline-block', fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', background: C.soft, borderRadius: 6, padding: '3px 8px', color: '#5b5347', margin: '2px 0 6px' }}>Only games before {niceDate(game.date)} count</div>}
       <p style={{ fontSize: 13, color: '#5b5347', margin: '0 0 8px' }}>Based on <b>{subject}</b> — {play.batter}, {play.half.toLowerCase()} {play.inning}.</p>
 

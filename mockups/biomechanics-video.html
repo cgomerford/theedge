@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biomechanics from video (mockup)</title>
+<!-- MOCKUP, WORKING PROTOTYPE. Paste a Baseball Savant play-video link. The page asks /api/admin/biomechanics/clip for the clip (served from our own origin so the
+     browser may read its frames), finds the people on the field, lets you remove the ones you do not want, then tracks the rest frame by frame with
+     MediaPipe Pose Landmarker (in the browser) and draws each skeleton and its measurements over the video. Nothing is stored.
+     If the clip host refuses the download, choose the clip file on the page: same analysis, no download.
+     HONEST LIMITS: broadcast clips are one camera angle at ~60 fps, so these are model ESTIMATES, not MLB's internal tracking. Hip-shoulder twist and stride
+     depend on the camera angle. Numbers are tagged as estimates and low-confidence joints are skipped, never filled in.
+     People finder: the pose model is run on overlapping zoomed tiles of the frame; poses with fewer than 8 clear joints, or whose torso sits in the top
+     third of the picture (the crowd), are ignored. Fonts: Red Hat Display only. Admin-only, local dev. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FAF8F3;--line:#e7e2d8;--soft:#f1eee6;--ink:#1A1A1A;--mute:#8a8275;--faint:#a89e8c;--body:#5b5347;--orange:#FF5722;--yellow:#FDE047;--bad:#D4533B;--f:'Red Hat Display',system-ui,sans-serif}
+*{box-sizing:border-box;font-family:var(--f)}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.mock{background:#1A1A1A;color:#fff;padding:8px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px}
+.mock b{letter-spacing:.14em;font-size:10px;color:var(--yellow)}
+.mock .note{color:#aaa;margin-left:auto}
+.wrap{max-width:1800px;margin:0 auto;padding:28px 32px 80px}
+.kick{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);font-weight:700}
+h1{font-weight:800;font-size:clamp(30px,4vw,46px);letter-spacing:-.02em;line-height:1.05;margin:6px 0 8px}
+.lede{color:var(--body);max-width:780px;font-size:15px;margin:0 0 22px}
+.finder{background:#fff;border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:6px;padding:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.finder input[type=text]{flex:1 1 460px;min-width:260px;border:1px solid var(--line);border-radius:6px;padding:11px 14px;background:var(--cream);font-size:15px}
+.go{background:var(--orange);color:#fff;border:0;border-radius:6px;padding:11px 22px;font-weight:800}
+.go:disabled{opacity:.5;cursor:not-allowed}
+.btn{background:#fff;border:1px solid var(--ink);border-radius:6px;padding:9px 16px;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.alt{border:1px dashed var(--faint);border-radius:6px;padding:10px 14px;color:var(--body);font-weight:600;background:transparent;cursor:pointer}
+.alt.drag{background:var(--yellow);border-color:var(--ink)}
+.hint{font-size:12px;color:var(--faint);margin:8px 2px 0}
+.state{margin-top:22px;border:1.5px dashed var(--line);border-radius:6px;padding:22px;color:var(--mute)}
+.state.err{border-color:var(--bad);color:var(--bad)}
+.state b{color:var(--ink)}
+.bar{height:8px;background:var(--soft);border-radius:4px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--orange);width:0;transition:width .15s}
+.stage{margin-top:22px;display:grid;grid-template-columns:minmax(320px,1.35fr) minmax(300px,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.stage{grid-template-columns:1fr}}
+.vid{position:relative;background:#000;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.vid video{display:block;width:100%;height:auto}
+.vid canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vid #hit{position:absolute;left:0;right:0;top:0;bottom:60px;cursor:pointer}
+.tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.title{font-weight:800;font-size:22px;letter-spacing:-.01em;margin:0 0 2px}
+.sub{color:var(--mute);font-size:12.5px;margin-bottom:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:2px solid var(--c);background:#fff;border-radius:6px;padding:4px 12px;font-weight:800;font-size:13px}
+.chip.on{background:var(--c);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:12px}
+.card .t{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--orange)}
+.card .q{color:var(--body);font-size:12.5px;margin:2px 0 8px}
+.big{font-weight:800;font-size:30px;letter-spacing:-.01em;line-height:1.1}
+.big small{font-size:13px;color:var(--mute);font-weight:600;margin-left:4px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:10.5px;font-weight:700;background:var(--cream);color:var(--body);margin-left:6px;vertical-align:middle}
+.pill.est{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.rows div{display:flex;justify-content:space-between;border-bottom:1px solid var(--soft);padding:4px 0;font-size:13px}
+.rows span:first-child{color:var(--body)}
+.rows b{font-weight:800}
+.jump{margin-top:8px;border:1px solid var(--line);background:var(--cream);border-radius:6px;padding:5px 10px;font-weight:700;font-size:12px}
+.jump:disabled{opacity:.45;cursor:not-allowed}
+canvas.trace{width:100%;height:150px;display:block}
+.foot{font-size:10.5px;color:var(--faint);max-width:1000px;margin-top:6px}
+.empty{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="mock"><b>MOCKUP</b><span>Working prototype: pose tracking runs in your browser, nothing is stored</span><span class="note">Not public. Admin only, local dev.</span></div>
+
+<div class="wrap">
+  <div class="kick">Biomechanics from video</div>
+  <h1>Paste a Savant play link, see the movement.</h1>
+  <p class="lede">The tool finds the clip and the people on the field. You remove anyone you do not want, and it tracks the rest frame by frame, drawing each skeleton on the video with joint angles, hip-shoulder twist, stride length and arm slot.</p>
+
+  <form class="finder" id="f">
+    <input type="text" id="url" placeholder="https://baseballsavant.mlb.com/sporty-videos?playId=…" autocomplete="off" spellcheck="false" aria-label="Baseball Savant play video link">
+    <button class="go" id="go" type="submit">Pick up biomechanics</button>
+    <label class="alt" id="drop" for="file">or choose a clip file</label>
+    <input type="file" id="file" accept="video/*" hidden>
+  </form>
+  <p class="hint">Use the play link from a pitch or swing on Savant (the page address of a video). The first run downloads the pose model (about 10 MB).</p>
+
+  <div id="msg"><div class="state">Nothing loaded yet. Paste a Savant play link above.</div></div>
+
+  <div id="stage" class="stage" hidden>
+    <div>
+      <div class="vid"><video id="v" controls playsinline muted loop></video><canvas id="ov"></canvas><div id="hit"></div></div>
+      <div class="tools">
+        <button class="btn" id="bFind" type="button">Find people on this frame</button>
+        <button class="go" id="bTrack" type="button" disabled>Track selected</button>
+      </div>
+      <p class="foot">Pause on a frame where everyone is clear and press "Find people". Click a numbered box to remove that person (click again to add back). After tracking, click a skeleton or a numbered chip to see that person's numbers.</p>
+    </div>
+    <div>
+      <div class="title" id="ttl"></div><div class="sub" id="sub"></div>
+      <div class="chips" id="chips"></div>
+      <div class="card"><div class="t">Joint angles <span class="pill">live</span></div><div class="q">What shape is the body in at this exact frame?</div><div class="rows" id="angles"></div></div>
+      <div class="card"><div class="t">Hip-shoulder separation <span class="pill est">estimate</span></div><div class="q">How far have the shoulders turned relative to the hips? Biggest gap is the coil.</div>
+        <div class="big" id="sepNow">—</div><canvas class="trace" id="trace"></canvas>
+        <button class="jump" id="jPeak" type="button" disabled>Jump to peak</button></div>
+      <div class="card"><div class="t">Stride and arm slot <span class="pill est">estimate</span></div><div class="q">Where does the front foot land, and how high is the arm at its peak?</div>
+        <div class="rows" id="keys"></div><button class="jump" id="jArm" type="button" disabled>Jump to arm peak</button></div>
+      <div class="foot">Method: MediaPipe Pose Landmarker (full model) on every 1/30 s frame, run on a zoomed crop that follows each person and smoothed over neighbouring frames; angles in the image plane, twist and stride from its body-centred 3D estimate. Camera angle changes these numbers, so compare clips shot from the same view.</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { PoseLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs'
+const $ = s => document.querySelector(s)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const v = $('#v'), ov = $('#ov'), ctx = ov.getContext('2d')
+const I = { LS:11, RS:12, LE:13, RE:14, LW:15, RW:16, LH:23, RH:24, LK:25, RK:26, LA:27, RA:28 }
+const KEY = Object.values(I)
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]]
+const ARM = [I.LS, I.LE, I.LW, I.RS, I.RE, I.RW]
+const COLORS = ['#FF5722', '#2B7BE4', '#1D9E75', '#B455E0', '#E0A100', '#D4533B']
+const VIS = .5, CROP = 512, step = 1 / 30
+const JOINTS = [['L elbow', I.LS, I.LE, I.LW], ['R elbow', I.RS, I.RE, I.RW], ['L knee', I.LH, I.LK, I.LA], ['R knee', I.RH, I.RK, I.RA], ['L shoulder', I.LE, I.LS, I.LH], ['R shoulder', I.RE, I.RS, I.RH]]
+
+let landmarker = null
+let people = []         // candidates found on one frame: { id, m:{x,y} torso centre px, box:{x,y,w,h} px, on }
+let scanT = 0           // the video time those people were found at
+let tracks = []         // tracked people: { p, frames, res }
+let focus = 0, phase = 'idle', busy = false
+let frames = [], res = null, lastLabel = ''   // frames/res always mirror tracks[focus]
+
+function say(html, cls = '') { $('#msg').innerHTML = `<div class="state ${cls}">${html}</div>` }
+function progress(label, p) { $('#msg').innerHTML = `<div class="state">${esc(label)}<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div></div>` }
+const tick = () => new Promise(r => setTimeout(r)) // let the page repaint between heavy steps
+
+async function getLandmarker() {
+  if (landmarker) return landmarker
+  progress('Loading the pose model…', .05)
+  const fileset = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm')
+  const base = { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task' }
+  const opts = { runningMode: 'IMAGE', numPoses: 3 }
+  try { landmarker = await PoseLandmarker.createFromOptions(fileset, { ...opts, baseOptions: { ...base, delegate: 'GPU' } }) }
+  catch { landmarker = await PoseLandmarker.createFromOptions(fileset, { ...opts, baseOptions: { ...base, delegate: 'CPU' } }) }
+  return landmarker
+}
+
+// ---- maths ---------------------------------------------------------------
+const seen = (lm, i) => lm && lm[i] && (lm[i].visibility ?? 1) >= VIS
+function angle(lm, a, b, c) { // degrees at joint b, in image pixels (so the aspect ratio does not distort it)
+  if (!(seen(lm, a) && seen(lm, b) && seen(lm, c))) return null
+  const W = v.videoWidth, H = v.videoHeight
+  const ax = (lm[a].x - lm[b].x) * W, ay = (lm[a].y - lm[b].y) * H, cx = (lm[c].x - lm[b].x) * W, cy = (lm[c].y - lm[b].y) * H
+  const d = Math.hypot(ax, ay) * Math.hypot(cx, cy)
+  return d ? Math.acos(Math.max(-1, Math.min(1, (ax * cx + ay * cy) / d))) * 180 / Math.PI : null
+}
+function twist(wl) { // shoulder line vs hip line seen from above (world x,z), degrees, -180..180
+  if (!wl) return null
+  const dir = (r, l) => Math.atan2(wl[r].z - wl[l].z, wl[r].x - wl[l].x)
+  let d = (dir(I.RS, I.LS) - dir(I.RH, I.LH)) * 180 / Math.PI
+  while (d > 180) d -= 360; while (d < -180) d += 360
+  return d
+}
+const poseCentre = (lm, W, H) => { // middle of the torso, in pixels
+  const ids = [I.LS, I.RS, I.LH, I.RH].filter(i => seen(lm, i)); if (ids.length < 2) return null
+  return { x: ids.reduce((a, i) => a + lm[i].x, 0) / ids.length * W, y: ids.reduce((a, i) => a + lm[i].y, 0) / ids.length * H }
+}
+const bodyBox = (lm, W, H) => {
+  const pts = lm.filter(p => (p.visibility ?? 1) >= VIS); if (!pts.length) return null
+  const x0 = Math.min(...pts.map(p => p.x)) * W, x1 = Math.max(...pts.map(p => p.x)) * W, y0 = Math.min(...pts.map(p => p.y)) * H, y1 = Math.max(...pts.map(p => p.y)) * H
+  const px = (x1 - x0) * .2, py = (y1 - y0) * .12
+  return { x: x0 - px, y: y0 - py, w: x1 - x0 + 2 * px, h: y1 - y0 + 2 * py }
+}
+async function seek(t) { return new Promise(r => { const h = () => { v.removeEventListener('seeked', h); r() }; v.addEventListener('seeked', h); v.currentTime = Math.min(t, v.duration - 0.001) }) }
+
+// ---- running the model on a zoomed square ---------------------------------
+// Why crop: in a broadcast shot a person is only ~100 px tall, too small for the model to read limbs. Cut a square around them, enlarge it to 512 px,
+// run the model on that, and map the joints back to the full frame.
+const crop = document.createElement('canvas'), cctx = crop.getContext('2d', { willReadFrequently: true })
+function detectIn(lm, cx, cy, S) {
+  const W = v.videoWidth, H = v.videoHeight
+  S = Math.min(S, W, H)
+  const rx = Math.max(0, Math.min(W - S, cx - S / 2)), ry = Math.max(0, Math.min(H - S, cy - S / 2))
+  crop.width = crop.height = CROP
+  cctx.drawImage(v, rx, ry, S, S, 0, 0, CROP, CROP)
+  const r = lm.detect(crop)
+  return (r.landmarks || []).map((pts, i) => ({
+    lm: pts.map(p => ({ x: (rx + p.x * S) / W, y: (ry + p.y * S) / H, visibility: p.visibility })),
+    wl: r.worldLandmarks?.[i] ?? null,
+  }))
+}
+
+// ---- step 1: find the people on one frame ---------------------------------
+async function findPeople() {
+  if (busy || !v.videoWidth) return
+  busy = true; phase = 'scan'; tracks = []; frames = []; res = null; people = []; setUi()
+  try {
+    const lm = await getLandmarker()
+    v.pause(); scanT = v.currentTime
+    const W = v.videoWidth, H = v.videoHeight, S = Math.round(.34 * H), hop = S / 2
+    const xs = [], ys = []
+    for (let x = 0; x <= W - S + 1; x += hop) xs.push(Math.min(x, W - S))
+    for (let y = Math.round(.25 * H); y <= H - S + 1; y += hop) ys.push(Math.min(y, H - S))
+    const found = []; let done = 0
+    for (const y of ys) for (const x of xs) {
+      for (const c of detectIn(lm, x + S / 2, y + S / 2, S)) {
+        if (KEY.filter(i => seen(c.lm, i)).length < 8) continue            // too few clear joints: partial person cut by the tile edge
+        const m = poseCentre(c.lm, W, H); if (!m || m.y < .38 * H) continue // crowd sits in the top third
+        const sh = { x: (c.lm[I.LS].x + c.lm[I.RS].x) / 2 * W, y: (c.lm[I.LS].y + c.lm[I.RS].y) / 2 * H }, hp = { x: (c.lm[I.LH].x + c.lm[I.RH].x) / 2 * W, y: (c.lm[I.LH].y + c.lm[I.RH].y) / 2 * H }
+        const torso = Math.hypot(sh.x - hp.x, sh.y - hp.y); if (torso < .02 * H || torso > .3 * H) continue
+        found.push({ m, c, score: KEY.reduce((a, i) => a + (c.lm[i].visibility ?? 0), 0) / KEY.length })
+      }
+      if (++done % 4 === 0) { progress(`Looking for people, ${done} of ${xs.length * ys.length}`, done / (xs.length * ys.length)); await tick() }
+    }
+    found.sort((a, b) => b.score - a.score)
+    const keep = []; for (const f of found) if (!keep.some(k => Math.hypot(k.m.x - f.m.x, k.m.y - f.m.y) < .06 * H)) keep.push(f) // one pose per person
+    keep.sort((a, b) => a.m.x - b.m.x)
+    people = keep.slice(0, 6).map((f, i) => ({ id: i, m: f.m, box: bodyBox(f.c.lm, W, H), on: true }))
+    phase = 'pick'
+    people.length
+      ? say(`Found <b>${people.length} ${people.length === 1 ? 'person' : 'people'}</b>. Click any numbered box you do not want to remove it, then press <b>Track selected</b>. Not right? Scrub to a clearer frame and press Find people again.`)
+      : say('No people found on this frame. Scrub to a frame where the players are clear and press Find people on this frame.', 'err')
+  } catch (e) { console.error('[biomechanics]', e); say(esc(e.message || 'Could not scan the frame.'), 'err'); phase = 'idle' }
+  finally { busy = false; setUi() }
+}
+
+// ---- step 2: track the chosen people through the clip -----------------------
+async function trackAll(lm, from, to, dir, starts, outs, onTick) {
+  const W = v.videoWidth, H = v.videoHeight
+  const st = starts.map(p => ({ cx: p.m.x, cy: p.m.y, S: .32 * H, miss: 0 }))
+  for (let k = from; dir > 0 ? k <= to : k >= to; k += dir) {
+    await seek(k * step)
+    const claimed = []
+    for (let i = 0; i < st.length; i++) {
+      const s = st[i]; let best = null
+      for (const size of s.miss ? [s.S, s.S * 1.6] : [s.S]) {
+        let bd = Infinity
+        for (const c of detectIn(lm, s.cx, s.cy, size)) { // the pose whose torso is closest to where we last saw this person
+          const m = poseCentre(c.lm, W, H); if (!m) continue
+          if (claimed.some(q => Math.hypot(q.x - m.x, q.y - m.y) < .03 * H)) continue // already belongs to another tracked person
+          const d = Math.hypot(m.x - s.cx, m.y - s.cy)
+          if (d < bd && d < size * .45) { bd = d; best = c }
+        }
+        if (best) break
+      }
+      if (best) {
+        const m = poseCentre(best.lm, W, H), ys = best.lm.filter(p => (p.visibility ?? 1) >= VIS).map(p => p.y * H)
+        claimed.push(m); s.cx = m.x; s.cy = m.y; s.miss = 0
+        if (ys.length > 4) s.S = Math.max(.16 * H, Math.min(.7 * H, .6 * s.S + .4 * Math.max((Math.max(...ys) - Math.min(...ys)) * 2.0, .16 * H)))
+        outs[i][k] = { t: k * step, ...best }
+      } else { s.miss++; outs[i][k] = { t: k * step, lm: null, wl: null } }
+    }
+    onTick()
+  }
+}
+function smooth(fr) { // 3-frame weighted average so one-frame jitter does not read as movement
+  const mix = (a, b, c, key) => ({ x: .25 * a[key].x + .5 * b[key].x + .25 * c[key].x, y: .25 * a[key].y + .5 * b[key].y + .25 * c[key].y, z: .25 * (a[key].z ?? 0) + .5 * (b[key].z ?? 0) + .25 * (c[key].z ?? 0), visibility: b[key].visibility })
+  return fr.map((f, k) => {
+    const a = fr[k - 1], c = fr[k + 1]
+    if (!f.lm || !a?.lm || !c?.lm) return f
+    return { ...f, lm: f.lm.map((_, i) => mix(a.lm, f.lm, c.lm, i)), wl: f.wl && a.wl && c.wl ? f.wl.map((_, i) => mix(a.wl, f.wl, c.wl, i)) : f.wl }
+  })
+}
+async function startTracking() {
+  const chosen = people.filter(p => p.on)
+  if (busy || !chosen.length) return
+  busy = true; phase = 'busy'; setUi()
+  try {
+    const lm = await getLandmarker(); v.pause()
+    const n = Math.min(Math.floor(v.duration / step), 450), k0 = Math.max(0, Math.min(n, Math.round(scanT / step)))
+    const outs = chosen.map(() => new Array(n + 1).fill(null)); let done = 0
+    const onTick = () => { if (++done % 3 === 0) progress(`Tracking ${chosen.length} ${chosen.length === 1 ? 'person' : 'people'}, frame ${done} of ${n + 1}`, done / (n + 1)) }
+    await trackAll(lm, k0, n, 1, chosen, outs, onTick)
+    if (k0 > 0) await trackAll(lm, k0 - 1, 0, -1, chosen, outs, onTick)
+    tracks = chosen.map((p, i) => {
+      const fr = smooth(outs[i].map((f, k) => f ?? { t: k * step, lm: null, wl: null }))
+      return { p, frames: fr, res: analyseTrack(fr) }
+    })
+    phase = 'done'; $('#msg').innerHTML = ''
+    setFocus(0)
+    v.currentTime = 0
+  } catch (e) { console.error('[biomechanics]', e); say(esc(e.message || 'Tracking failed.'), 'err'); phase = 'pick' }
+  finally { busy = false; setUi() }
+}
+
+// ---- per-person numbers -----------------------------------------------------
+function analyseTrack(fr) {
+  const found = fr.filter(f => f.lm).length
+  const travel = idx => fr.reduce((s, f, k) => { const a = fr[k - 1]; return s + (f.lm && a?.lm && seen(f.lm, idx) && seen(a.lm, idx) ? Math.hypot(f.lm[idx].x - a.lm[idx].x, f.lm[idx].y - a.lm[idx].y) : 0) }, 0)
+  const arm = travel(I.RW) >= travel(I.LW) ? 'R' : 'L'                     // throwing arm = the wrist that travels furthest
+  const W = arm === 'R' ? I.RW : I.LW, S = arm === 'R' ? I.RS : I.LS
+  let armBest = null                                                        // arm peak = frame where that wrist is highest on screen
+  fr.forEach((f, k) => { if (f.lm && seen(f.lm, W) && seen(f.lm, S) && (!armBest || f.lm[W].y < armBest.y)) armBest = { k, y: f.lm[W].y } })
+  let armAngle = null
+  if (armBest) { const f = fr[armBest.k], dx = (f.lm[W].x - f.lm[S].x) * v.videoWidth, dy = (f.lm[S].y - f.lm[W].y) * v.videoHeight; armAngle = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI } // 0 = level with the shoulder, 90 = straight up
+  let stride = null                                                         // widest ankle gap, 3D, in feet
+  fr.forEach((f, k) => { if (f.wl && seen(f.lm, I.LA) && seen(f.lm, I.RA)) { const a = f.wl[I.LA], b = f.wl[I.RA], d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 3.281; if (!stride || d > stride.d) stride = { k, d } } })
+  const raw = fr.map(f => twist(f.wl))
+  // 5-frame median: the twist angle is the noisiest number; a median drops one-frame spikes without flattening the real peak
+  const tw = raw.map((x, k) => { if (x == null) return null; const w = raw.slice(Math.max(0, k - 2), k + 3).filter(y => y != null).sort((a, b) => a - b); return w[Math.floor(w.length / 2)] })
+  let peak = null
+  tw.forEach((x, k) => { if (x != null && (!peak || Math.abs(x) > Math.abs(peak.x))) peak = { k, x } })
+  return { arm, armBest, armAngle, stride, tw, peak, found, total: fr.length }
+}
+
+function setFocus(i) {
+  focus = Math.max(0, Math.min(tracks.length - 1, i))
+  const t = tracks[focus]; frames = t.frames; res = t.res
+  $('#chips').innerHTML = tracks.map((x, j) => `<button type="button" class="chip ${j === focus ? 'on' : ''}" data-i="${j}" style="--c:${COLORS[x.p.id % COLORS.length]}">Person ${x.p.id + 1}</button>`).join('')
+  $('#chips').querySelectorAll('.chip').forEach(b => b.onclick = () => setFocus(Number(b.dataset.i)))
+  const lowCov = res.found / res.total < .6
+  $('#sub').textContent = `Person ${t.p.id + 1}: body found in ${res.found} of ${res.total} frames (${Math.round(res.found / res.total * 100)}%)${lowCov ? ' · low coverage, treat numbers with care' : ''}`
+  $('#keys').innerHTML = [
+    ['Throwing arm', res.arm === 'R' ? 'Right' : 'Left'],
+    ['Arm angle at peak', res.armAngle == null ? '—' : `${res.armAngle.toFixed(0)}° above the shoulder`],
+    ['Widest stride', res.stride ? `${res.stride.d.toFixed(1)} ft` : '—'],
+    ['Peak hip-shoulder gap', res.peak ? `${Math.abs(res.peak.x).toFixed(0)}°` : '—'],
+  ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')
+  $('#jArm').disabled = !res.armBest; $('#jPeak').disabled = !res.peak
+  drawTrace(v.currentTime)
+}
+
+function setUi() {
+  $('#bFind').disabled = busy
+  $('#bTrack').disabled = busy || phase !== 'pick' || !people.some(p => p.on)
+  $('#bTrack').textContent = phase === 'pick' && people.length ? `Track selected (${people.filter(p => p.on).length})` : 'Track selected'
+}
+
+// ---- drawing -------------------------------------------------------------
+function nearest(fr, t) { return fr[Math.min(fr.length - 1, Math.max(0, Math.round(t / step)))] }
+function fit() { // keep the drawing surface exactly the size of the video on screen, width AND height, or the dots stretch into ovals
+  const r = v.getBoundingClientRect(), d = devicePixelRatio || 1
+  const w = Math.round(r.width * d), h = Math.round(r.height * d)
+  if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h }
+}
+function pill(x, y, text, fill = 'rgba(26,26,26,.88)') {
+  ctx.font = '700 13px "Red Hat Display", sans-serif'
+  const w = ctx.measureText(text).width + 12
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 22, w, 20, 5); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(text, x, y - 8)
+}
+function drawSkeleton(f, color, isFocus, arm) {
+  const W = ov.width, H = ov.height, d = devicePixelRatio || 1, lm = f.lm
+  const X = p => p.x * W, Y = p => p.y * H
+  ctx.lineCap = 'round'
+  for (const [a, b] of BONES) {
+    if (!(seen(lm, a) && seen(lm, b))) continue
+    const thrower = isFocus && ARM.includes(a) && ARM.includes(b) && ((arm === 'R') === (a === I.RS || a === I.RE || b === I.RW || b === I.RE))
+    ctx.strokeStyle = thrower ? '#FDE047' : color; ctx.lineWidth = (isFocus ? 4.5 : 3) * d
+    ctx.beginPath(); ctx.moveTo(X(lm[a]), Y(lm[a])); ctx.lineTo(X(lm[b]), Y(lm[b])); ctx.stroke()
+  }
+  for (const i of KEY) if (seen(lm, i)) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(X(lm[i]), Y(lm[i]), (isFocus ? 5 : 3.5) * d, 0, 7); ctx.fill(); ctx.stroke() }
+  if (isFocus) for (const [, a, b, c] of JOINTS) { const g = angle(lm, a, b, c); if (g != null) pill(X(lm[b]), Y(lm[b]) - 6 * d, Math.round(g) + '°') }
+}
+
+function paint() {
+  fit()
+  const d = devicePixelRatio || 1, W = ov.width, H = ov.height, sx = W / (v.videoWidth || 1), sy = H / (v.videoHeight || 1)
+  ctx.clearRect(0, 0, W, H)
+  if (phase === 'pick' || phase === 'scan') {
+    people.forEach(p => {
+      if (!p.box) return
+      const c = COLORS[p.id % COLORS.length], x = p.box.x * sx, y = p.box.y * sy, w = p.box.w * sx, h = p.box.h * sy
+      ctx.save(); ctx.globalAlpha = p.on ? 1 : .45
+      ctx.strokeStyle = c; ctx.lineWidth = 3 * d; ctx.setLineDash(p.on ? [] : [8 * d, 6 * d]); ctx.strokeRect(x, y, w, h)
+      ctx.setLineDash([]); ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y - 24 * d, (p.on ? 74 : 112) * d, 24 * d, 5 * d); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.font = `800 ${13 * d}px "Red Hat Display", sans-serif`; ctx.textAlign = 'left'
+      ctx.fillText(p.on ? `${p.id + 1}  ✕ remove` : `${p.id + 1}  removed`, x + 7 * d, y - 7 * d)
+      ctx.restore()
+    })
+    return
+  }
+  if (!tracks.length) return
+  tracks.forEach((t, j) => { if (j === focus) return; const f = nearest(t.frames, v.currentTime); if (f?.lm) drawSkeleton(f, COLORS[t.p.id % COLORS.length], false, t.res.arm) })
+  const f = nearest(frames, v.currentTime)
+  if (f?.lm) drawSkeleton(f, COLORS[tracks[focus].p.id % COLORS.length], true, res.arm)
+  $('#angles').innerHTML = f?.lm ? JOINTS.map(([n, a, b, c]) => { const g = angle(f.lm, a, b, c); return `<div><span>${n}</span><b>${g == null ? '—' : Math.round(g) + '°'}</b></div>` }).join('') : '<div class="empty">This person is not found in this frame.</div>'
+  const tw = f ? twist(f.wl) : null
+  $('#sepNow').innerHTML = tw == null ? '—' : `${Math.abs(tw).toFixed(0)}<small>° apart</small>`
+  drawTrace(v.currentTime)
+}
+
+function drawTrace(t) {
+  const c = $('#trace'), g = c.getContext('2d'), d = devicePixelRatio || 1, r = c.getBoundingClientRect()
+  const w = Math.round(r.width * d), h = Math.round(r.height * d)
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
+  g.clearRect(0, 0, c.width, c.height)
+  if (!res) return
+  const vals = res.tw.map(x => x == null ? null : Math.abs(x)), mx = Math.max(10, ...vals.filter(x => x != null)), n = vals.length
+  const X = k => 8 * d + (c.width - 16 * d) * k / Math.max(1, n - 1), Y = x => c.height - 14 * d - (c.height - 28 * d) * x / mx
+  g.strokeStyle = '#e7e2d8'; g.lineWidth = d; g.beginPath(); g.moveTo(8 * d, Y(0)); g.lineTo(c.width - 8 * d, Y(0)); g.stroke()
+  g.strokeStyle = COLORS[tracks[focus].p.id % COLORS.length]; g.lineWidth = 2.5 * d; g.beginPath(); let pen = false
+  vals.forEach((x, k) => { if (x == null) { pen = false; return } pen ? g.lineTo(X(k), Y(x)) : g.moveTo(X(k), Y(x)); pen = true }); g.stroke()
+  if (res.peak) { g.fillStyle = '#1A1A1A'; g.beginPath(); g.arc(X(res.peak.k), Y(Math.abs(res.peak.x)), 5 * d, 0, 7); g.fill() }
+  const cx = X(Math.min(n - 1, Math.round(t / step))); g.strokeStyle = '#1A1A1A'; g.lineWidth = d; g.beginPath(); g.moveTo(cx, 4 * d); g.lineTo(cx, c.height - 4 * d); g.stroke()
+  g.fillStyle = '#a89e8c'; g.font = `${10 * d}px "Red Hat Display", sans-serif`; g.textAlign = 'left'; g.fillText('degrees between shoulder line and hip line, by frame', 8 * d, 12 * d)
+}
+
+;(function loop() { paint(); requestAnimationFrame(loop) })()
+
+// ---- controls -------------------------------------------------------------
+$('#bFind').onclick = findPeople
+$('#bTrack').onclick = startTracking
+$('#jPeak').onclick = () => { if (res?.peak) { v.pause(); v.currentTime = frames[res.peak.k].t } }
+$('#jArm').onclick = () => { if (res?.armBest) { v.pause(); v.currentTime = frames[res.armBest.k].t } }
+$('#trace').addEventListener('click', e => { if (!res) return; const r = e.target.getBoundingClientRect(); v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, (e.clientX - r.left) / r.width * v.duration)) })
+$('#hit').addEventListener('click', e => {
+  if (busy || !v.videoWidth) return
+  const vr = v.getBoundingClientRect(), px = (e.clientX - vr.left) / vr.width * v.videoWidth, py = (e.clientY - vr.top) / vr.height * v.videoHeight
+  if (phase === 'pick') { // toggle the smallest box under the click
+    const hit = people.filter(p => p.box && px >= p.box.x && px <= p.box.x + p.box.w && py >= p.box.y - 24 * v.videoWidth / vr.width && py <= p.box.y + p.box.h).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0]
+    if (hit) { hit.on = !hit.on; setUi() }
+  } else if (phase === 'done') { // choose whose numbers to show: the tracked person closest to the click
+    let best = -1, bd = Infinity
+    tracks.forEach((t, j) => { const f = nearest(t.frames, v.currentTime); const m = f?.lm && poseCentre(f.lm, v.videoWidth, v.videoHeight); if (m) { const dd = Math.hypot(m.x - px, m.y - py); if (dd < bd) { bd = dd; best = j } } })
+    if (best >= 0 && bd < .18 * v.videoHeight) setFocus(best)
+  }
+})
+
+// ---- inputs --------------------------------------------------------------
+async function runWith(src, title) {
+  $('#go').disabled = true
+  try {
+    v.removeAttribute('crossorigin'); v.src = src; v.load()
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('The browser could not play that clip.')) })
+    lastLabel = title; tracks = []; frames = []; res = null; people = []; phase = 'idle'
+    $('#stage').hidden = false; $('#ttl').textContent = title || 'Clip'; $('#sub').textContent = 'Finding the people on the field…'
+    $('#chips').innerHTML = ''; $('#keys').innerHTML = ''; $('#angles').innerHTML = '<div class="empty">Track people to see joint angles.</div>'; $('#sepNow').textContent = '—'
+    v.pause(); v.currentTime = 0
+    await findPeople()
+    $('#sub').textContent = 'Pick who to track'
+  } catch (e) { console.error('[biomechanics]', e); say(esc(e.message || 'Something went wrong.'), 'err') }
+  finally { $('#go').disabled = false }
+}
+
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault()
+  const url = $('#url').value.trim()
+  if (!url) { say('Paste a Baseball Savant play link first, or choose a clip file.', 'err'); return }
+  progress('Finding the clip on Savant…', .02)
+  $('#go').disabled = true
+  try {
+    const r = await fetch('/api/admin/biomechanics/clip?' + new URLSearchParams({ url }), { credentials: 'same-origin' })
+    const d = await r.json()
+    if (!r.ok) { say(esc(d.error || 'Could not find that clip.'), 'err'); $('#go').disabled = false; return }
+    progress('Downloading the clip…', .04)
+    // check the clip can actually be fetched before handing it to the video element, so a refusal shows a clear message
+    const probe = await fetch(d.src, { credentials: 'same-origin', headers: { range: 'bytes=0-1' } })
+    if (!probe.ok && probe.status !== 206) { const j = await probe.json().catch(() => ({})); say(esc(j.error || `The clip could not be downloaded (HTTP ${probe.status}). Choose the clip file on the page instead.`), 'err'); $('#go').disabled = false; return }
+    await runWith(d.src, d.title)
+  } catch (err) { console.error('[biomechanics]', err); say('Could not reach the lookup. Is the dev server running?', 'err'); $('#go').disabled = false }
+})
+
+function fromFile(file) {
+  if (!file || !file.type.startsWith('video/')) { say('That is not a video file.', 'err'); return }
+  runWith(URL.createObjectURL(file), file.name.replace(/\.[^.]+$/, ''))
+}
+$('#file').addEventListener('change', e => fromFile(e.target.files[0]))
+const drop = $('#drop')
+;['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag') }))
+;['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag') }))
+document.addEventListener('drop', e => fromFile(e.dataTransfer.files[0]))
+setUi()
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getWindowLeaders, LEADER_CATEGORIES, LEADER_WINDOWS, type LeaderWindow } from '@/lib/mlb-leaders'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 1800
 
@@ -35,5 +36,5 @@ export async function GET(req: NextRequest) {
   }
 
   const result = await getWindowLeaders(category, window, limit)
-  return NextResponse.json(result)
+  return publicJson(result, 3600)
 }

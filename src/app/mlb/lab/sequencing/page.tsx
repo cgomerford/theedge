@@ -16,6 +16,7 @@ import { getKStructure } from '@/lib/k-structure/data'
 import { getPitcherShape, getSeqBoard, getSeqDetail, getSeqEvents, MIN_SEQ, type SeqSplit } from '@/lib/sequencing-lab/data'
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
+import RecordView from '@/components/mlb-hub/RecordView'
 
 export const metadata = pageMeta({
   title: 'Sequencing Lab',
@@ -42,6 +43,7 @@ export default async function SequencingLabPage({ searchParams }: { searchParams
   const [detail, events, shape, kStructure] = wanted ? await Promise.all([getSeqDetail(id, season), getSeqEvents(id, season), getPitcherShape(id, season), getKStructure(id, season)]) : [null, [], {}, null]
   return (
     <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+      <RecordView kind="lab" refId="sequencing" label="Sequencing Lab" href="/mlb/lab/sequencing" />
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Sequencing Lab', path: '/mlb/lab/sequencing' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />

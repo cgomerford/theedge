@@ -42,7 +42,7 @@ const TEAM_COLORS: Record<string, string> = Object.fromEntries(
 )
 
 function headshotUrl(id: number) {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_300,q_100/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_300,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 
 type Row = { key: string; label: string; format: (v: number) => string; higherIsBetter: boolean }
@@ -477,7 +477,7 @@ export default function PlayerShareBuilder({
     if (val == null) return ''
     const trending = headline.delta > 0 ? 'heating up' : 'cooling off'
     const seasonStr = seasonVal != null ? headline.row.format(seasonVal) : '—'
-    return `${name} is ${trending} — ${headline.row.format(val)} ${headline.row.label} over his last ${windowSize} games (season: ${seasonStr}). ⊕ via ${X_HANDLE}`
+    return `${name} is ${trending} — ${headline.row.format(val)} ${headline.row.label} over his last ${windowSize} games (season: ${seasonStr}). via ${X_HANDLE}`
   }, [headline, lastXStats, seasonStats, name, windowSize])
 
   async function downloadCard() {
@@ -654,7 +654,7 @@ const batterTabs: { key: BatterSection; label: string }[] = [
             <div>
               {GATE_SEASON_PROGRESSION ? (
                 <div className="border border-stone-200 bg-white rounded-xl shadow-sm p-6 text-center">
-                  <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-2">⊕ Pro feature</div>
+                  <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-2">Pro feature</div>
                   <p className="font-serif text-stone-700 text-sm">Season progression — overlay seasons, pick your stat</p>
                 </div>
               ) : (
@@ -667,7 +667,7 @@ const batterTabs: { key: BatterSection; label: string }[] = [
             <p className="font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-2">Share card preview</p>
             <div ref={cardRef} className="w-full max-w-md mx-auto" style={{ background: '#FAF8F3', border: '1px solid #1A1A1A', padding: 28, fontFamily: 'Red Hat Display, sans-serif' }}>
               <div style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 10, letterSpacing: '0.15em', color: '#FF5722', textTransform: 'uppercase', marginBottom: 10 }}>
-                ⊕ x9Lab · Last {windowSize} Games
+                x9Lab · Last {windowSize} Games
               </div>
               <div style={{ height: 3, background: color, width: 48, marginBottom: 14, borderRadius: 2 }} />
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
@@ -694,7 +694,7 @@ const batterTabs: { key: BatterSection; label: string }[] = [
               </div>
               <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #e7e2d8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 9, color: '#a89e8c', letterSpacing: '0.05em' }}>{SITE_HOST}/stats</span>
-                <span style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 9, color: '#a89e8c' }}>⊕</span>
+                
               </div>
             </div>
           </div>

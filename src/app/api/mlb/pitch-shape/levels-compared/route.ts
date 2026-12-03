@@ -9,11 +9,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isProViewer } from '@/lib/require-pro'
 import { getLevelsCompared } from '@/lib/milb-shape/compare-server'
 import { FREE_SANDBOX_TYPES, PITCH_NAMES } from '@/lib/pitch-shape/model'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
   const type = sp.get('type') ?? '', hand = sp.get('hand')
   if (!(type in PITCH_NAMES) || (hand !== 'R' && hand !== 'L')) return NextResponse.json({ error: 'Bad type or hand' }, { status: 400 })
   if (!(FREE_SANDBOX_TYPES as readonly string[]).includes(type) && !(await isProViewer())) return NextResponse.json({ error: 'Pro required', upgrade: '/pricing' }, { status: 403 })
-  return NextResponse.json(await getLevelsCompared(type, hand))
+  return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), await getLevelsCompared(type, hand), 21600)
 }

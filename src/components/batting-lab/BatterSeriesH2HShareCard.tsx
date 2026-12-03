@@ -57,7 +57,7 @@ function avgColor(ab: number, avgStr: string): string {
 export function generateSeriesH2HTweetCopy(batterName: string, opponentName: string, seriesLabel: string, starters: ShareSeriesStarter[]): string {
   const faced = starters.filter(s => s.ab > 0)
   const best = [...faced].sort((a, b) => Number(b.avg) - Number(a.avg))[0]
-  const lines = [`⊕ ${batterName} vs ${opponentName}'s confirmed starters — ${seriesLabel}`, '']
+  const lines = [`${batterName} vs ${opponentName}'s confirmed starters — ${seriesLabel}`, '']
   if (best) {
     lines.push(`${batterName} vs ${best.name}: ${best.hits}-for-${best.ab} (${best.avg}) career.`)
   } else {
@@ -83,7 +83,7 @@ function ShareCardInner({ batterId, batterName, batterTeamId, opponentName, oppo
         <img src={playerHeadshotUrl(batterId, 200)} alt={batterName} width={84} height={84} style={{ objectFit: 'cover', background: '#F0EBE0', borderRadius: '50%', flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "'Red Hat Display', sans-serif", fontSize: 13, fontWeight: 700, color: '#FF5722', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 4 }}>
-            ⊕ Next Series — H2H
+            Next Series — H2H
           </div>
           <div style={{ fontFamily: "var(--font-redhat), 'Red Hat Display', sans-serif", fontWeight: 800, fontSize: 34, lineHeight: 1.05, color: '#1A1A1A', letterSpacing: 0.2 }}>
             {batterName.toUpperCase()}

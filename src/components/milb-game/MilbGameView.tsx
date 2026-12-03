@@ -1,5 +1,6 @@
 // The minor-league game page body, rendered on the server: score header, line score, box score, scoring plays.
 // Same plain divider-and-table style as the player page (Section / tabular numbers / MUTE rules). Everything comes from lib/milb-game.ts; a missing part shows an empty state.
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Section } from '@/components/player-page/PlayerOverviewView'
@@ -26,7 +27,7 @@ function Table({ head, rows, left = 1 }: { head: string[]; rows: ReactNode[][]; 
   )
 }
 
-const Player = ({ id, name }: { id: number; name: string }) => <Link href={`/mlb/players/${id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{name}</Link>
+const Player = ({ id, name }: { id: number; name: string }) => <Link href={playerPath(id, name)} style={{ color: 'inherit', textDecoration: 'none' }}>{name}</Link>
 
 function ScoreRow({ s, level }: { s: MilbSide; level: string | null }) {
   return (

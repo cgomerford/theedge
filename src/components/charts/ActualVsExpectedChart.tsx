@@ -242,7 +242,7 @@ export default function ActualVsExpectedChart({
             fontWeight: 700,
           }}
         >
-          ⊕ {title}
+          {title}
         </div>
       )}
       <div>

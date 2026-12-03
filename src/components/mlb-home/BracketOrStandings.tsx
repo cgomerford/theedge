@@ -82,14 +82,18 @@ function Standings({ divisions }: { divisions: DashDivision[] }) {
   )
 }
 
-export default function BracketOrStandings({ season, bracket, divisions }: { season: SeasonState; bracket: BracketSeries[]; divisions: DashDivision[] }) {
+export default function BracketOrStandings({ season, bracket, divisions, layout = 'full' }: { season: SeasonState; bracket: BracketSeries[]; divisions: DashDivision[]; layout?: 'full' | 'paired' }) {
   const post = season.state === 'postseason'
   const off = season.state === 'offseason' || season.state === 'preseason'
+  const paired = layout === 'paired'
   return (
-    <section aria-labelledby="bs-h" style={{ marginTop: 34 }}>
+    <section aria-labelledby="bs-h" className={paired ? 'bs-paired' : undefined} style={{ marginTop: 34 }}>
       <style>{`
         .bs-bracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 28px}
         .bs-divs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 28px}
+        .bs-paired{container-type:inline-size}
+        @container (max-width:980px){.bs-paired .bs-divs,.bs-paired .bs-bracket{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @container (max-width:640px){.bs-paired .bs-divs,.bs-paired .bs-bracket{grid-template-columns:minmax(0,1fr)}}
         @media (max-width:900px){.bs-bracket{grid-template-columns:repeat(2,minmax(0,1fr))}.bs-divs{grid-template-columns:minmax(0,1fr)}}
       `}</style>
       <h2 id="bs-h" style={{ margin: '0 0 10px', fontSize: 24, fontWeight: 800 }}>{post ? 'Postseason' : off ? `${season.year} final bracket and standings` : 'Standings'}</h2>

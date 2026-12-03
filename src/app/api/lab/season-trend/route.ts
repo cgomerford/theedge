@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterSeasonProgression, getCurrentTeamId } from '@/lib/lab'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
       getBatterSeasonProgression(playerId, season ? Number(season) : new Date().getFullYear()),
       getCurrentTeamId(playerId),
     ])
-    return NextResponse.json({ points, teamId })
+    return publicJson({ points, teamId }, 3600)
   } catch (e) {
     return NextResponse.json(
       { error: 'Failed to load season trend', detail: e instanceof Error ? e.message : String(e) },

@@ -252,7 +252,7 @@ export default function HomeLeagueSection({ news, statLeaders, teams }: Props) {
               {/* Right: context panel */}
               <div className="bg-stone-900 border border-stone-800 rounded-lg p-5">
                 <div className="text-[9px] font-mono uppercase tracking-widest text-stone-600 mb-4">
-                  ⊕ {activeTab.description} · 2026 season
+                  {activeTab.description} · 2026 season
                 </div>
                 {topLeader && (
                   <div className="mb-6">

@@ -16,7 +16,7 @@ export default function NHLPreviewPage() {
       {/* Coming Soon Banner */}
       <div className="bg-yellow-300 text-stone-900 py-2.5 px-4 text-center">
         <p className="text-xs font-mono uppercase tracking-widest font-bold">
-          ⊕ NHL coverage coming soon —{' '}
+          NHL coverage coming soon —{' '}
           <Link href="/#signup" className="underline hover:no-underline">
             get notified at launch →
           </Link>
@@ -91,7 +91,7 @@ export default function NHLPreviewPage() {
           <div className="flex justify-between items-start mb-6 gap-4">
             <div className="min-w-0">
               <div className="text-xs font-mono uppercase tracking-widest text-orange-500 font-bold mb-1">
-                ⊕ X9LAB INDICATOR · V2
+                X9LAB INDICATOR · V2
               </div>
               <div className="text-5xl font-serif font-black text-yellow-400 leading-none">-2.1</div>
               <div className="text-xs font-mono uppercase tracking-widest text-stone-400 mt-1">EDGE FAVORS</div>
@@ -190,7 +190,7 @@ export default function NHLPreviewPage() {
                 <div className="w-full border-t border-dashed border-stone-300" />
               </div>
               <span className="relative bg-[#FAF8F3] px-4 text-[10px] font-mono uppercase tracking-widest text-orange-600">
-                ⊕ FREE TIER ENDS HERE
+                FREE TIER ENDS HERE
               </span>
             </div>
 
@@ -202,7 +202,7 @@ export default function NHLPreviewPage() {
                     <span className="font-mono text-stone-400">{i + 3}</span>
                     <span className="font-bold text-stone-700">{name}</span>
                   </div>
-                  <span className="font-mono text-stone-400">⊕ PRO</span>
+                  <span className="font-mono text-stone-400">PRO</span>
                 </div>
               ))}
             </div>

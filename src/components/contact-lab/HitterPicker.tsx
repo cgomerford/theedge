@@ -5,6 +5,8 @@
 // The Contact Lab's hitter chooser: a search box over every hitter with 100+ batted balls. Choosing one navigates to
 // /mlb/lab/contact?hitter=<id>, so the server re-reads every section for him (no client-side data fetching). Plain data props.
 
+import { labPath } from '@/lib/player-slug'
+
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { C } from '@/components/team/ui'
@@ -21,7 +23,7 @@ export default function HitterPicker({ rows, selectedId, selectedName, target = 
     if (!needle) return []
     return rows.filter(r => r.name.toLowerCase().includes(needle) || (r.team ?? '').toLowerCase() === needle).slice(0, 8)
   }, [rows, q])
-  const go = (id: number) => { setOpen(false); setQ(''); router.push(target === 'platoon' ? `/mlb/lab/batting-lab/${id}/platoon` : `/mlb/lab/contact?hitter=${id}`, { scroll: false }) }
+  const go = (id: number) => { setOpen(false); setQ(''); router.push(target === 'platoon' ? `${labPath('batting', id)}/platoon` : `/mlb/lab/contact?hitter=${id}`, { scroll: false }) }
   return (
     <div ref={box} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
       <span style={{ fontSize: 13, color: C.mute }}>Hitter</span>

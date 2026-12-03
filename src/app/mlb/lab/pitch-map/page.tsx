@@ -62,7 +62,7 @@ export default function PitchMapAbout() {
       <SiteHeader variant="page" />
       <MLBSubNav />
       <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
-        <div style={{ fontSize: 10, letterSpacing: '.14em', fontWeight: 700, color: C.orange }}>⊕ MLB · LAB</div>
+        <div style={{ fontSize: 10, letterSpacing: '.14em', fontWeight: 700, color: C.orange }}>MLB · LAB</div>
         <h1 style={{ margin: '2px 0 6px', fontWeight: 800, fontSize: 'clamp(34px,5.6vw,52px)', letterSpacing: '-.02em', lineHeight: 1 }}>The Pitch Map</h1>
         <p style={{ color: '#5b5347', fontSize: 16, maxWidth: 1000, margin: '0 0 6px', lineHeight: 1.5 }}>
           Where it comes from, how we build it, and what it can and cannot tell you.

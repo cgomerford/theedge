@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getNextSeries, getBullpenArms } from '@/lib/batter-next-series'
 import { getBatterVsPitcher, type BatterVsPitcher } from '@/lib/batter-stats'
 import { requireDeepLook } from '@/lib/deep-look'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
   const series = await getNextSeries(batterId)
 
   if (!series) {
-    return NextResponse.json({ series: null, starters: [], bullpen: [], mostFaced: null })
+    return publicJson({ series: null, starters: [], bullpen: [], mostFaced: null }, 300)
   }
 
   const starterIds = [...new Set(series.games.map(g => g.probablePitcherId).filter((id): id is number => id != null))]
@@ -52,10 +53,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({
+  return publicJson({
     series,
     starters: starterVsList,
     bullpen: bullpenVsList,
     mostFaced,
-  })
+  }, 300)
 }

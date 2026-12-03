@@ -1,0 +1,29 @@
+name: shape-pitcher-teams
+
+# Same single writer as shape-pitcher (scripts/build_pitch_shape_pitcher.py), --teams-only: sets only team_abbr
+# for the latest season to each pitcher's current club from the MLB Stats API (people?hydrate=currentTeam), so a
+# trade shows within a day instead of waiting for the Wednesday build. No Savant read; takes about a minute.
+# 10:00 UTC daily: well after shape-pitcher (Wednesday 06:00, up to 120 minutes) so the two never overlap.
+# Python crons live only in GitHub Actions, so there is no vercel.json entry.
+
+on:
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+jobs:
+  pitcher-teams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pandas numpy requests supabase python-dotenv
+      - name: Refresh current clubs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/build_pitch_shape_pitcher.py --teams-only --wait 0

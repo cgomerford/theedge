@@ -40,7 +40,7 @@ export default function TradeDeskBoard({ sellHigh, buyLow, ownershipByPickId, fo
     <div className="max-w-4xl mx-auto px-4 md:px-6 pb-16">
       <div className="py-6 border-b border-stone-900 mb-8">
         <div className="font-mono text-[10px] uppercase tracking-widest text-[#B45309] font-bold mb-1">
-          ⊕ Trade Desk
+          Trade Desk
         </div>
         <h1 className="font-serif text-3xl md:text-4xl font-bold tracking-tight leading-none">
           Sell high, buy low<span className="text-[#FF5722]">.</span>

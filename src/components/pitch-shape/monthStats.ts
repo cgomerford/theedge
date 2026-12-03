@@ -6,7 +6,10 @@
 // never an estimate. "Standout" is the extreme in the stated direction (most movement, softest contact);
 // it describes a stretch that already happened and says nothing about what comes next.
 import type { PitchViewMonth } from '@/lib/pitch-shape/model'
-import { MIN_N } from './pitchViewScene'
+
+// Months under this pitch count are drawn faint and left out of the change figures (same gate as the rest of the lab).
+// Defined here (not in pitchViewScene.ts) so non-3D tabs do not pull `three` into their client bundle.
+export const MIN_N = 50
 
 // A single month is a small sample, so these are lower than the season gates in model.ts GATE.
 // weak is deliberately lower than bbe: more periods show up, but each is a thinner sample (see THIN_WEAK).

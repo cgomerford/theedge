@@ -26,6 +26,7 @@
 // Still shelled out (see ShellPlaceholder usages): each pitcher's last 5
 // starts, and team-level series highlight stats (LOB/K/BB/RISP trends).
 
+import BaseTrot from '@/components/BaseTrot'
 import {
   getScheduleForDate, slugifyGame, teamLogoUrl, type MLBGame
 } from '@/lib/mlb'
@@ -291,7 +292,7 @@ async function SeriesBelowAsync({ ctx }: { ctx: GameCtx }) {
       <div id="series-stats" className="space-y-4">
         <p className="text-[9px] uppercase tracking-widest text-orange-600 font-bold">Series Stats</p>
         {/* The ~9 box-score / win-probability fetches live in here, off the critical path. */}
-        <Suspense fallback={<Skeleton h={320} label="Loading series stats…" />}>
+        <Suspense fallback={<BaseTrot what="series stats" />}>
           <SeriesStatsAsync ctx={ctx} seriesGames={seriesGames} />
         </Suspense>
       </div>
@@ -453,7 +454,7 @@ export default async function GamePreview({ params, searchParams }: Props) {
   const dateLabel = new Date(`${dateMatch[1]}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
   const seriesContext = game.seriesDescription && game.seriesDescription !== 'Regular Season' && game.seriesGameNumber
     ? `${game.seriesDescription} · Game ${game.seriesGameNumber}` : null
-  const tabFallback = <div style={{ padding: '24px 0', fontSize: 14, color: '#8a8275' }}>Loading</div>
+  const tabFallback = <BaseTrot what="this tab" />
 
   return (
     <>

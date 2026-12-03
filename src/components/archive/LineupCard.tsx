@@ -13,7 +13,7 @@ import { useState } from 'react'
 import type { ConfirmedLineupEntry, OptimizedLineupEntry } from '@/lib/lineup-optimizer'
 
 function headshotUrl(personId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
 }
 
 type Props = {

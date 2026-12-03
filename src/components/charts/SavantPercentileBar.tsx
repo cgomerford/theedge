@@ -158,7 +158,7 @@ export default function SavantPercentileBar({
             color: CHART_COLORS.orange, fontWeight: 700,
           }}
         >
-          <span>⊕ {title}</span>
+          <span>{title}</span>
           <span style={{ color: CHART_COLORS.axis, letterSpacing: '0.1em' }}>
             vs qualified MLB
           </span>

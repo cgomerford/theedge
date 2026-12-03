@@ -24,6 +24,7 @@
 // stats-columns.ts (Statcast, discipline, batted-ball) has no rolling-window
 // endpoint yet.
 
+import { playerPath } from '@/lib/player-slug'
 import XMark from '@/components/XMark'
 import { useEffect, useMemo, useState, useCallback, useRef, type MouseEvent } from 'react'
 import Link from 'next/link'
@@ -77,7 +78,7 @@ const TEAM_COLORS: Record<string, string> = Object.fromEntries(
 )
 
 function headshotUrl(id: number) {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_120,q_100/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_120,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 
 function initials(name: string) {
@@ -295,7 +296,7 @@ function StatsGrid({
                 </div>
                 <div className="min-w-0">
                  <Link
-  href={`/mlb/players/${p.id}`}
+  href={playerPath(p.id, p.name)}
   className="font-semibold text-[13px] text-stone-900 truncate hover:text-[#FF5722] transition-colors block"
 >
   {p.name}
@@ -555,7 +556,7 @@ export default function StatsExplorer({ isPro: viewerIsPro, isSignedIn }: { isPr
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ ...labelStyle, marginBottom: 2 }}>⊕ Player explorer</div>
+          <div style={{ ...labelStyle, marginBottom: 2 }}>Player explorer</div>
           <div style={{ fontFamily: SANS, fontSize: 14, color: '#5b5347' }}>Every player, every number, side by side — sort, filter, compare.</div>
         </div>
         <button type="button" onClick={() => setHelpOpen(true)}
@@ -585,7 +586,7 @@ export default function StatsExplorer({ isPro: viewerIsPro, isSignedIn }: { isPr
           </Field>
         </div>
         <div style={{ marginTop: 14, borderTop: `1px solid ${C.soft}`, paddingTop: 12 }}>
-          <div style={labelStyle}>⊕ {subject === 'batter' ? 'Position' : 'Role'}</div>
+          <div style={labelStyle}>{subject === 'batter' ? 'Position' : 'Role'}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
             {POSITIONS[subject].map(p => <Chip key={p} on={positions.has(p)} onClick={() => togglePos(p)}>{p}</Chip>)}
             {positions.size > 0 && <button type="button" onClick={() => setPositions(new Set())} style={{ fontFamily: SANS, fontSize: 12, border: 'none', background: 'transparent', color: C.orange, cursor: 'pointer', fontWeight: 700 }}>Clear</button>}
@@ -771,7 +772,7 @@ export default function StatsExplorer({ isPro: viewerIsPro, isSignedIn }: { isPr
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-start justify-center pt-24 px-4" onClick={() => setHelpOpen(false)}>
           <div className="bg-[#FAF8F3] border border-[#1A1A1A] rounded-2xl max-w-lg w-full p-7 shadow-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="text-2xl font-bold mb-1">How to use The Stats</h3>
-            <p className="text-[10px] uppercase tracking-widest text-stone-400 mb-4">⊕ Quick guide</p>
+            <p className="text-[10px] uppercase tracking-widest text-stone-400 mb-4">Quick guide</p>
             <div className="space-y-2 text-xs mb-5">
               <div className="flex justify-between items-center border-b border-stone-200 pb-2">
                 <span className="text-sm">Focus search</span>

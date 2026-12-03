@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterGameLog, getPitcherGameLog } from '@/lib/stats-gamelog'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,5 +25,5 @@ export async function GET(req: NextRequest) {
     ? await getBatterGameLog(playerId, season)
     : await getPitcherGameLog(playerId, season)
 
-  return NextResponse.json({ games })
+  return publicJson({ games }, 3600)
 }

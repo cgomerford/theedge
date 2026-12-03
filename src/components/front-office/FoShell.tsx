@@ -26,7 +26,7 @@ export default function FoShell({ active, title, kicker, children, wide = false 
       ` }} />
       <SiteHeader />
       <div style={{ maxWidth: wide ? 1760 : 1240, margin: '0 auto', padding: '28px 24px 80px' }}>
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.orange, letterSpacing: '.16em', textTransform: 'uppercase' }}>⊕ {kicker}</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: C.orange, letterSpacing: '.16em', textTransform: 'uppercase' }}>{kicker}</div>
         <h1 style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(34px, 5.6vw, 52px)', letterSpacing: '-.02em', lineHeight: 1, margin: '8px 0 18px' }}>{title}</h1>
         <nav className="fo-nav x9-desk-sticky" aria-label="Front Office tools" style={{ position: 'sticky', top: 0, zIndex: 20, background: C.cream, padding: '10px 0', margin: '0 0 8px', borderBottom: `1px solid ${C.line}` }}>
           {NAV.map(n => (

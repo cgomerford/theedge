@@ -251,7 +251,7 @@ export default function BatterCardStrip({
                 className="font-mono uppercase tracking-widest mb-1"
                 style={{ fontSize: '9px', color: '#FF5722' }}
               >
-                ⊕ Tonight's best play · {abbr}
+                Tonight's best play · {abbr}
               </div>
               <div className="font-serif font-semibold text-white leading-tight" style={{ fontSize: '17px' }}>
                 {topPick.name}

@@ -369,7 +369,7 @@ function ComingSoonCard({ label, note, color }: { label: string; note: string; c
 
 // ── Topic-section wrapper + pro-gating ────────────────────────────────────
 // Same locked-teaser language already established in EdgeIndicator.tsx's
-// FactorBar ("⊕ Pro — full drill-down" + one-line teaser + Unlock → to
+// FactorBar ("Pro — full drill-down" + one-line teaser + Unlock → to
 // /pricing) — reused here instead of inventing a second pattern.
 function ReportSection({ title, locked, teaser, children }: {
   title: string; locked?: boolean; teaser?: string; children: React.ReactNode
@@ -378,7 +378,7 @@ function ReportSection({ title, locked, teaser, children }: {
     <div>
       <div className="flex items-center justify-between px-1 mb-3">
         <p className="font-mono text-[9px] uppercase tracking-widest text-stone-400"><XMark /> {title}</p>
-        {locked && <span className="font-mono text-[8px] uppercase tracking-widest text-stone-300">⊕ Pro</span>}
+        {locked && <span className="font-mono text-[8px] uppercase tracking-widest text-stone-300">Pro</span>}
       </div>
       {locked ? <ProLockedCard label={title} teaser={teaser ?? 'More detail with Pro.'} /> : children}
     </div>
@@ -390,7 +390,7 @@ function ProLockedCard({ label, teaser }: { label: string; teaser: string }) {
     <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
       <div className="p-4 flex items-center justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <div className="font-mono text-[9px] uppercase tracking-widest text-stone-500 font-bold mb-1">⊕ Pro — {label.toLowerCase()}</div>
+          <div className="font-mono text-[9px] uppercase tracking-widest text-stone-500 font-bold mb-1">Pro — {label.toLowerCase()}</div>
           <p className="text-[11px] text-stone-500">{teaser}</p>
         </div>
         <a href="/pricing" className="shrink-0 text-[10px] font-mono font-bold px-3 py-1.5 bg-[#1A1A1A] text-[#FDE047] rounded-md hover:bg-stone-800 transition">
@@ -542,7 +542,7 @@ venueDimensions = null,
                 href="/pricing"
                 className="px-2.5 py-1 text-xs font-mono rounded bg-[#1A1A1A] text-[#FDE047] hover:bg-stone-800 transition flex items-center gap-1.5"
               >
-                ⊕ Share image
+                Share image
               </a>
             )}
           </div>

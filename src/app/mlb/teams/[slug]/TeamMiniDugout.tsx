@@ -59,7 +59,7 @@ export default function TeamMiniDugout({ team, record, nextGame, leaders, news }
   const pitchingLeaders = leaders.filter(l => l.category === 'pitching')
 
   const headshotUrl = (personId: number) =>
-    `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
+    `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
 
   // ─── Live Game State Logic ───
   const isLive = nextGame?.status?.abstractGameState === 'Live'
@@ -93,7 +93,7 @@ export default function TeamMiniDugout({ team, record, nextGame, leaders, news }
             className="text-[10px] font-mono uppercase tracking-[0.25em] mb-2 opacity-70"
             style={{ color: team.text_on_primary }}
           >
-            ⊕ x9Lab · {team.league} {team.division}
+            x9Lab · {team.league} {team.division}
           </div>
           <h1
             className="font-serif text-4xl md:text-5xl font-bold leading-none tracking-tight mb-1"
@@ -118,7 +118,7 @@ export default function TeamMiniDugout({ team, record, nextGame, leaders, news }
         {record && (
           <div className="bg-white border border-stone-200 rounded-lg p-5">
             <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500 mb-4">
-              ⊕ Season record
+              Season record
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -154,7 +154,7 @@ export default function TeamMiniDugout({ team, record, nextGame, leaders, news }
         {/* ── Next game (or Live Game) ── */}
         <div className="bg-white border border-stone-200 rounded-lg p-5">
           <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500 mb-4">
-            ⊕ {isLive ? 'Live Game' : isFinal ? 'Previous Game' : 'Next game'}
+            {isLive ? 'Live Game' : isFinal ? 'Previous Game' : 'Next game'}
           </div>
           {nextGame ? (
             <div>
@@ -213,7 +213,7 @@ export default function TeamMiniDugout({ team, record, nextGame, leaders, news }
         {/* ── Team leaders snapshot ── */}
         <div className="bg-white border border-stone-200 rounded-lg p-5">
           <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500 mb-4">
-            ⊕ Team leaders
+            Team leaders
           </div>
           <div className="space-y-3">
             {battingLeaders.slice(0, 2).map(l => (
@@ -269,7 +269,7 @@ export default function TeamMiniDugout({ team, record, nextGame, leaders, news }
         <div className="bg-white border border-stone-200 rounded-lg overflow-hidden mb-8">
           <div className="px-5 py-4 border-b border-stone-100">
             <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500">
-              ⊕ Full leaders
+              Full leaders
             </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y divide-stone-100">

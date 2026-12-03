@@ -13,7 +13,7 @@ const MAX_VISIBLE = 8
 const BAR_HEIGHT_PX = 220
 
 function headshotUrl(personId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${personId}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_120,q_auto:best/v1/people/${personId}/headshot/67/current`
 }
 
 function lastName(fullName: string): string {

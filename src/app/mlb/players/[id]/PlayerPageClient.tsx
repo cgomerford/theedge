@@ -70,7 +70,7 @@ import { SITE_HOST, X_HANDLE } from '@/lib/site'
 import { log } from '@/lib/log'
 
 function headshotUrl(id: number) {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_300,q_100/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_300,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 
 type Row = { key: string; label: string; format: (v: number) => string; higherIsBetter: boolean }
@@ -395,7 +395,7 @@ function SeasonProgressionCard({ playerId, playerName, teamAbbr, subject, color,
         </div>
         <div>
           <div className="font-sans text-sm font-bold text-stone-900 leading-tight">{playerName}</div>
-          <div className="font-mono text-[9px] text-stone-400 uppercase tracking-widest">{teamAbbr} · Season Progression · ⊕ x9Lab</div>
+          <div className="font-mono text-[9px] text-stone-400 uppercase tracking-widest">{teamAbbr} · Season Progression · x9Lab</div>
         </div>
       </div>
     )
@@ -788,7 +788,7 @@ const [statcastRanks, setStatcastRanks] = useState<Record<string, number | null>
     if (val == null) return ''
     const trending = headline.delta > 0 ? 'heating up' : 'cooling off'
     const seasonStr = seasonVal != null ? headline.row.format(seasonVal) : '—'
-    return `${identity.fullName} is ${trending} — ${headline.row.format(val)} ${headline.row.label} over his last ${windowSize} games (season: ${seasonStr}). ⊕ via ${X_HANDLE}`
+    return `${identity.fullName} is ${trending} — ${headline.row.format(val)} ${headline.row.label} over his last ${windowSize} games (season: ${seasonStr}). via ${X_HANDLE}`
   }, [headline, lastXStats, seasonStats, identity.fullName, windowSize])
 
  async function downloadCard() {
@@ -1009,7 +1009,7 @@ const [statcastRanks, setStatcastRanks] = useState<Record<string, number | null>
             <img src={headshotUrl(identity.id)} alt={identity.fullName} referrerPolicy="no-referrer" style={{ width: 104, height: 104, borderRadius: '50%', objectFit: 'cover', background: '#F4F1EA', border: '4px solid #fff', flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: C.yellow, marginBottom: 6 }}>
-                ⊕ Player profile{identity.currentTeam ? ` · ${identity.currentTeam.abbr}` : ''}{identity.primaryNumber ? ` · #${identity.primaryNumber}` : ''}
+                Player profile{identity.currentTeam ? ` · ${identity.currentTeam.abbr}` : ''}{identity.primaryNumber ? ` · #${identity.primaryNumber}` : ''}
               </div>
               <h1 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(34px, 5.6vw, 56px)', lineHeight: 1, letterSpacing: '-.02em', color: on }}>{identity.fullName}</h1>
               <div style={{ fontFamily: MONO, fontSize: 11, color: on, opacity: 0.8, marginTop: 8 }}>{bio}</div>
@@ -1045,7 +1045,7 @@ const [statcastRanks, setStatcastRanks] = useState<Record<string, number | null>
                 <p className="font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-2">Share card preview</p>
                 <div ref={cardRef} className="w-full max-w-md mx-auto" style={{ background: '#FAF8F3', border: '1px solid #1A1A1A', padding: 28, fontFamily: 'Red Hat Display, sans-serif' }}>
                   <div style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 10, letterSpacing: '0.15em', color: '#FF5722', textTransform: 'uppercase', marginBottom: 10 }}>
-                    ⊕ x9Lab · Last {windowSize} Games
+                    x9Lab · Last {windowSize} Games
                   </div>
                   <div style={{ height: 3, background: teamColor, width: 48, marginBottom: 14, borderRadius: 2 }} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
@@ -1074,7 +1074,7 @@ const [statcastRanks, setStatcastRanks] = useState<Record<string, number | null>
                   </div>
                   <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #e7e2d8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 9, color: '#a89e8c', letterSpacing: '0.05em' }}>{SITE_HOST}/mlb/players/{identity.id}</span>
-                    <span style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 9, color: '#a89e8c' }}>⊕</span>
+                    
                   </div>
                 </div>
               </div>

@@ -127,7 +127,7 @@ export async function getOutsAboveAverage(playerId: number, season: number): Pro
 export async function getBatterFielding(playerId: number, season: number): Promise<FieldingStats | null> {
   const url = `${MLB_API}/people/${playerId}/stats?stats=season&group=fielding&sportId=1&season=${season}`
   try {
-    const res = await fetch(url, { cache: 'no-store' })
+    const res = await fetch(url, { next: { revalidate: 3600 } })
     if (!res.ok) return null
     const data = await res.json()
     const s = data.stats?.[0]?.splits?.[0]?.stat

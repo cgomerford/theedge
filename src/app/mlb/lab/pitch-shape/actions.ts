@@ -339,7 +339,7 @@ export async function pitcherPitches(input: { id: number; level: string }): Prom
   const season = await seasonFor(level)
   const rep = await getPitcherRepertoire(id, season, await isProViewer(), level)
   if (!rep || rep.rows.length === 0) return { ok: false, error: 'none' }
-  const total = rep.rows.reduce((t, r) => t + r.nPitches, 0)
+  const total = rep.totalPitches
   const boards = await Promise.all(rep.rows.map(r => boardFor(r.pitchType, rep.hand, level).catch(() => null)))
   return { ok: true, season, total, lockedTypes: rep.lockedTypes, rows: rep.rows.map((r, i) => {
     const br = boards[i]?.rows.find(x => x.pitcherId === id) ?? null

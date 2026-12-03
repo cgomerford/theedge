@@ -69,7 +69,7 @@ export function generateLineupH2HTweetCopy(
   const toughest = [...faced].sort((a, b) => (b.h / b.ab) - (a.h / a.ab))[0]
   const kind = lineupSource === 'confirmed' ? 'confirmed lineup' : 'projected lineup'
   const lines = [
-    `⊕ ${pitcherName} vs ${opponentName}'s ${kind} — ${startDate}`,
+    `${pitcherName} vs ${opponentName}'s ${kind} — ${startDate}`,
     '',
   ]
   if (toughest) {
@@ -97,7 +97,7 @@ function ShareCardInner({ pitcherId, pitcherName, pitcherTeamId, opponentName, o
         <img src={playerHeadshotUrl(pitcherId, 200)} alt={pitcherName} width={84} height={84} style={{ objectFit: 'cover', background: '#F0EBE0', borderRadius: '50%', flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "'Red Hat Display', sans-serif", fontSize: 13, fontWeight: 700, color: '#FF5722', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 4 }}>
-            ⊕ Next Start — Lineup H2H
+            Next Start — Lineup H2H
           </div>
           <div style={{ fontFamily: "var(--font-redhat), 'Red Hat Display', sans-serif", fontWeight: 800, fontSize: 34, lineHeight: 1.05, color: '#1A1A1A', letterSpacing: 0.2 }}>
             {pitcherName.toUpperCase()}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPitcherTeamRecord } from '@/lib/pitcher-start-trends'
 import { requireDeepLook } from '@/lib/deep-look'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,5 +16,5 @@ export async function GET(req: NextRequest) {
   if (!playerId) return NextResponse.json({ error: 'playerId required' }, { status: 400 })
 
   const rows = await getPitcherTeamRecord(playerId, season, range)
-  return NextResponse.json({ rows })
+  return publicJson({ rows }, 3600)
 }

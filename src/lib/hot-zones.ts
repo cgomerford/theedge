@@ -140,8 +140,7 @@ export const getBatterHotZones = cache(function getBatterHotZones(playerId: numb
 /**
  * Fetch all 3 splits (all / vs_lhb / vs_rhb) for a pitcher.
  */
-export const getPitcherHotZones = cache(async function getPitcherHotZones(playerId: number): Promise<Record<string, PitcherHotZones>> {
-  const season = new Date().getFullYear()
+export const getPitcherHotZones = cache(async function getPitcherHotZones(playerId: number, season = new Date().getFullYear()): Promise<Record<string, PitcherHotZones>> {
   const supa = createAdminClient()
 
   const { data, error } = await supa
@@ -150,7 +149,10 @@ export const getPitcherHotZones = cache(async function getPitcherHotZones(player
     .eq('player_id', playerId)
     .eq('season', season)
 
-  if (error || !data) return {}
+  if (error || !data) {
+    if (error) log.error('getPitcherHotZones', 'Supabase error', error.message)
+    return {}
+  }
 
   const result: Record<string, PitcherHotZones> = {}
   for (const row of data) {

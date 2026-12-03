@@ -8,6 +8,7 @@
 // subscriber session — never defaulted here. Tier lock behavior comes from the
 // shared ScoutSection frame.
 
+import BaseTrot from '@/components/BaseTrot'
 import { Suspense } from 'react'
 import ScoutSection from '@/components/scout/ScoutSection'
 import { teamLogoUrl } from '@/lib/mlb'
@@ -32,12 +33,7 @@ const BODIES: Record<string, (c: DeskCtx) => React.ReactNode> = {
 }
 
 function Skeleton() {
-  return (
-    <div className="animate-pulse space-y-3" aria-busy="true">
-      <div className="h-4 w-1/3 rounded bg-stone-100" />
-      <div className="h-56 rounded-xl bg-stone-50" />
-    </div>
-  )
+  return <BaseTrot what="this part of the team desk" />
 }
 
 export default function TeamDesk({
@@ -66,7 +62,7 @@ export default function TeamDesk({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={teamLogoUrl(team.id)} alt="" className="w-9 h-9 object-contain shrink-0" />
         <div>
-          <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-orange-600 font-semibold">⊕ Club desk</p>
+          <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-orange-600 font-semibold">Club desk</p>
           <h2 className="font-serif text-[22px] font-bold text-stone-900 leading-tight">Scouting the {team.name}</h2>
           <p className="text-[12px] font-sans text-stone-500 mt-0.5">
             The Scout Report&apos;s views, for this club all season{game ? ` — with ${game.opp.abbr} (${game.isHome ? 'home' : 'away'}, ${game.gameDate}) as the reference for matchup views.` : ' — no next game is scheduled, so matchup views are hidden.'}

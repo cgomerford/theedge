@@ -8,6 +8,7 @@ import { getResultsPayload } from '@/lib/pitch-shape/results'
 import { FREE_SANDBOX_TYPES, PITCH_NAMES, type Hand } from '@/lib/pitch-shape/model'
 import { isMilb, parseLevel } from '@/lib/milb-shape/levels'
 import { resolveSeason } from '@/lib/milb-shape/server'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
@@ -15,6 +16,6 @@ export async function GET(req: NextRequest) {
   if (!(type in PITCH_NAMES) || (hand !== 'R' && hand !== 'L') || !Number.isFinite(half) || half < 3 || half > 15) return NextResponse.json({ error: 'Bad type, hand or half' }, { status: 400 })
   if (!(FREE_SANDBOX_TYPES as readonly string[]).includes(type) && !(await isProViewer())) return NextResponse.json({ error: 'Pro required', upgrade: '/pricing' }, { status: 403 })
   const level = parseLevel(sp.get('level'))
-  if (!isMilb(level)) return NextResponse.json({ payload: await getResultsPayload(type, hand as Hand, half) })
-  return NextResponse.json({ payload: await getResultsPayload(type, hand as Hand, half, 2.5, level, await resolveSeason(level, sp.get('season'))) })
+  if (!isMilb(level)) return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), { payload: await getResultsPayload(type, hand as Hand, half) }, 21600)
+  return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), { payload: await getResultsPayload(type, hand as Hand, half, 2.5, level, await resolveSeason(level, sp.get('season'))) }, 21600)
 }

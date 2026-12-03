@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     )).sort((a, b) => b - a)
 
 
-    return NextResponse.json({ seasons })
+    return publicJson({ seasons }, 3600)
   } catch (err) {
     log.error('stats/seasons', 'ERROR', err)
     return NextResponse.json({ seasons: [], error: err instanceof Error ? err.message : 'Unknown error' }, { status: 200 })

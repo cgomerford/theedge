@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { getDevView } from '@/lib/dev-view'
 import { createAdminClient } from '@/lib/supabase'
 import { cookies } from 'next/headers'
@@ -155,17 +156,34 @@ export async function createSession(subscriberId: string): Promise<string> {
   return token
 }
 
-// Get current session's subscriber, or null.
+// Get current session's subscriber, or null. Wrapped in React cache() so repeated
+// calls within the same server render or route handler only hit Supabase once.
 // Under `next dev` only, the DevViewSwitcher cookie can force the signed out / signed in / Pro view (lib/dev-view.ts).
-export async function getCurrentSubscriber(): Promise<AuthSubscriber | null> {
+export const getCurrentSubscriber = cache(async (): Promise<AuthSubscriber | null> => {
   const real = await readSession()
   const view = await getDevView()
   if (!view) return real
   if (view === 'out') return null
-  const base: AuthSubscriber = real ?? { id: '00000000-0000-0000-0000-000000000000', email: 'dev@localhost', teams: [], primary_team: null, preferences_token: '', is_pro: false, role: 'user' }
-  // Local Pro view only: a demo follow of the Phillies when the account follows no team, so the My x9Lab team panel has something to show (same idea as DEV_PRO_DEMO_FOLLOWS).
-  const teams = view === 'pro' && base.teams.length === 0 ? ['phillies'] : base.teams
+  const base: AuthSubscriber = real ?? (await devViewerRow()) ?? { id: '00000000-0000-0000-0000-000000000000', email: 'dev@localhost', teams: [], primary_team: null, preferences_token: '', is_pro: false, role: 'user' }
+  // Local "view as" only: a demo follow of the Phillies when the account follows no team, so the team panels on My x9Lab and the /mlb hub have something to show (same idea as the demo player follows in src/lib/follows.ts).
+  const teams = base.teams.length === 0 ? ['phillies'] : base.teams
   return { ...base, teams, is_pro: view === 'pro' }
+})
+
+// LOCAL DEV ONLY (reached only when the DevViewSwitcher has set a "view as" cookie, which exists only under `next dev`): with DEV_VIEWER_EMAIL=<an email already in subscribers> in .env.local, the signed in / Pro
+// views act as that real subscriber row instead of the fake one, so what you do locally (views for "Jump back in", follows) is stored in Supabase under that account and can be seen working. Pro / free still
+// follows the toolbar, and the role is kept at 'user' so admin pages do not open. No row for that email: the fake viewer is used and nothing is stored. Never read on a deployed build.
+let devViewerCache: Promise<AuthSubscriber | null> | null = null
+function devViewerRow(): Promise<AuthSubscriber | null> {
+  const email = process.env.DEV_VIEWER_EMAIL?.trim().toLowerCase()
+  if (!email) return Promise.resolve(null)
+  devViewerCache ??= (async () => {
+    const { data, error } = await createAdminClient().from('subscribers').select('id, email, teams, primary_team, preferences_token, is_pro').eq('email', email).limit(1)
+    const r = (data ?? [])[0] as { id: string; email: string; teams: string[] | null; primary_team: string | null; preferences_token: string | null; is_pro: boolean } | undefined
+    if (error || !r) { console.error('[devViewerRow] no subscriber row for DEV_VIEWER_EMAIL; using the fake dev viewer', error?.message ?? ''); return null }
+    return { id: r.id, email: r.email, teams: r.teams ?? [], primary_team: r.primary_team, preferences_token: r.preferences_token ?? '', is_pro: false, role: 'user' as const }
+  })()
+  return devViewerCache
 }
 
 async function readSession(): Promise<AuthSubscriber | null> {
@@ -178,7 +196,7 @@ async function readSession(): Promise<AuthSubscriber | null> {
 
   const { data: session } = await supa
     .from('sessions')
-    .select('*, subscribers(id, email, teams, primary_team, preferences_token, is_pro, role)')
+    .select('id, expires_at, last_used_at, subscribers(id, email, teams, primary_team, preferences_token, is_pro, role)')
     .eq('token', token)
     .single()
 
@@ -189,12 +207,15 @@ async function readSession(): Promise<AuthSubscriber | null> {
     return null
   }
 
-  // Update last_used — fire-and-forget, don't block the response on housekeeping
-  supa
-    .from('sessions')
-    .update({ last_used_at: new Date().toISOString() })
-    .eq('id', session.id)
-    .then(() => {}, () => {})
+  // Update last_used at most once per hour — avoids a DB write on every single request
+  const lastUsedMs = session.last_used_at ? new Date(session.last_used_at).getTime() : 0
+  if (!Number.isFinite(lastUsedMs) || Date.now() - lastUsedMs > 60 * 60 * 1000) {
+    supa
+      .from('sessions')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('id', session.id)
+      .then(() => {}, () => {})
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sub = (session.subscribers as any)

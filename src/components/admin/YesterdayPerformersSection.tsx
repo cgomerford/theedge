@@ -600,7 +600,7 @@ export default function YesterdayPerformersSection({
       {batters.length > 0 && (
         <div>
           <div className="font-mono text-[10px] uppercase tracking-widest text-orange-600 mb-2.5 font-bold">
-            ⊕ Top Batters
+            Top Batters
           </div>
           <div className="grid gap-3.5">
             {batters.map((b) => (
@@ -613,7 +613,7 @@ export default function YesterdayPerformersSection({
       {pitchers.length > 0 && (
         <div>
           <div className="font-mono text-[10px] uppercase tracking-widest text-orange-600 mb-2.5 font-bold">
-            ⊕ Top Pitchers
+            Top Pitchers
           </div>
           <div className="grid gap-3.5">
             {pitchers.map((p) => (

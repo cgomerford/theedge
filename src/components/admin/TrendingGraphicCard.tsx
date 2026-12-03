@@ -109,14 +109,8 @@ export default function TrendingGraphicCard({
           className="tg-card"
           style={{ transform: `scale(${previewScale})`, transformOrigin: 'top left' }}
         >
-          <div className="tg-watermark" aria-hidden>
-            {Array.from({ length: 30 }).map((_, i) => (
-              <span key={i}>⊕</span>
-            ))}
-          </div>
-
           <div className="tg-topbar">
-            <span className="tg-brand">⊕ X9LAB</span>
+            <span className="tg-brand">X9LAB</span>
             <span className="tg-level">
               {LEVEL_LABEL[data.level]} TRENDING{pitcher ? ` · ${roleTag}` : ''} · #{rank}
             </span>

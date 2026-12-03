@@ -15,6 +15,11 @@ Two CSV shapes are understood, per file:
   Full model         the pitch_type_grades / pitcher_grades / pressure_profile CSVs of the mockup (already on the 100 scale, columns as named
         in the tables), loaded as they are. Detected by the presence of expected_rv_per100.
 
+  Extra grades       models/src/subgrades.py (six sub-grades) and models/src/overall.py (command_grade + overall_grade; command.py feeds it) write stuff_v1.0_<season>_subgrades.csv (per pitch) and _subgrades_pitchers.csv: the six columns
+        command_grade, overall_grade, miss_bats_grade, chase_grade, steal_strikes_grade, ground_balls_grade, pop_ups_grade, weak_contact_grade, 50-based like stuff_grade.
+        Pass them with --subgrades / --subgrades-pitchers and they are merged into the matching rows (pitcher + pitch_type, or pitcher) before
+        loading, so they get the same +50 as the Stuff grade. A blank cell stays NULL (the lab shows a dash), never 0.
+
 Usage:
   python3 scripts/load_stuff_lab.py --season 2026 --pitch-types models/reports/stuff_v1.0_2026_pitch_types.csv --pitchers models/reports/stuff_v1.0_2026_pitchers.csv --version stuff_v1.0
   python3 scripts/load_stuff_lab.py ... --pressure path/to/pressure_profile.csv
@@ -157,6 +162,30 @@ def build_pressure_rows(rows: list[dict], season: int, version: str) -> list[dic
     return out
 
 
+SUBGRADE_COLS = ["command_grade", "overall_grade", "miss_bats_grade", "chase_grade", "steal_strikes_grade", "ground_balls_grade", "pop_ups_grade", "weak_contact_grade"]
+
+
+def merge_subgrades(rows: list[dict], paths: Optional[list], keys: tuple) -> int:
+    """Copy any of the grade columns (command, overall, the six sub-grades) from each CSV in `paths` into `rows` (matched on `keys`). Returns how many rows got at least one value.
+    A full-model file is already on the 100 scale (offset 0 in build_*), so 50 is added here to keep the sub-grades on the same scale as its other grades."""
+    if not paths or not rows:
+        return 0
+    bump = 50.0 if "expected_rv_per100" in rows[0] else 0.0
+    touched: set = set()
+    for path in paths:
+        sub = {tuple((r.get(k) or "").strip() for k in keys): r for r in read(path)}
+        for i, r in enumerate(rows):
+            m = sub.get(tuple(str(r.get(k) or "").strip() for k in keys))
+            if not m:
+                continue
+            for c in SUBGRADE_COLS:
+                v = num(m.get(c))
+                if v is not None:
+                    r[c] = str(v + bump)
+                    touched.add(i)
+    return len(touched)
+
+
 def confirm(label: str, rows: list[dict]) -> bool:
     if not rows:
         print(f"{label}: 0 rows, skipping.")
@@ -179,12 +208,19 @@ def main() -> None:
     ap.add_argument("--pitch-types", required=True)
     ap.add_argument("--pitchers", required=True)
     ap.add_argument("--pressure", default=None)
+    ap.add_argument("--subgrades", nargs="+", default=None, help="per-pitch-type CSVs of extra grades: stuff_v1.0_<season>_subgrades.csv, overall_v1.0_<season>_pitch_types.csv (command + overall)")
+    ap.add_argument("--subgrades-pitchers", nargs="+", default=None, help="the same per pitcher: ..._subgrades_pitchers.csv, overall_v1.0_<season>_pitchers.csv")
     ap.add_argument("--version", required=True, help="model version label stored on every row, e.g. stuff_v1.0")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
-    pitch = build_pitch_rows(read(a.pitch_types), a.season, a.version)
-    pitchers = build_pitcher_rows(read(a.pitchers), a.season, a.version)
+    pitch_in, pitcher_in = read(a.pitch_types), read(a.pitchers)
+    n_pitch = merge_subgrades(pitch_in, a.subgrades, ("pitcher", "pitch_type"))
+    n_pitcher = merge_subgrades(pitcher_in, a.subgrades_pitchers, ("pitcher",))
+    if a.subgrades or a.subgrades_pitchers:
+        print(f"Sub-grades merged into {n_pitch} of {len(pitch_in)} pitch-type rows and {n_pitcher} of {len(pitcher_in)} pitcher rows.")
+    pitch = build_pitch_rows(pitch_in, a.season, a.version)
+    pitchers = build_pitcher_rows(pitcher_in, a.season, a.version)
     pressure = build_pressure_rows(read(a.pressure), a.season, a.version) if a.pressure else []
     print(f"Parsed {len(pitch)} pitch-type rows, {len(pitchers)} pitcher rows, {len(pressure)} pressure rows.")
     if a.dry_run:

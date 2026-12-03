@@ -35,7 +35,16 @@ export function News({ news, articles }: { news: MLBNewsItem[]; articles: { slug
   )
 }
 
-export function LabsSearch() {
+export function LabsSearch({ layout = 'block' }: { layout?: 'block' | 'bar' }) {
+  if (layout === 'bar') {
+    return (
+      <div>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: '#FF5722', marginBottom: 6 }}>Look up a pitcher or batter</div>
+        <PlayerSearch sport="MLB" labLinks header placeholder="Search any MLB player" />
+        <p style={{ margin: '6px 0 0', fontSize: 12, color: MUTED }}>Pitchers open in Pitching Lab, batters in Batting Lab.</p>
+      </div>
+    )
+  }
   return (
     <section aria-labelledby="ls-h" style={{ marginTop: 34, paddingBottom: 20 }}>
       <h2 id="ls-h" style={{ margin: '0 0 10px', fontSize: 24, fontWeight: 800 }}>Look up a pitcher or batter</h2>

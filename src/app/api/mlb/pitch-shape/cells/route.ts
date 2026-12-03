@@ -13,6 +13,7 @@ import { getMovementCells } from '@/lib/pitch-shape/data'
 import { FREE_SANDBOX_TYPES, PITCH_NAMES, type Hand } from '@/lib/pitch-shape/model'
 import { parseLevel, isMilb } from '@/lib/milb-shape/levels'
 import { resolveSeason } from '@/lib/milb-shape/server'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     if (denied) return denied
   }
   const level = parseLevel(sp.get('level'))
-  if (!isMilb(level)) return NextResponse.json({ payload: await getMovementCells(type, hand as Hand, hb, ivb, half) })
+  if (!isMilb(level)) return publicJsonIf(free, { payload: await getMovementCells(type, hand as Hand, hb, ivb, half) }, 21600)
   const season = await resolveSeason(level, sp.get('season'))
-  return NextResponse.json({ payload: await getMovementCells(type, hand as Hand, hb, ivb, half, 2.5, level, season), level, season })
+  return publicJsonIf(free, { payload: await getMovementCells(type, hand as Hand, hb, ivb, half, 2.5, level, season), level, season }, 21600)
 }

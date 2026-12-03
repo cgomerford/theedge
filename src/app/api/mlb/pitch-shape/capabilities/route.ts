@@ -7,10 +7,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { parseLevel } from '@/lib/milb-shape/levels'
 import { getCapabilities, resolveSeason } from '@/lib/milb-shape/server'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
   const level = parseLevel(sp.get('level'))
   const season = await resolveSeason(level, sp.get('season'))
-  return NextResponse.json({ capabilities: await getCapabilities(level, season) })
+  return publicJson({ capabilities: await getCapabilities(level, season) }, 21600)
 }

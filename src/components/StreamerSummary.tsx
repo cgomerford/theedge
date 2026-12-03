@@ -31,7 +31,7 @@ export default function StreamerSummary({ picks, isPro = false }: Props) {
       <div className="flex items-baseline justify-between mb-5">
         <div>
           <div className="text-[10px] font-mono uppercase tracking-widest text-orange-500 font-bold mb-1">
-            ⊕ The Streamer Pick · Fantasy
+            The Streamer Pick · Fantasy
           </div>
           <h2 className="text-2xl font-serif font-light text-stone-100">
             Tonight&apos;s top streams.
@@ -68,7 +68,7 @@ export default function StreamerSummary({ picks, isPro = false }: Props) {
                   )}
                   {!isPro && (
                     <div className="text-[10px] font-mono text-stone-600 mt-1">
-                      <span className="text-orange-500">⊕</span> Full analysis · Pro only
+                      Full analysis · Pro only
                     </div>
                   )}
                 </div>

@@ -33,7 +33,7 @@ export type ConstellationPitch = {
 type Hover = { key: string; x: number; y: number; title: string; value: string; percentile: number | null; weight: number | null; pinned: boolean }
 
 function mlbHeadshot(id: number | string): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 
 // Sequential, single hue (site orange), light -> dark — same ramp used

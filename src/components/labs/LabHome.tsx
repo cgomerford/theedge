@@ -1,9 +1,13 @@
 // Home screens of the Batting Lab and the Pitching Lab, laid out like the build guide's lab mockups:
 // eyebrow, big "Pick a ..." heading, one search field, then a panel for the next game ("Playing next" lineups / "Starting next" pitchers).
 // Server components; data comes from the schedule (getHomeSlate) and the same stored tables the game page uses.
+import { labPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import PlayerSearch from '@/components/PlayerSearch'
+import YourPlayers from '@/components/labs/YourPlayers'
+import PicksCard from '@/components/labs/PicksCard'
+import { getRandomPitchers, getRandomHitters } from '@/lib/labs/player-picks'
 import { Headshot, TeamMark } from '@/components/home/Logo'
 import SpinBall, { SpinBallStyles } from '@/components/home/SpinBall'
 import ThroughDate, { formatThrough } from '@/components/data/ThroughDate'
@@ -23,7 +27,7 @@ const ROUND: Record<string, string> = { 'World Series': 'WS', 'League Championsh
 
 function Shell({ eyebrow, heading, placeholder, inside, children }: { eyebrow: string; heading: string; placeholder: string; inside: string; children: ReactNode }) {
   return (
-    <div style={{ maxWidth: 1800, margin: '0 auto', padding: '28px 32px 80px' }}>
+    <div className="x9-wrap" style={{ paddingTop: 24, paddingBottom: 80 }}>
       <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: '#FF5722' }}>{eyebrow}</div>
       <h1 style={{ margin: '4px 0 16px', fontSize: 'clamp(34px, 6vw, 56px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.02 }}>{heading}</h1>
       <PlayerSearch header sport="MLB" placeholder={placeholder} labLinks />
@@ -41,9 +45,11 @@ function gameLabel(slate: HomeSlate): string {
 const whenText = (s: HomeSlate) => (s.mode === 'last' ? `last game, ${formatThrough(s.date)}` : s.isToday ? 'today' : formatThrough(s.date))
 
 export async function BattingHome() {
-  const slate = await getHomeSlate().catch(() => null)
+  const [slate, picks] = await Promise.all([getHomeSlate().catch(() => null), getRandomHitters(10).catch(() => [])])
+  // Season over: the slate's mode is 'last' only when there is no game today and none ahead, so there is no "Playing next" to show (and no lineup lookups to make).
+  const seasonOver = slate?.mode === 'last'
   const side = async (which: 'away' | 'home') => {
-    if (!slate) return null
+    if (!slate || seasonOver) return null
     const t = slate.game.teams[which].team
     const lu = await getTeamLineup(t.id, slate.date, slate.game.gamePk, { id: null, hand: null })
     return { t, lu }
@@ -53,7 +59,9 @@ export async function BattingHome() {
   const anySmall = [away, home].some(s => s?.lu.rows.some(r => r.contact && r.contact.pa < MIN_SAMPLE.batterPercentilePA))
   return (
     <Shell eyebrow="Batting Lab" heading="Pick a batter" placeholder="Search any batter" inside="Open any batter for hot zones, spray, vs pitch type, head to head, location, sequencing and trends.">
-      {!slate ? <PendingBlock label="Next game" /> : (
+      <YourPlayers kind="batting" />
+      <PicksCard players={picks} noun="hitters" hrefBase="/mlb/lab/batting-lab" />
+      {!slate ? <PendingBlock label="Next game" /> : seasonOver ? null : (
         <section style={card}>
           <p style={kicker}>Playing next · {gameLabel(slate)} · {whenText(slate)}</p>
           {[away, home].map(s => s && (
@@ -68,7 +76,7 @@ export async function BattingHome() {
                     <tbody>{s.lu.rows.map(r => (
                       <tr key={r.id} style={{ borderTop: `1px solid ${LINE}` }}>
                         <td style={{ padding: '6px 0', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#fff' }}>
-                          <Link href={`/mlb/lab/batting-lab/${r.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}>
+                          <Link href={labPath('batting', r.id, r.name)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}>
                             <Headshot id={r.id} name={r.name} size={34} /><b>{r.name}</b><span style={{ color: MUTE, fontSize: 12 }}>{r.hand ?? ''}</span>
                           </Link>
                         </td>
@@ -108,8 +116,10 @@ function Mix({ s }: { s: StarterBlock }) {
 }
 
 export async function PitchingHome() {
-  const slate = await getHomeSlate().catch(() => null)
-  const sides = slate ? await Promise.all((['away', 'home'] as const).map(async w => {
+  const [slate, picks] = await Promise.all([getHomeSlate().catch(() => null), getRandomPitchers(10).catch(() => [])])
+  // Season over: the slate's mode is 'last' only when there is no game today and none ahead, so there is no "Starting next" to show (and no starter lookups to make).
+  const seasonOver = slate?.mode === 'last'
+  const sides = slate && !seasonOver ? await Promise.all((['away', 'home'] as const).map(async w => {
     const side = slate.game.teams[w]
     const s = await getStarterBlock(side.probablePitcher?.id, side.probablePitcher?.fullName, new Date(slate.date).getFullYear())
     return { w, team: side.team, s }
@@ -118,7 +128,9 @@ export async function PitchingHome() {
   const anySmall = sides.some(x => x.s.bf > 0 && x.s.bf < MIN_SAMPLE.pitcherPercentileBF)
   return (
     <Shell eyebrow="Pitching Lab" heading="Pick a pitcher" placeholder="Search any pitcher" inside="Open any pitcher for arsenal, stuff, location, sequencing, head to head, trends and the hot zone overlay.">
-      {!slate ? <PendingBlock label="Next game" /> : (
+      <YourPlayers kind="pitching" />
+      <PicksCard players={picks} noun="pitchers" hrefBase="/mlb/lab/pitching-lab" />
+      {!slate ? <PendingBlock label="Next game" /> : seasonOver ? null : (
         <section style={card}>
           <SpinBallStyles />
           <style>{`.ph-row{display:grid;grid-template-columns:minmax(210px,1fr) 90px 150px minmax(240px,2fr);gap:10px 18px;align-items:center;padding:12px 0}.ph-row>*{min-width:0}@media (max-width:820px){.ph-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ph-row>:first-child,.ph-row>:last-child{grid-column:1 / -1}}`}</style>
@@ -126,7 +138,7 @@ export async function PitchingHome() {
           {sides.map(({ w, team, s }) => (
             <div key={w} className="ph-row" style={{ borderTop: `1px solid ${LINE}` }}>
               {s.id ? (
-                <Link href={`/mlb/lab/pitching-lab/${s.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none', minWidth: 0 }}>
+                <Link href={labPath('pitching', s.id, s.name)} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none', minWidth: 0 }}>
                   <Headshot id={s.id} name={s.name ?? ''} size={48} />
                   <span><b style={{ fontSize: 17 }}>{s.name}</b> <span style={{ color: MUTE, fontSize: 13 }}>{s.hand ? `${s.hand}HP` : ''}</span><br /><span style={{ fontSize: 13, color: MUTE, display: 'inline-flex', alignItems: 'center', gap: 6 }}><TeamMark id={team.id} abbr={team.abbreviation ?? ''} size={18} />{team.name}</span></span>
                 </Link>

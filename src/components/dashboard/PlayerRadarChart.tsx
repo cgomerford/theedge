@@ -30,7 +30,7 @@ export default function PlayerRadarChart({ players, title }: { players: RadarPla
 
   return (
     <div className="border border-stone-200 bg-white p-4">
-      <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400 mb-3">⊕ {title} — percentile rank vs qualified MLB players, 0-100</div>
+      <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400 mb-3">{title} — percentile rank vs qualified MLB players, 0-100</div>
       <ResponsiveContainer width="100%" height={300}>
         <RadarChart data={data} outerRadius="72%">
           <PolarGrid stroke="#e7e2d6" />

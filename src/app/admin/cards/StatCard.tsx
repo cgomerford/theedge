@@ -2,7 +2,7 @@
 //
 // PLAYER STAT CARD SYSTEM
 // ────────────────────────────────────────────────────────────────────────
-// One shared "stage" (brand chrome: cream background, ⊕/§ marks, border
+// One shared "stage" (brand chrome: cream background,/§ marks, border
 // treatment, aspect ratio) + a small library of content templates that
 // drop into it. Add a new card type by adding a new template component
 // below and registering it in CARD_REGISTRY at the bottom — the stage,
@@ -102,7 +102,7 @@ export const CardStage = forwardRef<HTMLDivElement, StageProps>(function CardSta
             fontWeight: 700,
           }}
         >
-          ⊕ X9LAB
+          X9LAB
         </div>
       </div>
 
@@ -182,7 +182,7 @@ export const CardStage = forwardRef<HTMLDivElement, StageProps>(function CardSta
                 fontWeight: 700,
               }}
             >
-              ⊕ EDGEREPORTDAILY.COM
+              EDGEREPORTDAILY.COM
             </span>
           ))}
         </div>

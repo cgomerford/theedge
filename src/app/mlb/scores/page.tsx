@@ -7,7 +7,8 @@ import MLBSubNav from '@/components/MLBSubNav'
 import { TeamMark } from '@/components/home/Logo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import { pageMeta } from '@/lib/seo'
-import { getGamesOn, lastDayWithGames, nextGameAfter, shiftDay, todayET, type ScoreRow } from '@/lib/scores-page'
+import ScoresStrip from '@/components/scores/ScoresStrip'
+import { getGamesOn, getStrip, lastDayWithGames, nextGameAfter, shiftDay, todayET, type ScoreRow } from '@/lib/scores-page'
 
 export const metadata = pageMeta({
   title: 'MLB scores',
@@ -54,7 +55,7 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
     const prev = await lastDayWithGames(today)
     if (prev) { date = prev; games = await getGamesOn(prev); fallbackNote = `No games today. Showing ${longDay(prev)}, the last day with games.` }
   }
-  const next = await nextGameAfter(date)
+  const [next, strip] = await Promise.all([nextGameAfter(date), getStrip(date)])
   const noGamesToday = fallbackNote != null || (!picked && date === today && games.length === 0)
   const anyIfNeeded = games.some(g => g.label?.endsWith('*'))
 
@@ -77,6 +78,8 @@ export default async function ScoresPage({ searchParams }: { searchParams: Promi
             <button type="submit" style={{ height: 36, border: '1px solid #1A1A1A', borderRadius: 2, background: '#fff', padding: '0 14px', fontWeight: 800, cursor: 'pointer', font: 'inherit' }}>Go</button>
           </form>
         </div>
+
+        <ScoresStrip days={strip} selected={date} />
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '14px 0' }}>
           {noGamesToday ? <span style={chip}><span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: MUTE }} />No games today</span> : null}

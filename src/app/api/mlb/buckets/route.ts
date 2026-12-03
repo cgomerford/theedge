@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getBucketLeaders, BUCKET_DEFINITIONS } from '@/lib/mlb-leaders'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 1800
 
@@ -27,5 +28,5 @@ export async function GET(req: NextRequest) {
   const limit = limitParam ? Math.min(20, Math.max(1, parseInt(limitParam, 10))) : 10
 
   const result = await getBucketLeaders(bucket, threshold, limit)
-  return NextResponse.json(result)
+  return publicJson(result, 3600)
 }

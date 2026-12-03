@@ -11,7 +11,7 @@ import Link from 'next/link'
 import type { LeaderRow } from '@/lib/lab'
 
 function mlbHeadshot(id: number | string): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 
 export default function FeaturedPlayers({ title, statLabel, leaders, labPath, fmt }: {

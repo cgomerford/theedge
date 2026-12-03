@@ -4,6 +4,7 @@
 // standard nodes plus the writer's blocks (figure, pullQuote, statRow, playerCard, dataTable, gallery, xEmbed). The writer's canvas draws the
 // same markup and classes (src/components/article/article-css.ts), so what is typed is what is published.
 
+import { playerPath } from '@/lib/player-slug'
 import type { TiptapDoc } from '@/lib/articles';
 import { headshotCutoutUrl } from '@/lib/mlb-assets';
 import { parseTable, safeHttpUrl } from '@/lib/article-blocks';
@@ -108,7 +109,7 @@ function Node({ node }: { node: TiptapNode }) {
       const id = Number(a.playerId);
       if (!Number.isFinite(id) || id <= 0) return null;
       return (
-        <a className="pcard" href={`/mlb/players/${id}`}>
+        <a className="pcard" href={playerPath(id, str(a.name))}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={headshotCutoutUrl(id, 240)} alt={str(a.name)} loading="lazy" />
           <div><b>{str(a.name)}</b><span>{[str(a.team), str(a.line)].filter(Boolean).join(' · ')}</span></div>

@@ -7,6 +7,8 @@
 // his season, and every plate appearance pitch by pitch. From the game's live feed (lib/postgame/pitchlog.ts); his season comes from his season
 // log. Descriptions of what happened, not advice.
 
+import { labPath } from '@/lib/player-slug'
+
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { Headshot } from '@/components/home/Logo'
@@ -100,7 +102,7 @@ export default function HitDesk({ pitches, away, home, season }: { pitches: Pitc
           <Headshot id={bid} name={cur?.name ?? ''} size={52} />
           <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: '-0.01em' }}>{cur?.name}</h2>
           <span style={{ fontSize: 15, color: '#5b5347' }}>{ln.h}-for-{ln.ab} · {ps.length} pitches seen</span>
-          <Link href={`/mlb/lab/batting-lab/${bid}`} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 800, color: C.orange, textDecoration: 'none' }}>Batting Lab →</Link>
+          <Link href={labPath('batting', bid)} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 800, color: C.orange, textDecoration: 'none' }}>Batting Lab →</Link>
         </div>
 
         <div className="hd-tiles">

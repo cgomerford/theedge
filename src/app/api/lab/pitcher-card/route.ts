@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
 import { PITCHER_PERCENTILE_METRICS } from '@/lib/player-stats'
+import { publicJson } from '@/lib/cache-headers'
 
 type PercentileResult = { rank: number; poolSize: number; percentile: number }
 type PoolRow = { player_id: number; innings_pitched: number; [k: string]: unknown }
@@ -74,7 +75,7 @@ export async function GET(req: NextRequest) {
     const arsenal = arsenalRes.error ? [] : (arsenalRes.data ?? [])
     const formSignal = formRes.error ? null : formRes.data
 
-   return NextResponse.json({ stats, percentiles, arsenal, formSignal, teamId: stats.team_id ?? null })
+   return publicJson({ stats, percentiles, arsenal, formSignal, teamId: stats.team_id ?? null }, 3600)
   } catch (e) {
     return NextResponse.json(
       { error: 'Failed to load pitcher card', detail: e instanceof Error ? e.message : String(e) },

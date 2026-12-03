@@ -5,6 +5,7 @@
 // the hitters behind the numbers. Recent-form rows use ONLY explicitly-windowed
 // columns (L30 / L14) from team_stats — see lib/team-profile/precomputed.ts.
 
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import type { Team } from '@/lib/teams'
 import type { TeamProfile } from '@/lib/team-profile'
@@ -127,7 +128,7 @@ export default function OffenseSection({ team, profile: p, isPro, season }: { te
                 {hitters.map(h => (
                   <tr key={h.id} style={{ textAlign: 'right', borderTop: `1px solid ${C.soft}` }}>
                     <td style={{ textAlign: 'left', padding: '6px 0' }}>
-                      <Link href={`/mlb/players/${h.id}`} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{h.name}</Link>
+                      <Link href={playerPath(h.id, h.name)} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{h.name}</Link>
                       <span style={{ color: C.faint, fontSize: 9 }}> {h.pos}{h.bats ? ` · ${h.bats}` : ''}{h.age ? ` · ${h.age}` : ''}</span>
                     </td>
                     <td style={{ padding: '6px' }}>{h.pa}</td><td>{rate3(h.avg)}</td><td>{rate3(h.obp)}</td><td>{rate3(h.slg)}</td>

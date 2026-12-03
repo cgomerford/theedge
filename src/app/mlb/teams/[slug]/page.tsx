@@ -3,6 +3,7 @@
 // Team page, rebuilt to the build guide's layout: header with record / run differential / division place, three plain sentences, leaders,
 // next game, roster link, park, team defence (pending) and the staff's pitch mix. Server-rendered with NO session read: the Follow button is a
 // client island. The earlier club-profile view (components/team/TeamPage.tsx and its helpers) is left on disk.
+import { playerPath } from '@/lib/player-slug'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -121,7 +122,7 @@ export default async function TeamRoute({ params, searchParams }: Props) {
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: team.name, path: `/mlb/teams/${slug}` }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '28px 32px 80px' }}>
+      <div className="x9-wrap" style={{ paddingTop: 24, paddingBottom: 80 }}>
         <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 18px' }}>
           <TeamMark id={mlbId} abbr={team.abbrev} size={52} />
           <h1 style={{ margin: 0, fontSize: 'clamp(30px, 5vw, 52px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.05 }}>{team.name} {season}</h1>
@@ -159,7 +160,7 @@ export default async function TeamRoute({ params, searchParams }: Props) {
                 <thead><tr><th style={{ ...th, textAlign: 'left', position: 'sticky', left: 0, background: '#FAF8F3' }}>Player</th><th style={th}>OPS</th><th style={th}>HR</th><th style={th}>PA</th></tr></thead>
                 <tbody>{b.batters.map(p => (
                   <tr key={p.id} style={{ borderTop: `1px solid ${LINE}`, textAlign: 'right' }}>
-                    <td style={{ textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#FAF8F3' }}><Link href={`/mlb/players/${p.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}><Headshot id={p.id} name={p.name} size={30} /><b>{p.name}</b></Link></td>
+                    <td style={{ textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#FAF8F3' }}><Link href={playerPath(p.id, p.name)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}><Headshot id={p.id} name={p.name} size={30} /><b>{p.name}</b></Link></td>
                     <td style={{ padding: 6, fontWeight: 800 }}>{ops3(p.ops)}</td><td style={{ padding: 6 }}>{p.hr}</td><td style={{ padding: 6, color: MUTE }}>{p.pa}</td>
                   </tr>
                 ))}</tbody>
@@ -173,7 +174,7 @@ export default async function TeamRoute({ params, searchParams }: Props) {
                 <thead><tr><th style={{ ...th, textAlign: 'left', position: 'sticky', left: 0, background: '#FAF8F3' }}>Player</th><th style={th}>ERA</th><th style={th}>K%</th><th style={th}>IP</th></tr></thead>
                 <tbody>{b.pitchers.map(p => (
                   <tr key={p.id} style={{ borderTop: `1px solid ${LINE}`, textAlign: 'right' }}>
-                    <td style={{ textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#FAF8F3' }}><Link href={`/mlb/players/${p.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}><Headshot id={p.id} name={p.name} size={30} /><b>{p.name}</b></Link></td>
+                    <td style={{ textAlign: 'left', padding: '6px 8px', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#FAF8F3' }}><Link href={playerPath(p.id, p.name)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}><Headshot id={p.id} name={p.name} size={30} /><b>{p.name}</b></Link></td>
                     <td style={{ padding: 6, fontWeight: 800 }}>{p.era.toFixed(2)}</td><td style={{ padding: 6 }}>{p.kpct.toFixed(1)}%</td><td style={{ padding: 6, color: MUTE }}>{p.ip}</td>
                   </tr>
                 ))}</tbody>

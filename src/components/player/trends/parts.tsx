@@ -122,3 +122,71 @@ export const fmtPct = (v: number) => `${v.toFixed(0)}%`
 export const fmtPct1 = (v: number) => `${v.toFixed(1)}%`
 export const fmt1 = (v: number) => v.toFixed(1)
 export const fmt2 = (v: number) => v.toFixed(2)
+
+// ── the 2 x 6 metric grid ─────────────────────────────────────────────────────
+// Twelve small tiles, two across and six down, so every metric that matters is visible without opening a chart: its label, the latest rolling value, how far that is from his own
+// season mark (green when it moved the good way, red when the bad way, taking "lower is better" into account), and a mini trend with the season mark as a dashed line.
+// Values are the same rolling numbers the big charts used (computed by the caller from the player's own games or plate appearances); nothing is computed here but the
+// last point and the difference. A metric with no point yet shows a dash and the reason, never a zero. Plain CSS media query for the one-column phone layout (CLAUDE.md: no Tailwind responsive).
+
+export type GridMetric = { key: string; label: string; note: string; fmt: (v: number) => string; base: number | null; lowerBetter?: boolean; color: string }
+
+function lastValue(data: Record<string, number | string | null>[], key: string): number | null {
+  for (let i = data.length - 1; i >= 0; i--) { const v = data[i][key]; if (typeof v === 'number' && Number.isFinite(v)) return v }
+  return null
+}
+
+function MiniTip({ active, payload, fmt }: { active?: boolean; payload?: { payload?: Record<string, unknown>; dataKey?: string | number }[]; fmt: (v: number) => string }) {
+  if (!active || !payload?.length) return null
+  const row = payload[0].payload ?? {}
+  const v = row[String(payload[0].dataKey)]
+  if (typeof v !== 'number') return null
+  return <div style={{ background: '#1A1A1A', color: '#FAF8F3', padding: '4px 8px', fontFamily: MONO, fontSize: 11, borderRadius: 6 }}>#{String(row.i)}{row.d ? ` · ${String(row.d)}` : ''} · {fmt(v)}</div>
+}
+
+export function MetricGrid({ data, metrics }: { data: Record<string, number | string | null>[]; metrics: GridMetric[] }) {
+  return (
+    <>
+      <style>{`.tg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:700px){.tg-grid{grid-template-columns:minmax(0,1fr)}}`}</style>
+      <div className="tg-grid">
+        {metrics.map(m => {
+          const v = lastValue(data, m.key)
+          const d = v != null && m.base != null ? v - m.base : null
+          const good = d == null || Math.abs(d) < 1e-9 ? null : m.lowerBetter ? d < 0 : d > 0
+          const lastIdx = (() => { for (let i = data.length - 1; i >= 0; i--) if (typeof data[i][m.key] === 'number') return i; return -1 })()
+          return (
+            <div key={m.key} style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '12px 14px', minWidth: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+                <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: '#5b5347' }}>{m.label}</span>
+                <span style={{ fontFamily: SANS, fontSize: 11, color: C.faint, textAlign: 'right' }}>{m.note}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', margin: '2px 0 0' }}>
+                <span style={{ fontFamily: SANS, fontSize: 28, fontWeight: 800, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{v != null ? m.fmt(v) : '—'}</span>
+                {d != null && m.base != null && (
+                  <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good == null ? C.faint : good ? C.good : C.bad }}>
+                    {Math.abs(d) < 1e-9 ? 'level' : `${d > 0 ? '▲ +' : '▼ −'}${m.fmt(Math.abs(d))}`} <span style={{ fontWeight: 600, color: C.faint }}>vs season {m.fmt(m.base)}</span>
+                  </span>
+                )}
+                {v == null && <span style={{ fontFamily: SANS, fontSize: 12, color: C.faint }}>not enough yet</span>}
+              </div>
+              <div style={{ height: 64, marginTop: 4 }}>
+                {v == null ? null : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={data} margin={{ top: 4, right: 6, bottom: 2, left: 6 }}>
+                      <XAxis dataKey="i" hide />
+                      <YAxis hide domain={['auto', 'auto']} />
+                      <Tooltip content={<MiniTip fmt={m.fmt} />} cursor={{ stroke: '#e7e2d8' }} />
+                      {m.base != null && <ReferenceLine y={m.base} stroke={BASE} strokeDasharray="3 3" />}
+                      <Line type="monotone" dataKey={m.key} stroke={m.color} strokeWidth={2} connectNulls isAnimationActive={false}
+                        dot={(p: { cx?: number; cy?: number; index?: number }) => (p.index === lastIdx && p.cx != null && p.cy != null ? <circle key="last" cx={p.cx} cy={p.cy} r={3.5} fill={m.color} /> : <g key={`d${p.index}`} />)} activeDot={{ r: 3 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}

@@ -955,7 +955,7 @@ export default function EdgeIndicatorPanel(props: EdgeIndicatorPanelProps) {
 
       {/* Footer */}
       <div className="px-4 py-2.5 border-t border-stone-100 flex items-center justify-between flex-wrap gap-1" style={{ background: SAND }}>
-        <span className="text-[9px] font-mono text-stone-400">⊕ Info only · Not betting advice</span>
+        <span className="text-[9px] font-mono text-stone-400">Info only · Not betting advice</span>
         <span className="text-[9px] text-stone-400">Updated {timeAgo(props.updated_at)}</span>
       </div>
       {props.lineups_confirmed && (

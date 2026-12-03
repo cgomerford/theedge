@@ -44,7 +44,7 @@ const ORDER = ['Wild Card', 'ALDS', 'NLDS', 'ALCS', 'NLCS', 'World Series']
 
 async function getJson(url: string): Promise<unknown | null> {
   try {
-    const res = await fetch(url, { cache: 'no-store' })
+    const res = await fetch(url, { next: { revalidate: 300 } })
     if (!res.ok) { log.error('team-batting', 'MLB API status', res.status); return null }
     return await res.json()
   } catch (e) {

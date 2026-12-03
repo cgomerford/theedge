@@ -331,7 +331,7 @@ export default function ProDashboard(props: ProDashboardProps) {
       <div className="flex items-center justify-between mb-4">
         <div>
           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#FF5722]">
-            ⊕ Pro Dashboard
+            Pro Dashboard
           </span>
         </div>
         {/* Sub-section switcher */}
@@ -682,7 +682,7 @@ export default function ProDashboard(props: ProDashboardProps) {
 
           {/* PANEL 9: Streamer Pick */}
           {streamerPick && (
-            <Panel title="Streamer Pick" badge="⊕ Fantasy">
+            <Panel title="Streamer Pick" badge="Fantasy">
               <div className="text-sm font-bold text-[#1A1A1A] mb-1">{streamerPick.playerName}</div>
               <div className="text-[9px] font-mono text-[#FF5722] mb-2">{streamerPick.stat}</div>
               <p className="text-xs text-[#1A1A1A]/80 leading-snug">{streamerPick.reason}</p>

@@ -20,11 +20,12 @@
 
 import * as THREE from 'three'
 import type { PitchViewMonth } from '@/lib/pitch-shape/model'
+import { MIN_N } from './monthStats'
 
+export { MIN_N }
 export type Tab = 'release' | 'move'
 export type CamName = 'Catcher view' | 'Side' | 'Top' | 'Behind the mound' | 'Lane' | 'Plate end' | ''
 
-export const MIN_N = 50 // months under this are drawn faint and left out of the change figures (same gate as the rest of the lab)
 export const PRESET_NAMES: Record<Tab, CamName[]> = {
   release: ['Catcher view', 'Side', 'Top', 'Behind the mound'],
   move: ['Lane', 'Plate end', 'Side', 'Top'],

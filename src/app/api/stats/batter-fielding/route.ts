@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterFielding, getOutsAboveAverage } from '@/lib/batter-fielding'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,5 +13,5 @@ export async function GET(req: NextRequest) {
     getBatterFielding(playerId, season),
     getOutsAboveAverage(playerId, season),
   ])
-  return NextResponse.json({ fielding, oaa })
+  return publicJson({ fielding, oaa }, 3600)
 }

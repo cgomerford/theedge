@@ -128,10 +128,9 @@ function drawBrandBar(ctx: CanvasRenderingContext2D, revealT: number) {
   ctx.fillStyle = COLORS.orange
   ctx.font = `700 44px "${FONTS.display}"`
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText('⊕', 60, 110)
   ctx.fillStyle = COLORS.stone
   ctx.font = `700 44px "${FONTS.display}"`
-  ctx.fillText('X9LAB', 110, 110)
+  ctx.fillText('X9LAB', 60, 110)
   ctx.restore()
 }
 

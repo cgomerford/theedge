@@ -79,9 +79,9 @@ export default function EmailSignupForm({ source, returnTo, extra, autoFocus, co
         type="email"
         required
         autoComplete="email"
-        placeholder={placeholder}
+        placeholder={placeholder ?? 'you@example.com'}
         autoFocus={autoFocus}
-        style={{ width: compact ? undefined : '100%', flex: compact ? '1 1 220px' : undefined, minWidth: 0, boxSizing: 'border-box', padding: '12px 14px', background: '#fff', border: '1px solid #1A1A1A', borderRadius: 2, fontSize: 16, color: '#1A1A1A', outline: 'none' }}
+        style={{ width: compact ? undefined : '100%', flex: compact ? '1 1 220px' : undefined, minWidth: 0, boxSizing: 'border-box', padding: '12px 14px', background: '#FAF8F3', border: '1px solid #D6CFC2', borderRadius: 6, fontSize: 15.5, color: '#1A1A1A', outline: 'none' }}
       />
 
       <div style={compact ? { order: 3, flexBasis: '100%' } : undefined}><TurnstileWidget theme="light" appearance={compact ? 'interaction-only' : 'always'} className={compact ? 'my-0' : 'my-3'} /></div>
@@ -89,7 +89,7 @@ export default function EmailSignupForm({ source, returnTo, extra, autoFocus, co
       <button
         type="submit"
         disabled={state === 'sending'}
-        style={{ padding: '14px 18px', background: '#1A1A1A', color: '#FAF8F3', border: 0, borderRadius: 2, fontSize: 16, fontWeight: 800, cursor: 'pointer', opacity: state === 'sending' ? 0.7 : 1 }}
+        style={{ padding: '13px 18px', background: '#FF5722', color: '#FFFFFF', border: 0, borderRadius: 6, fontSize: 15.5, fontWeight: 800, cursor: 'pointer', opacity: state === 'sending' ? 0.7 : 1 }}
       >
         {buttonLabel ?? SIGNUP_BUTTON}
       </button>

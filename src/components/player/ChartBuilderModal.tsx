@@ -136,7 +136,7 @@ link.download = `player-${playerId}-${stat.key}-${windowSize}game-chart.png`
         <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100">
           <div>
             <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold">
-              ⊕ Chart Lab
+              Chart Lab
             </div>
             <h3 className="text-xl font-serif font-bold text-stone-900 mt-0.5">Build a chart</h3>
           </div>
@@ -196,7 +196,7 @@ link.download = `player-${playerId}-${stat.key}-${windowSize}game-chart.png`
               className="bg-[#FAF8F3] border border-stone-200 rounded-xl p-5"
             >
               <div className="font-mono text-[9px] uppercase tracking-widest text-[#FF5722] mb-1">
-                ⊕ x9Lab · Rolling {windowSize}-game {stat?.label ?? ''}
+                x9Lab · Rolling {windowSize}-game {stat?.label ?? ''}
               </div>
               {loading ? (
                 <p className="text-xs font-serif italic text-stone-400 py-16 text-center">Loading…</p>
@@ -225,7 +225,7 @@ link.download = `player-${playerId}-${stat.key}-${windowSize}game-chart.png`
               )}
               <div className="mt-2 pt-2 border-t border-stone-200 flex justify-between items-center">
                 <span className="font-mono text-[8px] text-stone-400 tracking-wide">{SITE_HOST}</span>
-                <span className="font-mono text-[8px] text-stone-400">⊕</span>
+                
               </div>
             </div>
           </div>

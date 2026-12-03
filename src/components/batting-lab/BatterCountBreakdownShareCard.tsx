@@ -65,7 +65,7 @@ function outcomeLine(r: ShareCountRow): string {
 
 export function generateCountBreakdownTweetCopy(batterName: string, rows: ShareCountRow[]): string {
   const withData = rows.filter(r => r.pitchType != null)
-  const lines = [`⊕ ${batterName} — real put-away count breakdown`, '']
+  const lines = [`${batterName} — real put-away count breakdown`, '']
   for (const r of withData) {
     lines.push(`${r.balls}-${r.strikes}: mostly ${r.pitchName} (${ZONE_LABELS[r.zone ?? ''] ?? r.zone}) — ${r.ab > 0 ? `AVG ${fmtRate(r.avg)}` : 'no AB yet'}`)
   }
@@ -116,7 +116,7 @@ function ShareCardInner({ batterId, batterName, batterTeamId, rows }: Props) {
         <img src={playerHeadshotUrl(batterId, 200)} alt={batterName} width={84} height={84} style={{ objectFit: 'cover', background: '#F0EBE0', borderRadius: '50%', flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "'Red Hat Display', sans-serif", fontSize: 13, fontWeight: 700, color: '#FF5722', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 4 }}>
-            ⊕ How Pitchers Attack Him
+            How Pitchers Attack Him
           </div>
           <div style={{ fontFamily: "var(--font-redhat), 'Red Hat Display', sans-serif", fontWeight: 800, fontSize: 34, lineHeight: 1.05, color: '#1A1A1A', letterSpacing: 0.2 }}>
             {batterName.toUpperCase()}

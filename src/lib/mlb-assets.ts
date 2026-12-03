@@ -16,13 +16,15 @@
 //     headshots. Both verified against real MLB-data tooling as of this
 //     writing:
 //       - logos:     https://www.mlbstatic.com/team-logos/{teamId}.svg
-//       - headshots: https://img.mlbstatic.com/mlb-photos/image/upload/
-//                     d_people:generic:headshot:67:current.png/w_180,q_auto:best/
+//       - headshots: https://img.mlbstatic.com/mlb-images/image/upload/ (mlb-photos now returns one generic image for everyone)
+//                     ,/w_180,q_auto:best/
 //                     v1/people/{playerId}/headshot/67/current
 //     The headshot URL's `d_...` segment is a Cloudinary "default image"
 //     directive — if a specific player has no photo on file, MLB's own CDN
 //     serves a generic silhouette automatically. That's more reliable than
 //     a client-side onError fallback, so headshotUrl() doesn't need one.
+
+import { snapHeadshotWidth } from '@/lib/headshot-width'
 
 export const MLB_TEAMS: Record<number, { abbr: string; name: string }> = {
   108: { abbr: 'LAA', name: 'Los Angeles Angels' },
@@ -69,22 +71,27 @@ export function teamLogoUrl(teamId: number): string {
   return `https://www.mlbstatic.com/team-logos/${teamId}.svg`
 }
 
-/** Transparent cutout (head and shoulders, no background) for floating-portrait layouts. */
+/**
+ * Large headshot for floating-portrait layouts. The transparent "silo" cutout is gone — MLB's photo host now returns one generic image for every
+ * player at that address (checked 2026-12-02) — so this is the standard photo on a plain background.
+ */
 export function headshotCutoutUrl(playerId: number, widthPx = 640): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:silo:current.png/w_${widthPx},q_auto:best/v1/people/${playerId}/headshot/silo/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(widthPx)},q_auto:best/v1/people/${playerId}/headshot/67/current`
 }
 
 /**
  * Headshot URLs to try, best first, with NO generic default image: a player with no photo at one address is a 404 there, so a page can fall through to the next address instead of showing MLB's
- * grey silhouette as if it were his picture. MLB-level players have the transparent cutout; many minor-league players do not, but have the standard headshot or the MiLB photo, so their order
- * leads with those. (Checked against live responses: Triple-A and Spring Training pitchers all have the cutout; Florida State League and Arizona Fall League pitchers mostly do not.)
+ * grey silhouette as if it were his picture. The standard photo (mlb-images host) covers MLB players and some minor leaguers; the MiLB photo (older mlb-photos host) covers more minor leaguers.
+ * The old transparent "silo" and the `d_` default-image trick no longer work (all players get one generic image), so they are not in the chain. `minor` is kept so callers compile.
  */
-export function headshotChain(playerId: number, widthPx = 240, minor = false): string[] {
-  const base = `https://img.mlbstatic.com/mlb-photos/image/upload/w_${widthPx},q_auto:best/v1/people/${playerId}/headshot`
-  const silo = `${base}/silo/current`, standard = `${base}/67/current`, milb = `${base}/milb/current`
-  return minor ? [standard, milb, silo] : [silo, standard, milb]
+export function headshotChain(playerId: number, widthPx = 240, _minor = false): string[] {
+  const w = snapHeadshotWidth(widthPx)
+  return [
+    `https://img.mlbstatic.com/mlb-images/image/upload/w_${w},q_auto:best/v1/people/${playerId}/headshot/67/current`,
+    `https://img.mlbstatic.com/mlb-photos/image/upload/w_${w}/v1/people/${playerId}/headshot/milb/current`,
+  ]
 }
 
 export function headshotUrl(playerId: number, widthPx = 40): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_${widthPx},q_auto:best/v1/people/${playerId}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(widthPx)},q_auto:best/v1/people/${playerId}/headshot/67/current`
 }

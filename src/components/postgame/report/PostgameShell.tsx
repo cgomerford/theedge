@@ -5,6 +5,7 @@
 // sections.ts. A section goes live by adding its async server component to SECTION_BODIES; each
 // body streams under its own <Suspense> so a slow one never holds up the others.
 
+import BaseTrot from '@/components/BaseTrot'
 import { Suspense } from 'react'
 import ScoutSection from '@/components/scout/ScoutSection'
 import HeaderSection from './HeaderSection'
@@ -62,12 +63,7 @@ const SECTION_BODIES: Partial<Record<string, (ctx: PostgameContext) => React.Rea
 const CARDS: Record<string, string> = { final: 'final', swing: 'swing', performers: 'performers', starters: 'starters', contact: 'contact', abs: 'abs', umpires: 'umpire', 'leverage-line': 'leverage' }
 
 function Skeleton() {
-  return (
-    <div className="animate-pulse space-y-3" aria-busy="true">
-      <div className="h-4 w-1/3 rounded bg-stone-100" />
-      <div className="h-56 rounded-xl bg-stone-50" />
-    </div>
-  )
+  return <BaseTrot what="this part of the game report" />
 }
 
 // `only` picks the sections of one tab (the report is five tabs, like the labs); without it every section shows, as before.

@@ -7,6 +7,8 @@
 
 'use client'
 
+import { labPath } from '@/lib/player-slug'
+
 import { useState } from 'react'
 import DetailModal from './DetailModal'
 import PitcherStandardStats from './PitcherStandardStats'
@@ -38,7 +40,7 @@ export default function PitcherStandardStatsButton({ data, isPro }: { data: Star
           <div className="space-y-4">
             <PitcherStandardStats data={data} />
             <div className="pt-3 border-t border-stone-100">
-              <LabFunnelLink href={`/mlb/lab/pitching-lab/${data.pitcherId}`} label={`See ${data.pitcherName} in Pitching Lab`} isPro={isPro} />
+              <LabFunnelLink href={labPath('pitching', data.pitcherId, data.pitcherName)} label={`See ${data.pitcherName} in Pitching Lab`} isPro={isPro} />
             </div>
           </div>
         </DetailModal>

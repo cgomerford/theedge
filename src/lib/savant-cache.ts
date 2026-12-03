@@ -13,43 +13,87 @@
 import { createAdminClient } from '@/lib/supabase'
 import { log } from '@/lib/log'
 
+// In-process LRU/TTL memory cache + inflight promise deduplication so warm Vercel instances
+// and concurrent sections on the same request never re-read ~65 KB JSONB rows from Supabase.
+const MEM_MAX = 200
+const MEM_CACHE = new Map<string, { payload: unknown; expiresAt: number }>()
+const INFLIGHT = new Map<string, Promise<unknown>>()
+
+function memGet<T>(key: string): { hit: true; value: T } | { hit: false } {
+  const entry = MEM_CACHE.get(key)
+  if (!entry) return { hit: false }
+  if (Date.now() >= entry.expiresAt) {
+    MEM_CACHE.delete(key)
+    return { hit: false }
+  }
+  // Refresh LRU recency
+  MEM_CACHE.delete(key)
+  MEM_CACHE.set(key, entry)
+  return { hit: true, value: entry.payload as T }
+}
+
+function memSet(key: string, payload: unknown, ttlMs: number) {
+  if (MEM_CACHE.has(key)) MEM_CACHE.delete(key)
+  else if (MEM_CACHE.size >= MEM_MAX) {
+    const oldest = MEM_CACHE.keys().next().value
+    if (oldest !== undefined) MEM_CACHE.delete(oldest)
+  }
+  MEM_CACHE.set(key, { payload, expiresAt: Date.now() + ttlMs })
+}
+
 export async function withSavantCache<T>(
   cacheKey: string,
   ttlSeconds: number,
   fetchFn: () => Promise<T>,
 ): Promise<T> {
-  const supa = createAdminClient()
+  const cached = memGet<T>(cacheKey)
+  if (cached.hit) return cached.value
 
-  const { data, error: readError } = await supa
-    .from('savant_fetch_cache')
-    .select('payload, fetched_at')
-    .eq('cache_key', cacheKey)
-    .maybeSingle()
+  const existing = INFLIGHT.get(cacheKey)
+  if (existing) return existing as Promise<T>
 
-  if (readError) log.error('savant-cache', `savant-cache read failed (${cacheKey})`, readError.message)
+  const work = (async (): Promise<T> => {
+    const supa = createAdminClient()
 
-  if (data && Date.now() - new Date(data.fetched_at).getTime() < ttlSeconds * 1000) {
-    return data.payload as T
+    const { data, error: readError } = await supa
+      .from('savant_fetch_cache')
+      .select('payload, fetched_at')
+      .eq('cache_key', cacheKey)
+      .maybeSingle()
+
+    if (readError) log.error('savant-cache', `savant-cache read failed (${cacheKey})`, readError.message)
+
+    if (data) {
+      const ageMs = Date.now() - new Date(data.fetched_at).getTime()
+      const ttlMs = ttlSeconds * 1000
+      if (ageMs < ttlMs) {
+        memSet(cacheKey, data.payload, Math.max(10_000, ttlMs - ageMs))
+        return data.payload as T
+      }
+    }
+
+    const fresh = await fetchFn()
+
+    // Never cache a null/empty miss — a transient Savant failure shouldn't
+    // get pinned as the answer for the whole TTL window.
+    const isEmpty = fresh == null || (Array.isArray(fresh) && fresh.length === 0)
+    if (!isEmpty) {
+      memSet(cacheKey, fresh, ttlSeconds * 1000)
+      const { error: writeError } = await supa.from('savant_fetch_cache').upsert({
+        cache_key: cacheKey,
+        payload: fresh as unknown as Record<string, unknown>,
+        fetched_at: new Date().toISOString(),
+      })
+      if (writeError) log.error('savant-cache', `savant-cache write failed (${cacheKey})`, writeError.message)
+    }
+
+    return fresh
+  })()
+
+  INFLIGHT.set(cacheKey, work)
+  try {
+    return await work
+  } finally {
+    INFLIGHT.delete(cacheKey)
   }
-
-  const fresh = await fetchFn()
-
-  // Never cache a null/empty miss — a transient Savant failure shouldn't
-  // get pinned as the answer for the whole TTL window.
-  const isEmpty = fresh == null || (Array.isArray(fresh) && fresh.length === 0)
-  if (!isEmpty) {
-    // Must be awaited, not fire-and-forget: an un-awaited write here can
-    // get dropped once the response is sent (same reason page.tsx's
-    // game_previews upsert needs `after()` — a promise nobody waits on
-    // isn't guaranteed to finish). This is a small aggregated payload,
-    // not the raw multi-MB CSV, so awaiting it costs little.
-    const { error: writeError } = await supa.from('savant_fetch_cache').upsert({
-      cache_key: cacheKey,
-      payload: fresh as unknown as Record<string, unknown>,
-      fetched_at: new Date().toISOString(),
-    })
-    if (writeError) log.error('savant-cache', `savant-cache write failed (${cacheKey})`, writeError.message)
-  }
-
-  return fresh
 }

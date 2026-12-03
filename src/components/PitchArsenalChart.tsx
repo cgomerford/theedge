@@ -40,7 +40,7 @@ export default function PitchArsenalChart({ arsenal, pitcherName }: Props) {
       {/* Header */}
       <div className="px-5 py-4 border-b border-stone-100">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-0.5">
-          ⊕ Arsenal
+          Arsenal
         </div>
         <div className="font-serif text-base font-semibold text-stone-900">{pitcherName}</div>
       </div>

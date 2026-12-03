@@ -3,7 +3,7 @@
 // Styled to match TeamMiniDugout (the MLB team page): hero panel with
 // colored background, a 3-card snapshot grid below it, then full detail
 // sections in rounded-lg white containers — same visual language, same
-// spacing scale, same "⊕ label" header treatment.
+// spacing scale, same "label" header treatment.
 'use client'
 
 import { useMemo, useState } from 'react'
@@ -189,7 +189,7 @@ export default function MinorLeagueTeamBoard({
         />
         <div className="relative">
           <div className="text-[10px] font-mono uppercase tracking-[0.25em] mb-2 opacity-70 text-white">
-            ⊕ x9Lab · {team.league ?? 'Minor League Baseball'} · {team.level} affiliate
+            x9Lab · {team.league ?? 'Minor League Baseball'} · {team.level} affiliate
           </div>
           <h1 className="font-serif text-4xl md:text-5xl font-bold leading-none tracking-tight mb-1 text-white">
             {team.name}<span style={{ color: ACCENT_2 }}>.</span>
@@ -207,7 +207,7 @@ export default function MinorLeagueTeamBoard({
         {/* Roster snapshot */}
         <div className="bg-white border border-stone-200 rounded-lg p-5">
           <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500 mb-4">
-            ⊕ Roster snapshot
+            Roster snapshot
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -234,7 +234,7 @@ export default function MinorLeagueTeamBoard({
         {/* Recent form */}
         <div className="bg-white border border-stone-200 rounded-lg p-5">
           <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500 mb-4">
-            ⊕ Recent form
+            Recent form
           </div>
           {hotBats.length > 0 ? (
             <div>
@@ -261,7 +261,7 @@ export default function MinorLeagueTeamBoard({
         {/* Team leaders */}
         <div className="bg-white border border-stone-200 rounded-lg p-5">
           <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500 mb-4">
-            ⊕ Team leaders
+            Team leaders
           </div>
           {leaders.hitters.length === 0 && leaders.pitchers.length === 0 ? (
             <div className="text-stone-400 font-mono text-sm">Not enough season data yet.</div>
@@ -287,7 +287,7 @@ export default function MinorLeagueTeamBoard({
         <div className="bg-white border border-stone-200 rounded-lg overflow-hidden mb-8">
           <div className="px-5 py-4 border-b border-stone-100">
             <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500">
-              ⊕ Hot bats · L14
+              Hot bats · L14
             </div>
           </div>
           {hotBats.map(({ p, ops }, i) => (
@@ -348,7 +348,7 @@ export default function MinorLeagueTeamBoard({
             <div key={group} className="bg-white border border-stone-200 rounded-lg overflow-hidden mb-6">
               <div className="px-5 py-4 border-b border-stone-100">
                 <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-500">
-                  ⊕ {label} · {players.length}
+                  {label} · {players.length}
                 </div>
               </div>
               <div className="overflow-x-auto">

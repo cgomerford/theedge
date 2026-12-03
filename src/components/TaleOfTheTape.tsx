@@ -340,7 +340,7 @@ export default function TaleOfTheTape(props: Props) {
     return (
       <div className="tt-empty">
         <div className="tt-stadiumbg"><StadiumBackdrop /></div>
-        <div className="tt-mark">⊕ Tale of the Tape</div>
+        <div className="tt-mark">Tale of the Tape</div>
         <SideToggle side={side} onChange={setSide} locked={!isPro} homeAbbr={home.teamAbbr} awayAbbr={away.teamAbbr} />
         <p className="tt-emptytxt">
           Not enough zone data yet for this matchup. Check back closer to game time.
@@ -357,7 +357,7 @@ export default function TaleOfTheTape(props: Props) {
     return (
       <div className="tt-empty">
         <div className="tt-stadiumbg"><StadiumBackdrop /></div>
-        <div className="tt-mark">⊕ Tale of the Tape</div>
+        <div className="tt-mark">Tale of the Tape</div>
         <p className="tt-emptytxt">Loading matchup…</p>
         <style>{emptyStyle}</style>
         <style>{bgStyle}</style>
@@ -376,13 +376,13 @@ export default function TaleOfTheTape(props: Props) {
 
       <div className="tt-content">
         <div className="tt-head">
-          <span className="tt-mark">⊕ Tale of the Tape</span>
+          <span className="tt-mark">Tale of the Tape</span>
           <span className="tt-vs">who wins each zone</span>
         </div>
 
         <SideToggle side={side} onChange={setSide} locked={!isPro} homeAbbr={home.teamAbbr} awayAbbr={away.teamAbbr} />
         {!isPro && (
-          <p className="tt-selectlock tt-sidelock">⊕ Pro — flip sides to see either pitching staff</p>
+          <p className="tt-selectlock tt-sidelock">Pro — flip sides to see either pitching staff</p>
         )}
 
         <div className="tt-body">
@@ -401,7 +401,7 @@ export default function TaleOfTheTape(props: Props) {
               />
             )}
             {!isPro && activeSideData.pitcherOptions.length > 1 && (
-              <p className="tt-selectlock">⊕ Pro — pick any arm on the staff</p>
+              <p className="tt-selectlock">Pro — pick any arm on the staff</p>
             )}
 
             <div className="tt-arsenal">
@@ -477,7 +477,7 @@ export default function TaleOfTheTape(props: Props) {
               />
             )}
             {!isPro && activeSideData.batterOptions.length > 1 && (
-              <p className="tt-selectlock">⊕ Pro — pick anyone in the lineup</p>
+              <p className="tt-selectlock">Pro — pick anyone in the lineup</p>
             )}
 
             <HitterProfile zones={batterZones!} />

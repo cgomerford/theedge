@@ -30,11 +30,11 @@ export default async function LabStub({ params }: { params: Promise<{ slug: stri
       <MLBSubNav />
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '64px 24px' }}>
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', background: C.yellow, color: C.ink, padding: '3px 8px', borderRadius: 4, fontWeight: 700 }}>
-          Coming soon
+          We are working on it
         </span>
         <h1 style={{ fontFamily: SANS, fontWeight: 800, fontSize: 40, letterSpacing: '-0.02em', margin: '14px 0 12px', color: C.ink }}>{item.label}</h1>
         <p style={{ fontFamily: SANS, fontSize: 16, lineHeight: 1.5, color: '#5b5347', margin: '0 0 28px' }}>
-          {item.blurb ?? 'This lab isn’t built yet. Nothing is shown here until there is real data behind it.'}
+          {item.blurb ?? 'We are working on this lab. Nothing is shown here until there is real data behind it.'}
         </p>
         <div style={{ margin: '0 0 32px' }}><LabArt art={item.art} /></div>
         <Link href="/mlb/lab/pitching-lab" style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: C.orange, fontWeight: 700, textDecoration: 'none' }}>

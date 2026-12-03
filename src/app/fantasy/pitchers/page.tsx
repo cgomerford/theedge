@@ -36,7 +36,7 @@ export const metadata = {
 }
 
 const playerHeadshotUrl = (id: number) =>
-  `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
+  `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
 
 const TIER_META = {
   strong: { label: 'Strong', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-500', ring: '#059669' },
@@ -276,7 +276,7 @@ export default async function PitchersPage() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-widest text-yellow-300 font-bold mb-2">
-                  ⊕ Pro Tier · Founding 100
+                  Pro Tier · Founding 100
                 </div>
                 <h3 className="font-serif font-light text-2xl text-white leading-tight mb-2">
                   See the full week, not just tonight.

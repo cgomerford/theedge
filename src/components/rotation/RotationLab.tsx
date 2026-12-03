@@ -4,6 +4,7 @@
 // the rotation, one pitcher opened in full (charts, the reasons in words, links to the other labs), the depth and injured arms, and every club's rotation
 // ranked by flags. Everything arrives from the server already worked out (src/lib/rotation/flags.ts); this file only draws it.
 
+import { labPath, playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -129,12 +130,12 @@ function Matrix({ pitchers, onPick, sel }: { pitchers: PitcherRead[]; onPick: (i
   )
 }
 
-const LABS = (id: number) => [
-  { label: 'Pitching Lab', note: 'Arsenal, locations, trends', href: `/mlb/lab/pitching-lab/${id}` },
-  { label: 'Pitch shape', note: 'Ride and run against the league', href: `/mlb/lab/pitching-lab/${id}/shape` },
+const LABS = (id: number, name?: string) => [
+  { label: 'Pitching Lab', note: 'Arsenal, locations, trends', href: labPath('pitching', id, name) },
+  { label: 'Pitch shape', note: 'Ride and run against the league', href: `${labPath('pitching', id, name)}/shape` },
   { label: 'x9Stuff Lab', note: 'Stuff and command grades', href: `/mlb/lab/stuff?pitcher=${id}` },
   { label: 'Sequencing Lab', note: 'What he throws next', href: `/mlb/lab/sequencing?pitcher=${id}` },
-  { label: 'Player page', note: 'Season line and career', href: `/mlb/players/${id}` },
+  { label: 'Player page', note: 'Season line and career', href: playerPath(id, name) },
 ]
 
 function Detail({ p }: { p: PitcherRead }) {
@@ -202,7 +203,7 @@ function Detail({ p }: { p: PitcherRead }) {
 
       <div style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, color: C.orange, margin: '20px 0 8px' }}>Take {p.name.split(' ').slice(-1)[0]} into another lab</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {LABS(p.id).map(l => (
+        {LABS(p.id, p.name).map(l => (
           <Link key={l.label} href={l.href} className="rl-link" style={{ textDecoration: 'none', color: C.ink, border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 12px', background: '#fff', minWidth: 150 }}>
             <div style={{ fontWeight: 800, fontSize: 13 }}>{l.label} →</div>
             <div style={{ fontSize: 11.5, color: C.mute, marginTop: 1 }}>{l.note}</div>

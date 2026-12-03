@@ -1,0 +1,25 @@
+name: watch-alerts
+
+# Evaluates My x9Lab watchlist rules (scripts/compute_watch_alerts.py, the single writer of watch_alerts).
+# Depends on fetch-team-transactions (11:00 UTC) having loaded the day's MLB transactions, so it runs an hour later. Roster-move rules only for now; the pitch and hitter signals are reported as not evaluated yet.
+# Needs migrations 20261124110000_watch_rules_v2.sql and 20261124120000_watch_alerts_detail.sql applied.
+on:
+  schedule:
+    - cron: '0 12 * * *'   # 12:00 UTC daily, after team-transactions (11:00)
+  workflow_dispatch:
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install supabase python-dotenv
+      - name: Evaluate watch rules
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/compute_watch_alerts.py --abort-seconds 0

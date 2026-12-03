@@ -187,7 +187,7 @@ export default function GameExplorer({ initial, isPro }: { initial: ExGame; isPr
       {game.state !== 'Preview' && (
         <div className="gm-sum">
           <div style={pad}>
-            <h3 style={kick}>⊕ {fin ? 'Final box' : 'Line score'}</h3>
+            <h3 style={kick}>{fin ? 'Final box' : 'Line score'}</h3>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead><tr style={{ color: C.faint, fontSize: 11 }}><th style={{ textAlign: 'left', padding: '2px 4px' }} />{Array.from({ length: cols }, (_, i) => <th key={i} style={{ padding: '2px 6px' }}>{i + 1}</th>)}<th style={{ padding: '2px 6px' }}>R</th><th style={{ padding: '2px 6px' }}>H</th><th style={{ padding: '2px 6px' }}>E</th></tr></thead>
@@ -209,7 +209,7 @@ export default function GameExplorer({ initial, isPro }: { initial: ExGame; isPr
             </div>}
           </div>
           <div style={pad}>
-            <h3 style={kick}>⊕ Scoring plays</h3>
+            <h3 style={kick}>Scoring plays</h3>
             <p style={{ fontSize: 13, color: '#5b5347', margin: '0 0 8px' }}>Click one to open it and ask when it had happened before.</p>
             {scoring.length === 0 ? <div style={{ fontSize: 13, color: C.mute }}>No runs yet.</div> : (
               <div style={{ display: 'grid', gap: 6, maxHeight: 260, overflow: 'auto' }}>
@@ -296,7 +296,7 @@ export default function GameExplorer({ initial, isPro }: { initial: ExGame; isPr
             </div>
           ) : (
             <>
-              <h3 style={kick}>⊕ {play.complete ? 'Plate appearance' : 'At bat now'}</h3>
+              <h3 style={kick}>{play.complete ? 'Plate appearance' : 'At bat now'}</h3>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <Face id={play.batterId} name={play.batter} ring={play.half === 'Top' ? A.primary : H.primary} />
@@ -341,7 +341,7 @@ export default function GameExplorer({ initial, isPro }: { initial: ExGame; isPr
                     )}
                     {pitch && play && pitch.hx != null && (
                       <div style={{ marginTop: 12, border: `1px solid ${C.line}`, borderRadius: 12, padding: 10 }}>
-                        <div style={{ ...kick, margin: '0 0 4px' }}>⊕ Where it landed</div>
+                        <div style={{ ...kick, margin: '0 0 4px' }}>Where it landed</div>
                         <FieldView key={`${play.id}:${pitchIdx}`} field={game.venue.field} venue={game.venue.name} pitch={pitch}
                           armed={stageDone === play.id || (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)} />
                       </div>

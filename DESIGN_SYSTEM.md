@@ -96,7 +96,7 @@ C = { cream: '#FAF8F3', card: '#fff', line: '#e7e2d8', soft: '#f1eee6', ink: '#1
 - **Rounded cards (14px) are used on team / player pages** — this is the documented
   exception to the old "zero border-radius" rule. New sport pages follow the team-page look.
 - **Page width `max-width: 1800px`, `32px` side padding, on every product page and in the site header and sub-nav (George, 2026-11-12).** Pages that are mostly reading or forms (sign-up, legal, an article body) keep a narrow column. Cap paragraph lines at about 1000px so text stays readable on a wide screen.
-- Section marker: the x9 mark (`<XMark />` from `src/components/XMark.tsx`) replaces the old `§` before each section title; `⊕` before kickers.
+- Section marker: the x9 mark (`<XMark />` from `src/components/XMark.tsx`) replaces the old `§` before each section title. The `⊕` kicker glyph is retired (George, 2026-11-24): kickers are plain small orange caps with no symbol.
 - **Responsive layout uses a `<style>` block with plain CSS `@media`** (`.tp-grid-2`, `.tp-grid-3`,
   `.tp-tiles`, `.tp-tiles-2`, `.tp-cards`, breakpoint 900px). Tailwind responsive classes are
   unreliable under Turbopack.

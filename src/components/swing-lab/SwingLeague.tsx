@@ -7,6 +7,8 @@
 // links to his Decisions tab (Pro-gated by the batting-lab layout). Descriptions only; every hitter shown has at least
 // GATE.season decision pitches in the window.
 
+import { labPath } from '@/lib/player-slug'
+
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { C, Card, Empty, Foot, Section } from '@/components/team/ui'
@@ -107,7 +109,7 @@ export default function SwingLeague({ leaders, league }: { leaders: SwingLeaders
                   {rows.slice(0, shown).map((r: LeaderRow, i) => (
                     <tr key={r.batter_id}>
                       <td className="m">{i + 1}</td>
-                      <td><Link href={`/mlb/lab/batting-lab/${r.batter_id}/decisions`} className="sd-nm">{r.name}</Link> <span className="m">{r.team ?? ''}</span></td>
+                      <td><Link href={`${labPath('batting', r.batter_id, r.name)}/decisions`} className="sd-nm">{r.name}</Link> <span className="m">{r.team ?? ''}</span></td>
                       <td className="r">{fmt(r.n_pitches)}</td>
                       <td className="r">{pct(r.selection)}</td>
                       <td className="r">{pct(r.aggression)}</td>

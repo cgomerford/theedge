@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPitcherZoneArsenal } from '@/lib/pitcher-arsenal'
 import { requireAnyDeepLook } from '@/lib/deep-look'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   // Guard: Pro, or today's free deep look for this player (lib/deep-look.ts). The UI lock is not the gate.
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const arsenal = await getPitcherZoneArsenal(Number(playerId))
-    return NextResponse.json({ arsenal })
+    return publicJson({ arsenal }, 3600)
   } catch (err) {
     log.error('zone-arsenal', 'zone-arsenal route failed', err)
     return NextResponse.json({ arsenal: {} }, { status: 500 })

@@ -1,10 +1,11 @@
 'use client'
 
+import { playerPath } from '@/lib/player-slug'
 import OffseasonCalendar from './OffseasonCalendar'
 import type { CalItem } from '@/lib/mlb-offseason'
 import Link from 'next/link'
 import SpinBall, { SpinBallStyles } from '@/components/home/SpinBall'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { TeamMark, Headshot } from '@/components/home/Logo'
 import { pitchColor } from '@/lib/lab/pitch-meta'
 import { MLB_TEAMS } from '@/lib/teams'
@@ -77,7 +78,7 @@ function Starter({ s, compact }: { s: DashStarter; compact: boolean }) {
     <div style={{ display: 'grid', gap: 6, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Headshot id={s.id} name={s.name} size={compact ? 28 : 34} />
-        <Link href={`/mlb/players/${s.id}`} style={{ fontWeight: 800, fontSize: 15, color: '#1A1A1A', textDecoration: 'none' }}>{s.name}</Link>
+        <Link href={playerPath(s.id, s.name)} style={{ fontWeight: 800, fontSize: 15, color: '#1A1A1A', textDecoration: 'none' }}>{s.name}</Link>
         {s.hand && <span style={{ fontSize: 12, color: MUTED, fontWeight: 700 }}>{s.hand}HP</span>}
       </div>
       <div style={{ display: 'flex', gap: 22, alignItems: 'flex-end' }}>
@@ -158,11 +159,15 @@ function Group({ title, games, compact, live, collapse }: { title: string; games
   )
 }
 
-export default function GamesDashboard({ season, date, games, tightest, next, calendar = [] }: {
+export default function GamesDashboard({ season, date, games, tightest, next, calendar = [], toolbar, showCalendar = true }: {
   season: SeasonState; date: string; games: DashGame[]
   calendar?: CalItem[]
   tightest: string | null
   next: { label: string; startUtc: string; venue: string } | null
+  /** Sits beside the "MLB" title. Omitted on the current layout. */
+  toolbar?: ReactNode
+  /** Offseason pages place the key dates under the farm board, so the names lead. */
+  showCalendar?: boolean
 }) {
   const live = useLive(games, date)
   const merged = useMemo(() => games.map(g => ({ ...g, group: live[g.gamePk]?.group ?? g.group })), [games, live])
@@ -191,13 +196,24 @@ export default function GamesDashboard({ season, date, games, tightest, next, ca
     sub = tightest
   }
 
+  const title = (
+    <div style={{ minWidth: 0, flex: '1 1 280px' }}>
+      <h1 style={{ margin: 0, fontSize: 'clamp(32px, 5vw, 48px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1 }}>MLB</h1>
+      <p style={{ margin: '8px 0 0', fontSize: 18, fontWeight: 700 }}>{line}</p>
+      {sub && <p style={{ margin: '4px 0 0', fontSize: 15, color: '#5b5347' }}>{sub}</p>}
+    </div>
+  )
+
   return (
     <section aria-label="Today's games">
       <SpinBallStyles />
       <style>{`
         .dc-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
         .dc-starters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px}
+        .dc-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 32px;flex-wrap:wrap}
+        .dc-toolbar{flex:1 1 280px;max-width:440px;margin-left:auto}
         .dc-toggle{display:none}
+        @media (max-width:800px){.dc-toolbar{max-width:none;margin-left:0;width:100%}}
         @media (max-width:600px){
           .dc-starters{grid-template-columns:minmax(0,1fr)}
           .dc-head{display:grid}
@@ -206,10 +222,8 @@ export default function GamesDashboard({ season, date, games, tightest, next, ca
           .dc-collapsible[data-open="false"]{display:none !important}
         }
       `}</style>
-      <h1 style={{ margin: 0, fontSize: 'clamp(32px, 5vw, 48px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1 }}>MLB</h1>
-      <p style={{ margin: '8px 0 0', fontSize: 18, fontWeight: 700 }}>{line}</p>
-      {sub && <p style={{ margin: '4px 0 0', fontSize: 15, color: '#5b5347' }}>{sub}</p>}
-      {(season.state === 'offseason' || season.state === 'preseason') && <OffseasonCalendar items={calendar} today={season.today} />}
+      {toolbar ? <div className="dc-title-row">{title}<div className="dc-toolbar">{toolbar}</div></div> : title}
+      {showCalendar && (season.state === 'offseason' || season.state === 'preseason') && <OffseasonCalendar items={calendar} today={season.today} />}
       <Group title="Live" games={by('live')} compact={compact} live={live} />
       <Group title="Upcoming" games={by('upcoming')} compact={compact} live={live} />
       <Group title="Final" games={by('final')} compact={compact} live={live} collapse />

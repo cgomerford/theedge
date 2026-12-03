@@ -1,5 +1,6 @@
 'use client'
 
+import { playerPath } from '@/lib/player-slug'
 import XMark from '@/components/XMark'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
@@ -269,7 +270,7 @@ export default function LeagueDesk({ isPro }: { isPro: boolean }) {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8" style={{ maxWidth: 1800 }}>
       <div className="mb-6">
         <div className="text-[#FF5722] text-[10px] font-mono uppercase tracking-widest font-bold mb-1">
-          ⊕ x9Lab · My League
+          x9Lab · My League
           {isPro && <span className="ml-2 text-emerald-700">· Pro</span>}
         </div>
         <div className="flex items-baseline justify-between gap-4 flex-wrap">
@@ -515,7 +516,7 @@ export default function LeagueDesk({ isPro }: { isPro: boolean }) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-serif font-bold text-[14px] truncate">
-                          {a.mlbId ? <Link href={`/mlb/players/${a.mlbId}`} className="hover:text-[#FF5722]">{a.name}</Link> : a.name}
+                          {a.mlbId ? <Link href={playerPath(a.mlbId, a.name)} className="hover:text-[#FF5722]">{a.name}</Link> : a.name}
                         </div>
                         <span className="font-mono text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5" style={{ color: ACTION_META[a.kind].color, background: ACTION_META[a.kind].color + '18' }}>
                           {ACTION_META[a.kind].label}
@@ -572,7 +573,7 @@ export default function LeagueDesk({ isPro }: { isPro: boolean }) {
           {!isPro && (
             <section className="bg-[#1A1A1A] p-6 sm:p-8">
               <div className="font-mono text-[10px] uppercase tracking-widest text-[#FDE047] font-bold mb-2">
-                ⊕ Pro · rest-of-season, parks, announced pitchers
+                Pro · rest-of-season, parks, announced pitchers
               </div>
               <h2 className="font-serif text-2xl text-white mb-3">What you&apos;re looking at is this week. Pro opens the rest of the season.</h2>
               <ul className="grid sm:grid-cols-2 gap-3 text-[13px] font-serif text-stone-300 mb-5">

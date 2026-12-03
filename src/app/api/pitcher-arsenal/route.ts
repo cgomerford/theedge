@@ -4,6 +4,7 @@
 // cron → Supabase pipeline which had accuracy issues per user feedback.
 import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -97,7 +98,7 @@ export async function GET(req: NextRequest) {
       })
     }
     rows.sort((a, b) => b.usage - a.usage)
-    return NextResponse.json({ rows })
+    return publicJson({ rows }, 3600)
   } catch (err) {
     log.error('pitcher-arsenal', 'fetch failed', err)
     return NextResponse.json({ error: 'Failed to fetch arsenal data' }, { status: 500 })

@@ -50,12 +50,20 @@ export function pick(m: Measures & { saved: number | null }, k: CellMetric): { v
 }
 export const leagueOf = (b: Built, k: CellMetric) => pick({ ...b.league, saved: 0 }, k).value
 
+/** the widest window (inches either side) a box may widen to before it is left blank */
+export const WIDEN_MAX_IN = 3
 export type MetricLattice = { n: number; values: (number | null)[]; counts: number[]; metric: CellMetric; hb0: number; ivb0: number; half: number; leagueValue: number | null }
 export function metricLattice(b: Built, k: CellMetric, radius: number, centre: { hb: number; ivb: number }, step = 0.25, half = HEAT_HALF): MetricLattice {
   const n = Math.round((2 * half) / step) + 1
   const values: (number | null)[] = [], counts: number[] = []
   for (let yy = 0; yy < n; yy++) for (let xx = 0; xx < n; xx++) {
-    const r = pick(measuresAt(b, centre.hb - half + xx * step, centre.ivb - half + yy * step, radius), k)
+    // a box that rests on too few events at the chosen window widens it (to twice, then three times, capped at WIDEN_MAX_IN) before it is left blank, so every measure covers about as much of the map as whiffs does;
+    // the value is always counted over the whole window, never estimated
+    let r = pick(measuresAt(b, centre.hb - half + xx * step, centre.ivb - half + yy * step, radius), k)
+    for (const mult of [2, 3]) {
+      if (r.value != null || radius * mult > WIDEN_MAX_IN) break
+      r = pick(measuresAt(b, centre.hb - half + xx * step, centre.ivb - half + yy * step, radius * mult), k)
+    }
     values.push(r.value == null ? null : Math.round(r.value * 10000) / 10000); counts.push(Math.round(r.n))
   }
   return { n, values, counts, metric: k, hb0: centre.hb, ivb0: centre.ivb, half, leagueValue: k === 'runs' ? 0 : leagueOf(b, k) }

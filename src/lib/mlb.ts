@@ -2,6 +2,7 @@
 import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase'
 import { logOnce } from '@/lib/log'
+import { snapHeadshotWidth } from '@/lib/headshot-width'
 
 const MLB_API = 'https://statsapi.mlb.com/api/v1'
 
@@ -763,6 +764,6 @@ export function teamLogoUrlPng(teamId: number, size: number = 240): string {
 // Get player headshot URL by MLB player ID
 // Sizes: 60, 120, 240 most common
 export function playerHeadshotUrl(playerId: number, size: number = 240): string {
-  // Use Cloudinary's c_fill,g_face — face-detect crop guarantees a square image with the face centered
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/c_fill,g_face,w_${size},h_${size},q_auto:best/v1/people/${playerId}/headshot/67/current`
+  // MLB's host only allows a fixed set of widths (snapHeadshotWidth); the photo is portrait, so crop with CSS object-fit
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(size)},q_auto:best/v1/people/${playerId}/headshot/67/current`
 }

@@ -69,7 +69,7 @@ export default function HotZoneGrid({ title, cells, note, defaultMetric = 'avg' 
   if (!cells) {
     return (
       <div className="border border-stone-200 bg-white p-4">
-        <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400 mb-3">⊕ {title}</div>
+        <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400 mb-3">{title}</div>
         <div className="h-40 flex items-center justify-center text-xs font-serif italic text-stone-400 text-center px-6">
           {note}
         </div>
@@ -83,7 +83,7 @@ export default function HotZoneGrid({ title, cells, note, defaultMetric = 'avg' 
   return (
     <div className="border border-stone-200 bg-white p-4">
       <div className="flex items-center justify-between mb-3">
-        <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400">⊕ {title}</div>
+        <div className="text-[10px] font-mono uppercase tracking-widest text-stone-400">{title}</div>
         <div className="flex gap-1">
           {(Object.keys(METRIC_META) as Metric[]).map(m => (
             <button

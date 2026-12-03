@@ -27,7 +27,7 @@ export default async function ChartBuilderPage() {
         .tp-root b, .tp-root strong, .tp-root h1, .tp-root h2, .tp-root h3 { font-family: var(--font-redhat), system-ui, sans-serif; }
       `}</style>
       <div style={{ maxWidth: 1400, margin: '0 auto' }}>
-        <Link href="/admin/lab" style={{ fontFamily: SANS, fontSize: 11, color: C.orange, letterSpacing: '.16em', textDecoration: 'none' }}>⊕ LAB</Link>
+        <Link href="/admin/lab" style={{ fontFamily: SANS, fontSize: 11, color: C.orange, letterSpacing: '.16em', textDecoration: 'none' }}>LAB</Link>
         <h1 style={{ fontWeight: 800, fontSize: 'clamp(30px, 5vw, 46px)', letterSpacing: '-.02em', margin: '6px 0 8px', lineHeight: 1.05 }}>Dashboard</h1>
         <p style={{ fontSize: 15, color: '#5b5347', maxWidth: 760, lineHeight: 1.5, margin: 0 }}>
           Build your own view of the league with KPI cards, scatters, bars and tables; filter by league, division or starters vs bullpen; click any club to highlight it across every visual.

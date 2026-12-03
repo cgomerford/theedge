@@ -1021,7 +1021,7 @@ function ProspectCard({
 }) {
   const rankColor = p.rank <= 10 ? '#FF5722' : p.rank <= 30 ? '#185FA5' : '#A3A3A3'
   const headshotUrl = p.playerId
-    ? `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${p.playerId}/headshot/67/current`
+    ? `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${p.playerId}/headshot/67/current`
     : null
   const levelColor = p.level === 'AAA' ? '#185FA5' : p.level === 'AA' ? '#7c3aed' : '#6b7280'
 

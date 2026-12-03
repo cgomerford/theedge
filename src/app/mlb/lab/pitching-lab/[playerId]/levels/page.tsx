@@ -7,9 +7,10 @@
 // needs the full log and says so when it is not open to the viewer. See components/pitching-lab/LevelsLab.tsx.
 
 import { useParams } from 'next/navigation'
+import { playerIdFromParam } from '@/lib/player-slug'
 import LevelsLab from '@/components/pitching-lab/LevelsLab'
 
 export default function LevelsPage() {
-  const id = Number(useParams().playerId)
+  const id = playerIdFromParam(useParams().playerId)
   return Number.isInteger(id) && id > 0 ? <LevelsLab id={id} /> : null
 }

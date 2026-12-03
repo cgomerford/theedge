@@ -4,6 +4,7 @@
 // Probable starters marked "predicted" come from the rotation pattern in
 // lib/team-rotation.ts and are labelled as predictions, never as confirmed.
 
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import type { Team } from '@/lib/teams'
 import { MLB_TEAMS } from '@/lib/teams'
@@ -25,7 +26,7 @@ function Probable({ p, predicted }: { p: { personId: number; name: string } | nu
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={headshot(p.personId, 60)} alt="" referrerPolicy="no-referrer" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', background: C.soft }} />
-      <Link href={`/mlb/players/${p.personId}`} style={{ fontSize: 12, color: C.ink, textDecoration: 'none' }}>{p.name}</Link>
+      <Link href={playerPath(p.personId, p.name)} style={{ fontSize: 12, color: C.ink, textDecoration: 'none' }}>{p.name}</Link>
       {predicted && <span style={{ fontSize: 8, fontWeight: 700, color: '#854F0B', background: '#FAEEDA', padding: '1px 5px', borderRadius: 4 }}>predicted</span>}
     </span>
   )

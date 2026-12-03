@@ -41,7 +41,7 @@ export default function PitchStatLine({ pitcherId, season, level, pitchType, pit
     if (stored === undefined) body = <div style={{ fontSize: 13, color: C.mute }}>Reading his {lc}s at {LEVEL_LABEL[level]}…</div>
     else if (!rep || !row) body = <div style={{ fontSize: 13, color: '#5b5347' }}>{isMilb(level) ? `A pitch-by-pitch log is not kept for ${LEVEL_LABEL[level]}, and no stored line is available for his ${lc}.` : 'His pitch-by-pitch log could not be read right now, so the stat line on the pitch is not shown.'}</div>
     else {
-      const total = rep.rows.reduce((s2, r) => s2 + r.nPitches, 0)
+      const total = rep.totalPitches
       const noMin = !limitsFor(level).gated
       const small = noMin && row.nSwings < 100
       const star = small ? '*' : ''

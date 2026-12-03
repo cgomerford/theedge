@@ -23,6 +23,7 @@
 // two); a slice with no data shows an empty state, never a substitute;
 // small samples are flagged, not hidden.
 
+import { playerPath } from '@/lib/player-slug'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -40,7 +41,7 @@ import {
   axisTick, labelStyle, selectStyle, td, tdName, th, tooltipStyle, type ChartRow, type ChartSeries, type ScatterPoint,
 } from '@/components/stats/queryUi'
 import { AskCard, DeepPanel, OUTPUTS, OutputBar, type Output } from '@/components/stats/queryOutput'
-import { resolveMatchup } from '@/components/stats/queryWho'
+import { resolveMatchup, resolvePlayers } from '@/components/stats/queryWho'
 import HelpBar from '@/components/stats/queryHelp'
 import VsTeamCard, { type VsReq } from '@/components/stats/VsTeamCard'
 import { HitMatchPanel, type HitSearch } from '@/components/stats/queryHit'
@@ -256,7 +257,7 @@ export default function StatsQueryLab({ isPro, isSignedIn }: { isPro: boolean; i
   useEffect(() => {
     if (isPro) return
     let live = true
-    fetch('/api/auth/status').then(r => r.json()).then(j => { if (live && typeof j.perDay === 'number') setLookups({ left: typeof j.lookupsLeft === 'number' ? j.lookupsLeft : null, perDay: j.perDay }) }).catch(() => { /* the counter just stays hidden */ })
+    fetch('/api/auth/status?lookups=1').then(r => r.json()).then(j => { if (live && typeof j.perDay === 'number') setLookups({ left: typeof j.lookupsLeft === 'number' ? j.lookupsLeft : null, perDay: j.perDay }) }).catch(() => { /* the counter just stays hidden */ })
     return () => { live = false }
   }, [isPro])
   const [q, setQ] = useState<QueryState>(DEFAULT_QUERY)
@@ -402,7 +403,7 @@ export default function StatsQueryLab({ isPro, isSignedIn }: { isPro: boolean; i
   const runSearch = async (s: string) => {
     srcRef.current = 'ask'
     // "Bryce Harper vs San Diego": a player and a club are read out first; the rest of the text goes to the normal parser.
-    const mu = await resolveMatchup(s)
+    const mu = (await resolveMatchup(s)) ?? (isPro ? await resolvePlayers(s) : null)   // a club first; then a player named on his own (Pro: the plate-appearance engine)
     const { state, understood: u, metrics } = parseQuery(mu ? mu.rest : s, q)
     const notes = [...(mu?.notes ?? []), ...u]
     // "Juan Soto vs Yankees": a player against a club is answered with his record against them, for everyone.
@@ -421,6 +422,8 @@ export default function StatsQueryLab({ isPro, isSignedIn }: { isPro: boolean; i
       if (state.from == null) { state.from = CURRENT_SEASON; state.to = CURRENT_SEASON }
       notes.push(...describeDeep({ stack: [], who: mu.who }))
     }
+    // a question that names a season (and no playoff round) is about the regular season, not whatever game type the page had open before
+    if (!state.gameType && (mu?.who || /\b(19|20)\d{2}\b/.test(s)) && !/postseason|playoff|world series|alcs|nlcs|alds|nlds|wild card|division series/i.test(s)) state.gameType = 'R'
     const grp = state.group ?? q.group
     let picked = metrics.filter(k => metricByKey(k)?.group === grp)
     const proOnly = picked.filter(k => !isPro && !isStandardMetric(k))
@@ -429,11 +432,14 @@ export default function StatsQueryLab({ isPro, isSignedIn }: { isPro: boolean; i
     if (state.deep) picked = picked.filter(k => isDeepMetric(k, grp))
     state.metric = picked[0] ?? clampMetric(grp, state.metric ?? defaultMetric(grp))
     setUnderstood(notes)
-    setChosen(picked.length ? picked : [state.metric])
+    // One number asked for (say batting average) gets the usual columns around it so the table has real detail (plate appearances, OBP, SLG, OPS, HR and more); two or more named numbers are shown exactly as asked
+    const named = picked.length ? picked : [state.metric]
+    const around = ((grp === 'hitting' ? ['pa'] : []).concat((isPro ? HEADLINE : FREE_HEADLINE)[grp])).filter(k => metricByKey(k)?.group === grp && (isPro || isStandardMetric(k)) && (!state.deep || isDeepMetric(k, grp)))
+    setChosen(named.length === 1 ? [...new Set([...named, ...around])] : named)
     // "Last grand slam" looks in every game type; "last grand slam in a World Series" keeps the game type the question named.
     if (state.view === 'recent' && !state.gameType) state.gameType = 'ALL'
     setOutput('table')
-    setAskOpen(state.view !== 'recent')   // the finder is a list of occurrences — nothing to choose first
+    setAskOpen(false)   // a typed question goes straight to its answer, the same as the example buttons; the output bar under it changes the output or the metrics afterwards
     setChartPick(null)
     if (state.deep) setDeepPreview(true)
     setQ(prev => {
@@ -672,7 +678,7 @@ export default function StatsQueryLab({ isPro, isSignedIn }: { isPro: boolean; i
         {mode === 'pro' && grouped && (
           <>
             <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '14px 16px' }}>
-              <div style={{ ...labelStyle, color: C.orange }}>⊕ Your search, in plain English</div>
+              <div style={{ ...labelStyle, color: C.orange }}>Your search, in plain English</div>
               <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 17, lineHeight: 1.4, marginTop: 4 }}>{describe(q)}</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => patch({ deep: { stack: [] } })}
@@ -1463,7 +1469,7 @@ function DrillPlayers({ teamId, qs, cols, league }: { teamId: number; qs: DrillQ
                 <ExpandBtn open={isOpen} onClick={() => setOpen(o => (o.includes(k) ? o.filter(x => x !== k) : [...o, k]))} />
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                   <Avatar id={p.id} name={p.name} size={22} />
-                  <Link href={`/mlb/players/${p.id}`} style={{ color: C.ink, textDecoration: 'none' }}>{p.name}</Link>
+                  <Link href={playerPath(p.id, p.name)} style={{ color: C.ink, textDecoration: 'none' }}>{p.name}</Link>
                   {p.pos && <span style={{ fontFamily: MONO, fontSize: 10, color: C.faint, fontWeight: 400 }}>{p.pos}</span>}
                 </span>
                 <SmallSample group={qs.group} t={p.totals} />
@@ -1490,7 +1496,7 @@ function RankedView({ ctx, kind }: { ctx: Ctx; kind: 'team' | 'player' }) {
   const rows: RankRow[] = useMemo(() => (
     kind === 'team'
       ? (data.teams ?? []).filter(t => sampleOf(q.group, t.totals) > 0).map(t => ({ id: t.teamId, name: t.name, abbr: t.abbr, totals: t.totals }))
-      : (data.players ?? []).map(p => ({ id: p.id, name: p.name, abbr: p.abbr, pos: p.pos, link: `/mlb/players/${p.id}`, totals: p.totals }))
+      : (data.players ?? []).map(p => ({ id: p.id, name: p.name, abbr: p.abbr, pos: p.pos, link: playerPath(p.id, p.name), totals: p.totals }))
   ), [data, kind, q.group])
 
   // Free viewers can't sort by an advanced column even if one was picked earlier.

@@ -49,6 +49,13 @@ export type ResultsPitcherRow = {
   level: MilbLevel; season: number; pitcher_id: number; pitch_type: string; p_throws: string
   n_pitches: number; n_swings: number; n_whiffs: number; rv_n: number; rv: number; pa: number; ab: number; hits: number; tb: number; woba_den: number; woba_sum: number; xwoba_sum: number
 }
+/** One tracked pitch with the fields the "Why the results" breakdown needs (migration 20261113130000_pitch_events_milb.sql). A value the level does not carry stays null. */
+export type EventRow = {
+  level: MilbLevel; season: number; game_pk: number; at_bat_number: number; pitch_number: number; game_date: string; pitcher_id: number
+  p_throws: string; pitch_type: string; stand: string | null; balls: number | null; strikes: number | null; zone: number | null
+  swing: boolean; whiff: boolean; release_speed: number | null; release_extension: number | null; arm_angle: number | null; pfx_x: number | null; pfx_z: number | null
+  delta_run_exp: number | null; woba_denom: number | null; woba_value: number | null; estimated_woba: number | null
+}
 export type CoverageRow = { level: MilbLevel; season: number; month: number; park: string; games: number; pitches: number; tracked: number }
 
 /** Fields whose missing values are counted per level and season (the coverage report and the capability service read these). */
@@ -104,6 +111,7 @@ export class Aggregator {
   /** results per pitch type and hand per 0.1 in cell, and per pitcher: [pitches, swings, whiffs, rv_n, rv, pa, ab, hits, tb, woba_den, woba_sum, xwoba_sum] */
   private resCells = new Map<string, Map<string, { hb10: number; ivb10: number; s: number[] }>>()
   private resPit = new Map<string, { id: number; type: string; hands: Map<string, number>; s: number[] }>()
+  private events: EventRow[] = []
   private cov = new Map<string, { month: number; park: string; games: Set<number>; pitches: number; tracked: number }>()
   readonly summary: Summary = { rows: 0, duplicates: 0, keyConflicts: 0, usable: 0, withSlot: 0, nulls: {}, bbe: 0, bbeNulls: {}, perType: {} }
 
@@ -144,6 +152,15 @@ export class Aggregator {
     if (!p || !PITCH_TYPES.has(t)) return true
     cv.tracked++
     s.usable++
+    if (present(row.pitcher) && present(row.game_pk)) {
+      const bs = n(row.balls), ss = n(row.strikes), den0 = n(row.woba_denom)
+      this.events.push({
+        level: this.level, season: this.season, game_pk: Number(row.game_pk), at_bat_number: Number(row.at_bat_number), pitch_number: Number(row.pitch_number), game_date: date.slice(0, 10),
+        pitcher_id: Number(row.pitcher), p_throws: p.hand, pitch_type: p.pitchType, stand: row.stand === 'L' || row.stand === 'R' ? row.stand : null, balls: bs, strikes: ss, zone: n(row.zone),
+        swing: SWING.has(desc), whiff: WHIFF.has(desc), release_speed: p.velo, release_extension: n(row.release_extension), arm_angle: p.slot, pfx_x: n(row.pfx_x), pfx_z: n(row.pfx_z),
+        delta_run_exp: n(row.delta_run_exp), woba_denom: den0, woba_value: n(row.woba_value), estimated_woba: xw,
+      })
+    }
     const pt = (s.perType[t] ??= { pitches: 0, withSlot: 0 })
     pt.pitches++
     if (p.slot != null) { s.withSlot++; pt.withSlot++ }
@@ -232,6 +249,9 @@ export class Aggregator {
     }
     return true
   }
+
+  /** in game, at-bat, pitch order so the same pitches always give the same rows however the downloads were chunked */
+  eventRows(): EventRow[] { return [...this.events].sort((a, b) => a.game_pk - b.game_pk || a.at_bat_number - b.at_bat_number || a.pitch_number - b.pitch_number) }
 
   binRows(): BinRow[] {
     return [...this.bins.values()].map(b => ({ ...b, xwoba_con_sum: r(b.xwoba_con_sum, 4) }))

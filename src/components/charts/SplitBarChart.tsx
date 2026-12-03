@@ -79,7 +79,7 @@ export default function SplitBarChart({
             color: CHART_COLORS.orange, fontWeight: 700,
           }}
         >
-          ⊕ {title}
+          {title}
         </div>
       )}
 

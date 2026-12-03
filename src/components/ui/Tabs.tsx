@@ -54,6 +54,7 @@ export default function Tabs({
     activeId ??
     value ??
     (urlSync ? (tabs.some(t => t.id === fromUrl) ? (fromUrl as string) : first) : local)
+  const listRef = useRef<HTMLDivElement | null>(null)
   const refs = useRef<Record<string, HTMLElement | null>>({})
 
   const select = useCallback(
@@ -76,7 +77,14 @@ export default function Tabs({
   )
 
   useEffect(() => {
-    refs.current[active]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    // Scroll only the horizontal tab strip — never hijack vertical page scroll on load.
+    const list = listRef.current
+    const el = refs.current[active]
+    if (!list || !el) return
+    const left = el.offsetLeft - list.offsetLeft
+    const right = left + el.offsetWidth
+    if (left < list.scrollLeft) list.scrollTo({ left })
+    else if (right > list.scrollLeft + list.clientWidth) list.scrollTo({ left: right - list.clientWidth })
   }, [active])
 
   const onKey = (e: React.KeyboardEvent, i: number) => {
@@ -98,12 +106,12 @@ export default function Tabs({
       <style>{`
         .x9-tabs{display:flex;gap:22px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:#FAF8F3;border-bottom:1px solid #e7e2d8}
         .x9-tabs::-webkit-scrollbar{display:none}
-        .x9-tabs.x9-sticky{position:sticky;top:0;z-index:20}
+        .x9-tabs.x9-sticky{position:sticky;top:var(--header-h, 56px);z-index:30}
         .x9-tab{flex:0 0 auto;display:inline-block;appearance:none;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:12px 2px 10px;font:inherit;font-size:14px;font-weight:700;color:#8a8275;cursor:pointer;white-space:nowrap;text-decoration:none}
         .x9-tab[aria-selected="true"]{color:#1A1A1A;border-bottom-color:#FF5722}
         .x9-tab:focus-visible{outline:2px solid #1A1A1A;outline-offset:-2px}
       `}</style>
-      <div role="tablist" aria-label={label} className={`x9-tabs${sticky ? ' x9-sticky' : ''}`}>
+      <div ref={listRef} role="tablist" aria-label={label} className={`x9-tabs${sticky ? ' x9-sticky' : ''}`}>
         {tabs.map((t, i) => {
           const common = {
             role: 'tab' as const,

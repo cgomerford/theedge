@@ -12,8 +12,7 @@ import { useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { C, Empty, Foot } from '@/components/team/ui'
 import type { PitchViewMonth } from '@/lib/pitch-shape/model'
-import { MIN_N } from './pitchViewScene'
-import { GATES, GOLD, METRICS, isThinWeak, periodLabel, periodValues, standout, type Metric } from './monthStats'
+import { GATES, GOLD, METRICS, MIN_N, isThinWeak, periodLabel, periodValues, standout, type Metric } from './monthStats'
 
 const COLOR: Record<Metric, string> = { whiff: '#FF5722', xw: '#1A1A1A', weak: '#1D9E75', velo: '#3B6FD4', spin: '#8A5CF6', move: '#A0722A', abs: '#8a8275' }
 

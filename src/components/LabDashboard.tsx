@@ -59,7 +59,7 @@ function inferSubjectType(primaryPosition: string): PlayerSubjectType {
 // exists in @/lib/mlb — if it does, swap this out for the real one so
 // there's one source of truth for headshot URLs, not two.
 function headshotUrl(personId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_180,q_auto:best/v1/people/${personId}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${personId}/headshot/67/current`
 }
 
 export default function PlayersDashboard({ isPro }: { isPro: boolean }) {

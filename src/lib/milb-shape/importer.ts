@@ -7,7 +7,7 @@
 // A rerun builds the same plan from the same (cached) responses, so its upserts overwrite identical rows and add nothing. A failure part-way through fetching leaves the
 // response cache behind, so the next run picks up from there; a failure part-way through writing is repaired by running the write again.
 
-import { Aggregator, type BinRow, type CellsRow, type CoverageRow, type PitcherRow, type ResultsCellsRow, type ResultsPitcherRow } from './aggregate'
+import { Aggregator, type BinRow, type CellsRow, type CoverageRow, type EventRow, type PitcherRow, type ResultsCellsRow, type ResultsPitcherRow } from './aggregate'
 import { capabilitiesFrom, type Capabilities } from './capability'
 import { SPORT_ID, type MilbLevel } from './levels'
 import { addGames, emptyRejects, filterRows, makeRegistry, mergeRejects, type ApiGame, type ApiTeam, type Registry, type Rejects } from './league'
@@ -116,8 +116,8 @@ export function runSummary(p: Plan) {
 
 const monthName = (m: number) => ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m] ?? String(m)
 
-export type Tables = { bins: BinRow[]; cells: CellsRow[]; pitchers: PitcherRow[]; coverage: CoverageRow[]; results: ResultsCellsRow[]; resultsPitchers: ResultsPitcherRow[] }
-export const tablesOf = (p: Plan): Tables => ({ bins: p.agg.binRows(), cells: p.agg.cellRows(), pitchers: p.agg.pitcherRows(), coverage: p.agg.coverageRows(), results: p.agg.resultsCellRows(), resultsPitchers: p.agg.resultsPitcherRows() })
+export type Tables = { events: EventRow[]; bins: BinRow[]; cells: CellsRow[]; pitchers: PitcherRow[]; coverage: CoverageRow[]; results: ResultsCellsRow[]; resultsPitchers: ResultsPitcherRow[] }
+export const tablesOf = (p: Plan): Tables => ({ events: p.agg.eventRows(), bins: p.agg.binRows(), cells: p.agg.cellRows(), pitchers: p.agg.pitcherRows(), coverage: p.agg.coverageRows(), results: p.agg.resultsCellRows(), resultsPitchers: p.agg.resultsPitcherRows() })
 
 /** Rough storage estimate: JSON bytes of every row, which is close to what Postgres holds (before index overhead). */
 export function estimate(t: Tables) {
@@ -183,6 +183,8 @@ export async function writePlan(p: Plan, db: Db, now = new Date().toISOString())
   await db.deleteStale('pitch_shape_results_pitcher_milb', { ...at, season: p.season }, now)
   for (const part of chunked(stamp(t.coverage), 500)) await db.upsert('pitch_shape_milb_coverage', part, 'level,season,month,park')
   await db.deleteStale('pitch_shape_milb_coverage', { ...at, season: p.season }, now)
+  // one slim row per tracked pitch (migration 20261113130000): idempotent on its natural key, so a rerun overwrites the same rows
+  for (const part of chunked(t.events, 1000)) await db.upsert('pitch_events_milb', part as unknown as Record<string, unknown>[], 'level,game_pk,at_bat_number,pitch_number')
   await db.upsert('pitch_shape_milb_runs', [{
     level: p.level, season: p.season, source: sourceOf(p.level), fetched_at: p.fetchedAt, complete: p.complete, first_date: p.firstDate, last_date: p.lastDate, summary: runSummary(p), updated_at: now,
   }], 'level,season')

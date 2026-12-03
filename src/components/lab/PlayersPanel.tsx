@@ -90,7 +90,7 @@ export default function PlayersPanel({ teamIds, season }: { teamIds: number[]; s
   if (!active) {
     return (
       <section style={box}>
-        <Kicker>⊕ Players</Kicker>
+        <Kicker>Players</Kicker>
         <p style={{ fontFamily: SANS, color: C.mute, fontSize: 14, margin: '6px 0 0' }}>Choose a team above (or click one in any visual) to see its players, streaks, head-to-head lines and to build a roster.</p>
       </section>
     )
@@ -98,7 +98,7 @@ export default function PlayersPanel({ teamIds, season }: { teamIds: number[]; s
   const data = store.get(active)
   return (
     <section style={box}>
-      <Kicker>⊕ Players</Kicker>
+      <Kicker>Players</Kicker>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
         {teamIds.map(id => <button key={id} style={chip(id === active)} onClick={() => setTeamId(id)}>{teamName(id)}</button>)}
         <span style={{ width: 1, height: 20, background: C.line, margin: '0 6px' }} />

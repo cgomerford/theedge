@@ -116,7 +116,7 @@ export default function TrendOverlayChart({
             color: CHART_COLORS.orange, fontWeight: 700,
           }}
         >
-          ⊕ {title}
+          {title}
         </div>
       )}
 

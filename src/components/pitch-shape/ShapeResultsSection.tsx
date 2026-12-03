@@ -8,6 +8,7 @@
 // Defense cannot change a swing and a miss, so it only appears in the contact rows. A figure with no data yet shows "—".
 // Props are plain data (no functions cross the server boundary except the two handlers, which this client file receives from PitchFinderV2).
 
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { useState } from 'react'
 import { C, Foot } from '@/components/team/ui'
@@ -69,7 +70,7 @@ function Card({ t, lgd, placeRate, lc, pitchName, onShow, onOpen, shownId, tint 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={headshotCutoutUrl(t.pitcherId, 240)} alt="" width={56} height={56} loading="lazy" style={{ width: 56, height: 56, flex: 'none', objectFit: 'contain', objectPosition: 'center bottom' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Link href={`/mlb/players/${t.pitcherId}`} style={{ fontWeight: 800, fontSize: 16, color: ORANGE_TEXT, textDecoration: 'none' }}>{t.name} · {t.teamAbbr}</Link>
+          <Link href={playerPath(t.pitcherId, t.name)} style={{ fontWeight: 800, fontSize: 16, color: ORANGE_TEXT, textDecoration: 'none' }}>{t.name} · {t.teamAbbr}</Link>
           <div style={{ fontSize: 13, fontWeight: 800 }}>{t.gapPts != null ? `${t.gapPts >= 0 ? '+' : '−'}${Math.abs(t.gapPts).toFixed(1)} pts vs ${own ? 'his own shape' : 'the shape'}` : ''}</div>
         </div>
         <div style={{ flex: 'none', color: C.ink }}><FollowIsland kind="player" refId={String(t.pitcherId)} name={t.name} /></div>
@@ -131,7 +132,7 @@ export default function ShapeResultsSection({ split, league, placeRate, lc, pitc
   const shownAhead = all ? ahead.slice(0, 12) : ahead.slice(0, 3), shownBehind = all ? behind.slice(0, 12) : behind.slice(0, 3)
   return (
     <section id="shape-vs-results" style={{ marginTop: 36, borderTop: `1px solid ${C.line}`, paddingTop: 16 }}>
-      <div className="pv-k" style={{ color: ORANGE_TEXT }}>⊕ Ahead or behind the shape</div>
+      <div className="pv-k" style={{ color: ORANGE_TEXT }}>Ahead or behind the shape</div>
       <h2 style={{ margin: '4px 0 6px', fontWeight: 800, fontSize: 'clamp(26px,4vw,38px)', letterSpacing: '-.02em', lineHeight: 1.05 }}>Who gets more than the shape, and who gets less?</h2>
       <p style={{ color: '#5b5347', fontSize: 15, maxWidth: 820, margin: '0 0 12px', lineHeight: 1.5 }}>
         These pitchers throw the movement you chose. When one gets fewer misses than the shape usually gets, the movement is there and something else is not. The numbers below are the ones that could say what: where the pitch ends up, how hitters respond to it, and what happens after contact.

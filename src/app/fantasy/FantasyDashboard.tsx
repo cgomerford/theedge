@@ -322,7 +322,7 @@ function StreamerCard({ pick }: { pick: FantasyPick }) {
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
               <div className="font-mono text-[9px] uppercase tracking-widest text-orange-500 mb-1.5">
-                ⊕ Top stream tonight
+                Top stream tonight
               </div>
               <div className="font-serif font-semibold text-white text-lg leading-tight mb-1">
                 {pick.headline}
@@ -663,7 +663,7 @@ export default function FantasyDashboard({
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="min-w-0">
             <div className="font-mono text-[9px] uppercase tracking-widest text-orange-500 font-bold mb-1">
-              ⊕ x9Lab · Fantasy Desk · Pro
+              x9Lab · Fantasy Desk · Pro
             </div>
             <h1 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 leading-none tracking-tight">
               The Trading Floor<span className="text-orange-500">.</span>

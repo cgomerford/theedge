@@ -30,7 +30,7 @@ import BatterSeasonTrendPanel from './BatterSeasonTrendPanel'
 import { playerHeadshotUrl } from '@/lib/mlb'
 
 function mlbHeadshotLarge(playerId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_180,q_auto:best/v1/people/${playerId}/headshot/silo/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${playerId}/headshot/67/current`
 }
 
 type Props = {

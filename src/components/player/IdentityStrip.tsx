@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import type { PlayerIdentity } from '@/lib/player-page'
 import { MLB_TEAMS } from '@/lib/teams'
+import { snapHeadshotWidth } from '@/lib/headshot-width'
 
 function playerHeadshotUrl(id: number, size = 180) {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_${size * 2},q_100/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(size * 2)},q_auto:best/v1/people/${id}/headshot/67/current`
 }
 function teamLogoUrl(teamId: number) {
   return `https://www.mlbstatic.com/team-logos/${teamId}.svg`

@@ -158,7 +158,7 @@ export default function ScoutPreviewStrip({ previewStrip, actualCount, href }: P
             marginBottom: 6,
           }}
         >
-          ⊕ Scout preview
+          Scout preview
           <span style={{ color: STONE_500, marginLeft: 8, fontWeight: 400 }}>
             · {sections.join(' · ')}
           </span>

@@ -93,7 +93,7 @@ export default function HotZone(props: Props) {
     return (
       <div className="border border-stone-200 bg-[#F5F1E8] p-6">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-3">
-          ⊕ Hot Zones · {mode === 'batter' ? 'Batter' : 'Pitcher'}
+          Hot Zones · {mode === 'batter' ? 'Batter' : 'Pitcher'}
         </div>
         <div className="text-sm text-stone-500 font-serif italic">
           No zone data available yet for {playerName}. Check back closer to game time.
@@ -114,7 +114,7 @@ export default function HotZone(props: Props) {
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-1">
-            ⊕ Hot Zones · {mode === 'batter' ? 'Batter' : 'Pitcher'}
+            Hot Zones · {mode === 'batter' ? 'Batter' : 'Pitcher'}
           </div>
           <div className="font-serif font-bold text-stone-900 text-lg leading-tight">
             {playerName}

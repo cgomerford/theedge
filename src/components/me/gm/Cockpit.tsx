@@ -1,17 +1,18 @@
 // src/components/me/gm/Cockpit.tsx
 //
-// The GM cockpit on My x9Lab: a dark instrument panel over the players a person follows. Top: the gauges (squad rating, how many are heating, cooling, and flagged). Middle: one
+// The GM cockpit on My x9Lab: a light panel (white card, orange top edge, like the rest of the site) over the players a person follows. Top: the gauges (squad rating, how many are heating, cooling, and flagged). Middle: one
 // Ultimate Team style card per followed player (rating, his Savant percentile bars, his latest form trend, where he ranks in the league). Bottom: "Needs your attention", the real
 // flags behind the gauges. Server component, no client code. The rating is Pro's: a free card shows its three ranks and a PRO mark where the number would be.
 
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { Headshot } from '@/components/home/Logo'
 import { ordinal } from '@/lib/ordinal'
 import type { Cockpit, Flag, SquadMember } from '@/lib/gm/cockpit'
 import { C, GREY, NUMS, SANS } from '../ui'
 
-const INK = '#17140F', PANEL = '#221E17', LINE = '#3a342a', DIM = '#a89e8c'
-const TONE = { good: '#4CC38A', warn: '#6FA8E8', info: '#FDE047' } as const
+const PANEL = '#FAF8F3', LINE = '#e7e2d8', DIM = '#8a8275'
+const TONE = { good: '#1D9E75', warn: '#3F7CC4', info: '#E0A800' } as const
 const barCol = (p: number) => (p >= 60 ? '#FF5722' : p <= 40 ? '#5E7A99' : '#8a8275')
 
 function Gauge({ value, label, sub }: { value: number | null; label: string; sub: string }) {
@@ -21,9 +22,9 @@ function Gauge({ value, label, sub }: { value: number | null; label: string; sub
       <svg viewBox="0 0 100 56" width="100%" style={{ maxWidth: 150, display: 'block', margin: '0 auto' }} role="img" aria-label={`${label}: ${value ?? 'pending'}`}>
         <path d="M12 50 A38 38 0 0 1 88 50" fill="none" stroke={LINE} strokeWidth="9" strokeLinecap="round" />
         {value != null && <path d="M12 50 A38 38 0 0 1 88 50" fill="none" stroke="#FF5722" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} />}
-        <text x="50" y="46" textAnchor="middle" fontSize="22" fontWeight="800" fill="#fff" style={{ fontFamily: SANS }}>{value ?? '—'}</text>
+        <text x="50" y="46" textAnchor="middle" fontSize="22" fontWeight="800" fill="#1A1A1A" style={{ fontFamily: SANS }}>{value ?? '—'}</text>
       </svg>
-      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', color: '#FDE047', marginTop: 2 }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', color: '#FF5722', marginTop: 2 }}>{label}</div>
       <div style={{ fontSize: 11.5, color: DIM, marginTop: 2 }}>{sub}</div>
     </div>
   )
@@ -33,7 +34,7 @@ function Count({ n, label, sub, color, glyph }: { n: number; label: string; sub:
   return (
     <div style={{ background: PANEL, border: `1px solid ${LINE}`, borderRadius: 14, padding: '12px 14px', textAlign: 'center' }}>
       <div style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.1, color, ...NUMS }}>{glyph} {n}</div>
-      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', color: '#FDE047', marginTop: 4 }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', color: '#FF5722', marginTop: 4 }}>{label}</div>
       <div style={{ fontSize: 11.5, color: DIM, marginTop: 2 }}>{sub}</div>
     </div>
   )
@@ -60,7 +61,7 @@ function Card({ m, isPro }: { m: SquadMember; isPro: boolean }) {
   // Pro sees his best three and his three lowest ranks; free sees the three it is given
   const bars = m.pct.length > 6 ? [...m.pct.slice(0, 3), ...m.pct.slice(-3)] : m.pct
   return (
-    <Link href={`/mlb/players/${m.id}`} style={{ textDecoration: 'none', color: '#1A1A1A', borderRadius: 18, padding: 12, background: 'linear-gradient(160deg,#FFF3B0 0%,#FDE047 48%,#F0B400 100%)', boxShadow: '0 6px 18px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.35)', display: 'grid', gap: 8, alignContent: 'start' }}>
+    <Link href={playerPath(m.id, m.name)} style={{ textDecoration: 'none', color: '#1A1A1A', borderRadius: 18, padding: 12, background: 'linear-gradient(160deg,#FFF3B0 0%,#FDE047 48%,#F0B400 100%)', boxShadow: '0 6px 18px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.35)', display: 'grid', gap: 8, alignContent: 'start' }}>
       <div style={{ display: 'grid', gridTemplateColumns: '58px minmax(0,1fr)', gap: 10, alignItems: 'center' }}>
         <div style={{ textAlign: 'center' }}>
           {m.rating != null
@@ -90,12 +91,12 @@ function Card({ m, isPro }: { m: SquadMember; isPro: boolean }) {
         </div>
       )}
 
-      <div style={{ background: 'rgba(23,20,15,.9)', color: '#fff', borderRadius: 10, padding: '7px 9px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8, alignItems: 'center' }}>
+      <div style={{ background: 'rgba(255,255,255,.65)', color: '#1A1A1A', borderRadius: 10, padding: '7px 9px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8, alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.12em', color: sig ? (sig.signal === 'heating' ? '#4CC38A' : '#8FBDF2') : DIM }}>FORM · {sig ? sig.signal.toUpperCase() : 'NO SIGNAL'}</div>
-          <div style={{ fontSize: 11.5, color: '#e9e3d4' }}>{sig ? `${METRIC[sig.metric] ?? sig.metric.toUpperCase()} ${sig.metric === 'era' ? sig.current.toFixed(2) : sig.current.toFixed(3).replace(/^0/, '')} · as of ${shortDate(sig.date)}` : 'Not enough recent games'}</div>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.12em', color: sig ? (sig.signal === 'heating' ? '#1E8E5A' : '#2F63A8') : DIM }}>FORM · {sig ? sig.signal.toUpperCase() : 'NO SIGNAL'}</div>
+          <div style={{ fontSize: 11.5, color: '#3a352c' }}>{sig ? `${METRIC[sig.metric] ?? sig.metric.toUpperCase()} ${sig.metric === 'era' ? sig.current.toFixed(2) : sig.current.toFixed(3).replace(/^0/, '')} · as of ${shortDate(sig.date)}` : 'Not enough recent games'}</div>
         </div>
-        {sig && <Spark values={sig.trend} color={sig.signal === 'heating' ? '#4CC38A' : '#8FBDF2'} />}
+        {sig && <Spark values={sig.trend} color={sig.signal === 'heating' ? '#1E8E5A' : '#2F63A8'} />}
       </div>
       {m.ranks.length > 0 && <div style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.45 }}>{m.ranks.map(r => `${r.label} ${r.value} (${ordinal(r.rank)} of ${r.of})`).join(' · ')}</div>}
       <div style={{ fontSize: 10.5, fontWeight: 600, color: '#5b4a00', ...{ borderTop: `1px solid ${form}33` } }}>{m.next ? `Next: ${m.next}` : m.lastGame ?? ''}</div>
@@ -108,7 +109,7 @@ function FlagRow({ f }: { f: Flag }) {
     <div style={{ display: 'grid', gridTemplateColumns: '10px minmax(0,1fr) auto', gap: 10, padding: '10px 0', borderTop: `1px solid ${LINE}`, alignItems: 'start' }}>
       <span style={{ width: 9, height: 9, borderRadius: '50%', background: TONE[f.tone], marginTop: 5 }} />
       <div>
-        <div style={{ fontSize: 14, fontWeight: 800, color: '#fff' }}>{f.playerId ? <Link href={`/mlb/players/${f.playerId}`} style={{ color: '#fff', textDecoration: 'none' }}>{f.title}</Link> : f.title}</div>
+        <div style={{ fontSize: 14, fontWeight: 800, color: '#1A1A1A' }}>{f.playerId ? <Link href={playerPath(f.playerId, f.title)} style={{ color: '#1A1A1A', textDecoration: 'none' }}>{f.title}</Link> : f.title}</div>
         <div style={{ fontSize: 12.5, color: DIM, lineHeight: 1.5, marginTop: 2 }}>{f.detail}</div>
       </div>
       <div style={{ fontSize: 11.5, color: DIM, whiteSpace: 'nowrap', ...NUMS }}>{f.date ? shortDate(f.date) : ''}</div>
@@ -119,7 +120,7 @@ function FlagRow({ f }: { f: Flag }) {
 export default function GmCockpit({ cockpit, isPro, nextLine }: { cockpit: Cockpit; isPro: boolean; nextLine: string | null }) {
   const g = cockpit.gauges
   return (
-    <section aria-label="GM cockpit" style={{ background: INK, color: '#fff', borderRadius: 20, padding: '18px 18px 20px', marginBottom: 26, backgroundImage: 'radial-gradient(circle at 12% -10%, rgba(255,87,34,.16), transparent 45%), linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px)', backgroundSize: 'auto, 100% 28px' }}>
+    <section aria-label="GM cockpit" style={{ background: '#fff', color: '#1A1A1A', border: `1px solid ${LINE}`, borderTop: '5px solid #FF5722', borderRadius: 14, padding: '18px 18px 20px', marginBottom: 26 }}>
       <style>{`.gm-gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gm-squad{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}.gm-main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:1000px){.gm-main{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.gm-gauges{grid-template-columns:repeat(2,minmax(0,1fr))}}`}</style>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.16em', color: '#FF5722' }}>GM COCKPIT</div>
@@ -129,9 +130,9 @@ export default function GmCockpit({ cockpit, isPro, nextLine }: { cockpit: Cockp
 
       <div className="gm-gauges">
         <Gauge value={g.rating} label="SQUAD RATING" sub={isPro ? (g.rated ? `average of ${g.rated} player rating${g.rated === 1 ? '' : 's'}` : 'ratings pending') : 'Pro shows the rating'} />
-        <Count n={g.heating} label="HEATING" sub="recent form up" color="#4CC38A" glyph="▲" />
-        <Count n={g.cooling} label="COOLING" sub="recent form down" color="#8FBDF2" glyph="▼" />
-        <Count n={g.flags} label="NEEDS A LOOK" sub="flags below" color="#FDE047" glyph="●" />
+        <Count n={g.heating} label="HEATING" sub="recent form up" color="#1D9E75" glyph="▲" />
+        <Count n={g.cooling} label="COOLING" sub="recent form down" color="#3F7CC4" glyph="▼" />
+        <Count n={g.flags} label="NEEDS A LOOK" sub="flags below" color="#E0A800" glyph="●" />
       </div>
 
       {cockpit.members.length === 0 ? (
@@ -140,7 +141,7 @@ export default function GmCockpit({ cockpit, isPro, nextLine }: { cockpit: Cockp
         <div className="gm-main" style={{ marginTop: 6 }}>
           <div className="gm-squad">{cockpit.members.map(m => <Card key={m.id} m={m} isPro={isPro} />)}</div>
           <div style={{ marginTop: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.16em', color: '#FDE047', marginBottom: 2 }}>NEEDS YOUR ATTENTION</div>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.16em', color: '#FF5722', marginBottom: 2 }}>NEEDS YOUR ATTENTION</div>
             {cockpit.flags.length === 0 ? <div style={{ fontSize: 13.5, color: DIM, padding: '10px 0', borderTop: `1px solid ${LINE}` }}>Nothing flagged for your squad right now.</div> : cockpit.flags.map(f => <FlagRow key={f.id} f={f} />)}
             <div style={{ fontSize: 11, color: DIM, marginTop: 8, lineHeight: 1.5 }}>Form is the latest heating or cooling signal on file. Ranks are among hitters with 100+ plate appearances and pitchers with 30+ innings. Flags describe what has happened, with the sample behind it; they are not forecasts. Sources: MLB, Baseball Savant.</div>
           </div>

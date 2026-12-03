@@ -39,7 +39,7 @@ export default function OffseasonCalendar({ items, today }: { items: CalItem[]; 
       </ol>
       {hasStar && (
         <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#3a352c', lineHeight: 1.55 }}>
-          <span style={{ color: '#D4533B', fontWeight: 800 }}>*</span> The labor agreement between the league and the players&apos; union ends on {day(LABOR_DEAL_EXPIRES).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. If there is no new one by then, a lockout (the owners stopping work) is possible, and it would pause signings and trades. The dates after it are the league's schedule and assume play goes on as planned.
+          <span style={{ color: '#D4533B', fontWeight: 800 }}>*</span> The labor agreement between the league and the players&apos; union ends on {day(LABOR_DEAL_EXPIRES).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. If there is no new one by then, a lockout (the owners stopping work) is possible, and it would pause signings and trades. The dates after it are the league&apos;s schedule and assume play goes on as planned.
         </p>
       )}
     </section>

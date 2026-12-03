@@ -6,11 +6,14 @@ import type { StripGame } from '@/lib/mlb-homepage'
 
 const MUTED = '#8a8275'
 
-export default function RecentPostgames({ games }: { games: StripGame[] }) {
+export default function RecentPostgames({ games, layout = 'list' }: { games: StripGame[]; layout?: 'list' | 'grid' }) {
   if (games.length === 0) return null
+  const grid = layout === 'grid'
   return (
     <section aria-labelledby="pg-h" style={{ padding: '8px 0 14px' }}>
+      {grid && <style>{`.hm-pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px}@media (max-width:700px){.hm-pg{grid-template-columns:minmax(0,1fr)}}`}</style>}
       <h2 id="pg-h" style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 800, letterSpacing: '.12em', color: '#FF5722', textTransform: 'uppercase' }}>Recent postgame reports</h2>
+      <div className={grid ? 'hm-pg' : undefined}>
       {games.map(g => {
         const awayWon = (g.away.score ?? 0) > (g.home.score ?? 0)
         const side = (t: StripGame['away'], won: boolean) => (
@@ -28,6 +31,7 @@ export default function RecentPostgames({ games }: { games: StripGame[] }) {
           </Link>
         )
       })}
+      </div>
     </section>
   )
 }

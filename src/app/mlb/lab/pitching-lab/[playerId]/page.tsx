@@ -1,27 +1,12 @@
 // src/app/mlb/lab/pitching-lab/[playerId]/page.tsx — Pitching Lab Overview
 //
-// Same layout as the player page (wide main column + right rail), rendered on the server: season line, percentiles, last 5, vs pitch type,
-// career, what changed, splits. The lab's own deeper tabs hold swing, contact, zones, head-to-head and the rest; the pointer below says so.
-// Bat speed & contact quality stays here (Pro / the viewer's deep look), read from the lab data on the client.
+// The body is in OverviewView.tsx (shared with at/[level]/page.tsx). No cookies, headers or search params are read here, so the page is cached for an hour per player;
+// the Follow button is a client island in the layout. ?level=<key> is rewritten to /at/<key> in next.config.ts.
+import PitchingLabOverviewView from './OverviewView'
 
-import { notFound } from 'next/navigation'
-import { getPlayerPageData } from '@/lib/player-page'
-import { getPlayerOverview } from '@/lib/player-overview'
-import { LatestGame, OverviewBody, LevelSwitcher } from '@/components/player-page/PlayerOverviewView'
+export const revalidate = 3600
+export async function generateStaticParams() { return [] }
 
-export default async function PitchingLabOverview({ params, searchParams }: { params: Promise<{ playerId: string }>; searchParams: Promise<{ level?: string }> }) {
-  const playerId = Number((await params).playerId)
-  if (!playerId) notFound()
-  const data = await getPlayerPageData(playerId)
-  if (!data) notFound()
-  const o = await getPlayerOverview(data, (await searchParams).level)
-
-  return (
-    <div>
-      {o.seasonNote ? <p style={{ margin: '0 0 8px', fontSize: 14, color: '#8a8275' }}>{o.seasonNote}</p> : null}
-      <LevelSwitcher o={o} basePath={`/mlb/lab/pitching-lab/${playerId}`} />
-      <LatestGame o={o} />
-      <OverviewBody o={o} data={data} />
-    </div>
-  )
+export default async function PitchingLabOverview({ params }: { params: Promise<{ playerId: string }> }) {
+  return <PitchingLabOverviewView playerId={(await params).playerId} />
 }

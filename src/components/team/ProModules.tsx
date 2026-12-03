@@ -20,6 +20,8 @@
 // locked card and NO Pro data is fetched — async bodies exist only inside the
 // `isPro ? … : null` branch. Server components; Recharts pieces are in charts.tsx.
 
+import BaseTrot from '@/components/BaseTrot'
+import { playerPath } from '@/lib/player-slug'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import type { Team } from '@/lib/teams'
@@ -36,7 +38,7 @@ import { log } from '@/lib/log'
 
 const f3 = (v: number | null) => (v == null ? '—' : v.toFixed(3).replace(/^0/, ''))
 const pct1 = (v: number | null) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`)
-const Loading = ({ what }: { what: string }) => <Empty>Loading {what}…</Empty>
+const Loading = ({ what }: { what: string }) => <BaseTrot what={what} />
 
 // ── shared: two-sided W/L bars ───────────────────────────────────────────
 function WLBars({ rows, color }: { rows: { label: string; w: number; l: number }[]; color: string }) {
@@ -161,7 +163,7 @@ function AdvTable({ rows, title }: { rows: PitcherLine[]; title: string }) {
             const gap = p.era != null && p.fip != null ? p.era - p.fip : null
             return (
               <tr key={p.id} style={{ textAlign: 'right', borderTop: `1px solid ${C.soft}` }}>
-                <td style={{ textAlign: 'left', padding: '6px 0' }}><Link href={`/mlb/players/${p.id}`} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{p.name}</Link></td>
+                <td style={{ textAlign: 'left', padding: '6px 0' }}><Link href={playerPath(p.id, p.name)} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{p.name}</Link></td>
                 <td style={{ padding: '6px' }}>{p.ip.toFixed(0)}</td>
                 <td style={{ padding: '6px' }}>{p.era != null ? p.era.toFixed(2) : '—'}</td>
                 <td style={{ padding: '6px' }}>{p.fip != null ? p.fip.toFixed(2) : '—'}</td>
@@ -261,7 +263,7 @@ async function SituationalBody({ team, profile: p, season }: { team: Team; profi
               <tbody>
                 {hitters.map(h => (
                   <tr key={h.id} style={{ textAlign: 'right', borderTop: `1px solid ${C.soft}` }}>
-                    <td style={{ textAlign: 'left', padding: '6px 0' }}><Link href={`/mlb/players/${h.id}`} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{h.name}</Link></td>
+                    <td style={{ textAlign: 'left', padding: '6px 0' }}><Link href={playerPath(h.id, h.name)} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{h.name}</Link></td>
                     <td style={{ padding: '6px' }}>{f3(h.iso)}</td>
                     <td style={{ padding: '6px' }}>{h.pa > 0 ? pct1(h.bb / h.pa) : '—'}</td>
                     <td style={{ padding: '6px' }}>{h.pa > 0 ? pct1(h.so / h.pa) : '—'}</td>

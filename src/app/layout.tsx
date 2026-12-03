@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Red_Hat_Display } from 'next/font/google';
 import "./globals.css";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
+import HeadshotFallback from "@/components/HeadshotFallback";
 import CookieConsent from "@/components/CookieConsent";
 import SiteFooter from '@/components/SiteFooter'
 import DevViewSwitcher from '@/components/dev/DevViewSwitcher'
@@ -30,6 +31,12 @@ const redhat = Red_Hat_Display({
 
 
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#FAF8F3',
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'x9Lab: MLB game previews in plain numbers', template: `%s · ${SITE_NAME}` },
@@ -44,6 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={redhat.variable}>
       <body className="antialiased">
         <GoogleAnalytics />
+        <HeadshotFallback />
         <ReferralCapture />
         <SiteSchema />
         {children}

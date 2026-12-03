@@ -124,7 +124,7 @@ function ProGate() {
         letterSpacing: '0.15em', textTransform: 'uppercase',
         color: '#FF5722', fontWeight: 700, marginBottom: 8,
       }}>
-        ⊕ Pro feature
+        Pro feature
       </div>
       <div style={{
         fontFamily: 'Red Hat Display, sans-serif',

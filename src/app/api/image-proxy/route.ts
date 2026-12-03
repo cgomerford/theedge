@@ -30,7 +30,10 @@ export async function GET(req: NextRequest) {
     if (!res.ok) return NextResponse.json({ error: 'upstream fetch failed' }, { status: 502 })
     const contentType = res.headers.get('content-type') ?? 'image/png'
     const buffer = Buffer.from(await res.arrayBuffer())
-    return NextResponse.json({ dataUri: `data:${contentType};base64,${buffer.toString('base64')}` })
+    return NextResponse.json(
+      { dataUri: `data:${contentType};base64,${buffer.toString('base64')}` },
+      { headers: { 'Cache-Control': 'public, s-maxage=604800, stale-while-revalidate=2592000' } },
+    )
   } catch (err) {
     log.error('image-proxy', 'failed', err)
     return NextResponse.json({ error: 'proxy failed' }, { status: 500 })

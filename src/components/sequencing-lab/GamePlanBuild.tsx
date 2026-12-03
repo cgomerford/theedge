@@ -100,7 +100,7 @@ export default function GamePlanBuild({ card }: { card: Card }) {
       </div>
 
       <div>
-        <div style={{ ...kick, marginBottom: 6 }}>⊕ Your wristband</div>
+        <div style={{ ...kick, marginBottom: 6 }}>Your wristband</div>
         <Wristband card={card} hitters={lineup} notes={notes} />
       </div>
     </div>

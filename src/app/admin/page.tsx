@@ -21,6 +21,7 @@ const SECTIONS: { title: string; note: string; tools: Tool[] }[] = [
       { href: '/admin/creator', title: 'Graphic Creator', tag: 'New', blurb: 'A free canvas: choose a layout or a blank page, place text, stats, bars, headshots, team logos and pictures, drag and resize, and download in landscape, portrait, square or story size.' },
       { href: '/admin/charts', title: 'Chart builder', tag: 'New', blurb: 'Scatter, bubble, bar, column, histogram, box plot, season lines, donut, table, player comparison and radar from Savant, MLB and Fielding Bible (DRS) data. Load only the players you want, join tables, draw league average lines, colour any player, then download the PNG or the data.' },
       { href: '/admin/graphics', title: 'Graphic Blocks', blurb: 'Fixed templates filled from the game data (head to head, attack map, catchers and running, arsenal). Auto-fill from a game or type the numbers, then download a PNG at 1200x675 or 1080x1350.' },
+      { href: '/admin/video-analysis', title: 'Video analysis', tag: 'Local', blurb: 'Personal pitch analysis on your own clip files: draw lines, angles and circles, step frame by frame, overlay two clips, and read each pitch\u2019s measured shape beside it. Runs under next dev only; nothing is uploaded.' },
       { href: '/admin/story-v5', title: 'Story v5', tag: 'Video', blurb: 'Animated game preview video: choose a game, select and reorder the slides, edit the text, then render a 1080x1350 MP4 and contact sheet.' },
       { href: '/admin/calendar', title: 'Content calendar', tag: 'New', blurb: 'Plan each day\u2019s articles, X posts, graphics and videos, mark them published, and see in a roadmap report whether the week is on pace. Published articles show on their day by themselves.' },
       { href: '/admin/articles', title: 'Articles', blurb: 'Article drafts and published pieces. Drafts are created first and published as a separate step.' },
@@ -67,7 +68,7 @@ export default function AdminHome() {
       `}</style>
       <div className="wrap">
         <div className="topbar">
-          <div className="brand"><span className="mark">⊕</span> X9LAB <span className="sub">/ admin</span></div>
+          <div className="brand">X9LAB <span className="sub">/ admin</span></div>
           <div className="topmeta">{SECTIONS.reduce((n, s) => n + s.tools.length, 0)} tools</div>
         </div>
         <div className="ah-stack">
@@ -91,7 +92,7 @@ export default function AdminHome() {
           ))}
         </div>
         <div className="footnote">
-          ⊕ Internal tools, guarded and not indexed. Scout report video exports open from each game&rsquo;s scout page, not from here.
+          Internal tools, guarded and not indexed. Scout report video exports open from each game&rsquo;s scout page, not from here.
         </div>
       </div>
     </main>

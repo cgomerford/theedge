@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getStandingsProgression, DIVISIONS } from '@/lib/lab'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const series = await getStandingsProgression(season ? Number(season) : new Date().getFullYear(), DIVISIONS[division])
-    return NextResponse.json({ series })
+    return publicJson({ series }, 3600)
   } catch (e) {
     return NextResponse.json({ error: 'Failed to load standings', detail: e instanceof Error ? e.message : String(e) }, { status: 502 })
   }

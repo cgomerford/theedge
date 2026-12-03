@@ -193,7 +193,7 @@ const homeShort = shareDisplayName(pred.home_team)
                 marginBottom: '6px',
               }}
             >
-              ⊕ Edge
+              Edge
             </span>
             <span
               style={{

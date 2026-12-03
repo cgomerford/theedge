@@ -15,8 +15,13 @@ pitching for (top of the inning -> home club, bottom -> away club), most common 
 
 A (season, pitcher, pitch type) with under MIN_PITCHES pitches is not written.
 
+CURRENT TEAM: for the LATEST season in a run, team_abbr is the club the MLB Stats API lists as his current team today (people?hydrate=currentTeam, curl-verified 2026-11-17), not the club he threw the most
+pitches for, so a traded pitcher shows where he is now. Earlier seasons keep the club he pitched for. If the API cannot be read the pitch-based club is kept and the run says so. Abbreviations follow
+Savant (AZ, not ARI), the same as the rest of the table. --teams-only refreshes just this column for the latest season in the table (no Savant read), for the daily .github/workflows/shape-pitcher-teams.yml.
+
 USAGE
   python3 scripts/build_pitch_shape_pitcher.py                       # current + previous season
+  python3 scripts/build_pitch_shape_pitcher.py --teams-only --dry-run   # show who has changed club, write nothing
   python3 scripts/build_pitch_shape_pitcher.py --dry-run --start 2026-09-14 --end 2026-09-16
 """
 from __future__ import annotations
@@ -34,7 +39,7 @@ import pandas as pd
 import requests
 
 CONCURRENCY = 4
-MIN_PITCHES = 50
+MIN_PITCHES = 10   # was 50: every pitch type a pitcher threw is kept (a thin sample is tagged in the app, never dropped); the Shape Score board keeps its own 100-pitch minimum
 N_POINTS = 60
 PITCH_TYPES = {'FF', 'SI', 'FC', 'SL', 'ST', 'CU', 'KC', 'CH', 'FS', 'SV'}
 SWING = {'swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'hit_into_play', 'foul_bunt', 'missed_bunt'}
@@ -122,6 +127,32 @@ def prep(df: pd.DataFrame) -> pd.DataFrame:
     })
 
 
+# MLB Stats API team id -> the abbreviation this table uses (Savant's: Arizona is AZ)
+TEAM_ABBR = {108: 'LAA', 109: 'AZ', 110: 'BAL', 111: 'BOS', 112: 'CHC', 113: 'CIN', 114: 'CLE', 115: 'COL', 116: 'DET', 117: 'HOU', 118: 'KC', 119: 'LAD', 120: 'WSH', 121: 'NYM',
+             133: 'ATH', 134: 'PIT', 135: 'SD', 136: 'SEA', 137: 'SF', 138: 'STL', 139: 'TB', 140: 'TEX', 141: 'TOR', 142: 'MIN', 143: 'PHI', 144: 'ATL', 145: 'CWS', 146: 'MIA', 147: 'NYY', 158: 'MIL'}
+
+
+def current_teams(ids: list[int]) -> dict[int, str]:
+    """pitcher id -> his current MLB club today (empty for a pitcher the API does not place on an MLB club, or when it cannot be read)."""
+    out: dict[int, str] = {}
+    for i in range(0, len(ids), 100):
+        chunk = ids[i:i + 100]
+        for attempt in range(3):
+            try:
+                r = requests.get('https://statsapi.mlb.com/api/v1/people', params={'personIds': ','.join(map(str, chunk)), 'hydrate': 'currentTeam'}, timeout=30)
+                r.raise_for_status()
+                for p in r.json().get('people', []):
+                    ab = TEAM_ABBR.get((p.get('currentTeam') or {}).get('id'))
+                    if ab:
+                        out[int(p['id'])] = ab
+                break
+            except Exception as e:  # noqa: BLE001
+                if attempt == 2:
+                    print(f'  current team lookup failed for {len(chunk)} pitchers ({e}); keeping their pitch-based club', flush=True)
+                time.sleep(2)
+    return out
+
+
 def mode(s: pd.Series):
     m = s.dropna().mode()
     return m.iloc[0] if len(m) else None
@@ -169,14 +200,74 @@ def build(df: pd.DataFrame, now_iso: str) -> list[dict]:
     return rows
 
 
+def sb_client():
+    from dotenv import load_dotenv
+    from supabase import create_client
+    load_dotenv('.env.local')
+    url = (os.environ.get('SUPABASE_URL') or os.environ.get('NEXT_PUBLIC_SUPABASE_URL') or '').strip()
+    key = (os.environ.get('SUPABASE_SERVICE_KEY') or os.environ.get('SUPABASE_SERVICE_ROLE_KEY') or '').strip()
+    if not url or not key:
+        print('Missing SUPABASE_URL or SUPABASE_SERVICE_KEY env vars')
+        sys.exit(1)
+    return create_client(url, key)
+
+
+def teams_only(args) -> None:
+    """Set team_abbr to today's club for every pitcher in the latest season of the table. Touches no other column."""
+    sb = sb_client()
+    started = datetime.now(timezone.utc)
+    latest = sb.table('pitch_shape_pitcher').select('season').order('season', desc=True).limit(1).execute().data
+    if not latest:
+        print('Table is empty; nothing to do.')
+        sys.exit(1)
+    season = latest[0]['season']
+    have: dict[int, str | None] = {}
+    off = 0
+    while True:   # PostgREST returns at most 1,000 rows a request
+        part = sb.table('pitch_shape_pitcher').select('pitcher_id,team_abbr,pitcher_name').eq('season', season).range(off, off + 999).execute().data
+        for x in part:
+            have[int(x['pitcher_id'])] = (x['team_abbr'], x['pitcher_name'])
+        if len(part) < 1000:
+            break
+        off += 1000
+    now_team = current_teams(sorted(have))
+    changes = {i: (have[i][0], t, have[i][1]) for i, t in now_team.items() if have[i][0] != t}
+    print(f'{season}: {len(have):,} pitchers, {len(now_team):,} placed by the MLB API, {len(changes):,} on a different club than stored')
+    print('5-row sample:')
+    for i, (old, new, nm) in list(changes.items())[:5]:
+        print(f'  {nm} ({i}): {old} -> {new}')
+    if len(changes) > max(150, len(have) // 3):
+        print('REFUSING: that many club changes at once looks wrong.')
+        sys.exit(1)
+    if args.dry_run or not changes:
+        print('--dry-run: nothing written.' if args.dry_run else 'Nothing to change.')
+        return
+    print(f'Updating {len(changes):,} pitchers in {args.wait}s. Ctrl-C to abort.')
+    time.sleep(args.wait)
+    by_team: dict[str, list[int]] = {}
+    for i, (_, new, _) in changes.items():
+        by_team.setdefault(new, []).append(i)
+    for t, ids in by_team.items():
+        for k in range(0, len(ids), 100):
+            sb.table('pitch_shape_pitcher').update({'team_abbr': t}).eq('season', season).in_('pitcher_id', ids[k:k + 100]).execute()
+    sb.table('cron_run_log').insert({'job': 'build_pitch_shape_pitcher_teams', 'started_at': started.isoformat(), 'finished_at': datetime.now(timezone.utc).isoformat(),
+                                      'rows_written': len(changes), 'status': 'ok', 'note': f'season {season}, current club'}).execute()
+    print('Done.')
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--start')
     ap.add_argument('--end')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--batch', type=int, default=500, help='rows per upsert; each batch prints a progress line')
+    ap.add_argument('--teams-only', action='store_true', help='refresh only team_abbr for the latest season already in the table; no Savant read')
     ap.add_argument('--wait', type=int, default=10, help='seconds to abort (Ctrl-C) before the upsert')
     args = ap.parse_args()
+
+    if args.teams_only:
+        teams_only(args)
+        return
 
     today = date.today()
     start = date.fromisoformat(args.start) if args.start else date(today.year - 1, 3, 15)
@@ -215,6 +306,14 @@ def main() -> None:
     df = pd.concat(parts, ignore_index=True)
     rows = build(df, started.isoformat())
     print(f'\n{n_days} game days, {len(df):,} pitches -> {len(rows):,} pitcher/pitch-type rows')
+    latest = max(r['season'] for r in rows)
+    now_team = current_teams(sorted({r['pitcher_id'] for r in rows if r['season'] == latest}))
+    moved = 0
+    for r in rows:
+        if r['season'] == latest and r['pitcher_id'] in now_team:
+            moved += r['team_abbr'] != now_team[r['pitcher_id']]
+            r['team_abbr'] = now_team[r['pitcher_id']]
+    print(f'Current club applied to {latest} rows ({moved:,} rows changed from the pitch-based club)')
     print('5-row sample (most pitches):')
     show = sorted(rows, key=lambda r: -r['n_pitches'])[:5]
     print(pd.DataFrame([{k: v for k, v in r.items() if k in ('season', 'pitcher_id', 'pitcher_name', 'team_abbr', 'pitch_type', 'p_throws', 'n_pitches', 'velo', 'ivb', 'hb', 'slot', 'sd_hb', 'sd_ivb', 'n_swings', 'n_whiffs')} for r in show]).to_string(index=False))

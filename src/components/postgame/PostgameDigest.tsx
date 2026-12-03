@@ -43,7 +43,7 @@ export function PostgameDigest({ report }: { report: PostgameReportData }) {
       {/* header */}
       <div className="flex items-baseline justify-between border-b-[3px] pb-3 mb-4" style={{ borderColor: INK }}>
         <div className="font-serif font-extrabold text-lg">
-          <span style={{ color: ORANGE }}>⊕</span> X9LAB <span className="font-normal text-stone-500 text-sm">postgame digest</span>
+          X9LAB <span className="font-normal text-stone-500 text-sm">postgame digest</span>
         </div>
         <div className="font-mono text-[9px] uppercase tracking-widest text-stone-500">
           {report.gameDate}{report.gameNumber > 1 ? ` · Game ${report.gameNumber}` : ''}
@@ -207,7 +207,7 @@ export function PostgameDigest({ report }: { report: PostgameReportData }) {
       </div>
 
       <div className="mt-6 pt-2 border-t border-stone-200 font-mono text-[7.5px] text-stone-400">
-        ⊕ {SITE_HOST}/mlb/{report.slug}
+        {SITE_HOST}/mlb/{report.slug}
       </div>
 
       <style>{`

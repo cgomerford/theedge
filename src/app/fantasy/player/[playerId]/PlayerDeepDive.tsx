@@ -218,7 +218,7 @@ export default function PlayerDeepDive({
               className="font-mono text-[10px] font-bold uppercase tracking-widest mb-1"
               style={{ color: accent }}
             >
-              ⊕ {label}
+              {label}
             </div>
             <h1 className="font-serif text-3xl md:text-4xl font-bold tracking-tight leading-none">
               {ctx.meta.fullName}<span className="text-[#FF5722]">.</span>

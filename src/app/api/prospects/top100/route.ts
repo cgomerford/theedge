@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio'
 import { NextResponse } from 'next/server'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 21600 // 6 hours
 
@@ -69,11 +70,11 @@ export async function GET() {
       .filter(p => p.rank >= 1 && p.rank <= 100)
       .sort((a, b) => a.rank - b.rank)
 
-    return NextResponse.json({
+    return publicJson({
       updated: new Date().toISOString(),
       count: unique.length,
       prospects: unique,
-    })
+    }, 21600)
   } catch (err) {
     log.error('top100', 'Prospects scrape error', err)
     return NextResponse.json({ count: 0, prospects: [] })

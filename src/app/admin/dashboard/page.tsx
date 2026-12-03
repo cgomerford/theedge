@@ -274,7 +274,7 @@ export default async function AdminDashboard({
       <div className="wrap">
         <div className="topbar">
           <div className="brand">
-            <span className="mark">⊕</span> X9LAB <span className="sub">/ admin</span>
+            X9LAB <span className="sub">/ admin</span>
           </div>
           <div className="topmeta">
             Slate {fmtDate(slateDate)} · <a href="/admin/archive" style={{ color: 'inherit' }}>Archive →</a>
@@ -373,7 +373,7 @@ export default async function AdminDashboard({
         </section>
 
         <div className="footnote">
-          ⊕ Internal tool — guarded, not indexed. Performance, reads, performers, trending, stories, post-game cards and stat cards live in the <a href="/admin/archive" style={{ color: 'inherit' }}>archive</a>.
+          Internal tool — guarded, not indexed. Performance, reads, performers, trending, stories, post-game cards and stat cards live in the <a href="/admin/archive" style={{ color: 'inherit' }}>archive</a>.
         </div>
       </div>
     </main>

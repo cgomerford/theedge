@@ -14,6 +14,7 @@ import { getMlbPitcherResults, getMlbShapeMeasures } from '@/lib/pitch-shape/res
 import { explainShape } from '@/lib/pitch-shape/explain'
 import { FREE_SANDBOX_TYPES, PITCH_NAMES, type Hand } from '@/lib/pitch-shape/model'
 import { closestShapes } from '@/lib/milb-shape/closest'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
@@ -34,9 +35,9 @@ export async function GET(req: NextRequest) {
     getMlbShapeMeasures(type, hand as Hand, hb, ivb), getLeagueBins(type, hand as Hand), getMlbPitcherResults(type, hand as Hand, season, closest.map(c => c.pitcherId)),
   ])
   const ex = bins.length ? explainShape(bins, shape) : null
-  return NextResponse.json({
+  return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), {
     closest: closest.map(c => ({ ...c, mlb: own.get(c.pitcherId) ?? null })), season,
     movement: movement ? movement.shape : null, mlbAvgWhiff: movement ? movement.leagueWhiff : null,
     speed: ex ? { typicalVelo: ex.typicalVelo, veloDiff: ex.veloDiff, all: ex.all, atSpeed: ex.atSpeed, whiffEffect: ex.whiffEffect.speed, contactEffect: ex.contactEffect.speed } : null,
-  })
+  }, 21600)
 }

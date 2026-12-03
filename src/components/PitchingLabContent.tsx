@@ -591,7 +591,7 @@ function CollapsibleSection({
     <details className="group" open={defaultOpen}>
       <summary className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-3 cursor-pointer list-none flex items-center gap-2">
         <span className="inline-block transition-transform group-open:rotate-90 text-stone-400">›</span>
-        ⊕ {title}
+        {title}
       </summary>
       <div className="mt-1">{children}</div>
     </details>
@@ -619,7 +619,7 @@ function PitcherBlock({
       <div className="flex items-center gap-3 pb-4 border-b border-stone-200">
         {pitcherId && (
           <img
-            src={`https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${pitcherId}/headshot/67/current`}
+            src={`https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${pitcherId}/headshot/67/current`}
             alt=""
             className="w-14 h-14 rounded-full object-cover border-2 border-stone-200 shrink-0"
           />

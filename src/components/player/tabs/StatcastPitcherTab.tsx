@@ -30,7 +30,7 @@ export default function StatcastPitcherTab({ playerId }: { playerId: number }) {
       {/* ── Overall ─────────────────────────── */}
       <div className="bg-white border border-stone-200 rounded-xl p-5">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-3">
-          ⊕ Overall
+          Overall
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
           <StatCell label="xERA" value={fmt2(data.xera)} rank={data.ranks.xera != null ? 100 - data.ranks.xera : null} />
@@ -49,7 +49,7 @@ export default function StatcastPitcherTab({ playerId }: { playerId: number }) {
       {/* ── Contact allowed ────────────────── */}
       <div className="bg-white border border-stone-200 rounded-xl p-5">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-3">
-          ⊕ Contact against
+          Contact against
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           <StatCell label="Barrel% allowed" value={fmtPct(data.barrel_pct_allowed)} rank={data.ranks.barrel_pct != null ? 100 - data.ranks.barrel_pct : null} />
@@ -63,7 +63,7 @@ export default function StatcastPitcherTab({ playerId }: { playerId: number }) {
       <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
         <div className="px-5 py-3 border-b border-stone-100 flex items-center justify-between">
           <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold">
-            ⊕ Arsenal
+            Arsenal
           </div>
           <div className="text-[9px] font-mono text-stone-400">
             {data.arsenal.length} pitches thrown

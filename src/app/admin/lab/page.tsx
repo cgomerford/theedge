@@ -32,7 +32,7 @@ export default function LabHome() {
   return (
     <main style={{ background: C.cream, minHeight: '100vh', padding: '40px 24px 80px', fontFamily: SANS }}>
       <div style={{ maxWidth: 1240, margin: '0 auto' }}>
-        <div style={{ fontFamily: SANS, fontSize: 11, color: C.orange, letterSpacing: '.16em' }}>⊕ LAB</div>
+        <div style={{ fontFamily: SANS, fontSize: 11, color: C.orange, letterSpacing: '.16em' }}>LAB</div>
         <h1 style={{ fontWeight: 800, fontSize: 40, letterSpacing: '-.02em', margin: '6px 0 8px', color: C.ink }}>Product ideas, on trial.</h1>
         <p style={{ fontSize: 15, color: '#5b5347', maxWidth: 640, lineHeight: 1.5, margin: '0 0 28px' }}>
           A private space to try an analysis on real data before it earns a public page. Each experiment reads precomputed tables, so nothing here fetches live from Savant.

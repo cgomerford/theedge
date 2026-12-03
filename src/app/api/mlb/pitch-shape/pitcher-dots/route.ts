@@ -12,6 +12,7 @@ import { getPitcherDots, getPitcherPoints } from '@/lib/pitch-shape/data'
 import { FREE_SANDBOX_TYPES, PITCH_NAMES, type Hand } from '@/lib/pitch-shape/model'
 import { parseLevel, isMilb } from '@/lib/milb-shape/levels'
 import { resolveSeason } from '@/lib/milb-shape/server'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
@@ -27,6 +28,6 @@ export async function GET(req: NextRequest) {
   }
   const level = parseLevel(sp.get('level'))
   const yr = isMilb(level) ? await resolveSeason(level, sp.get('season')) : season
-  if (pid != null) return NextResponse.json({ points: await getPitcherPoints(type, hand as Hand, yr, pid, level) })
-  return NextResponse.json(await getPitcherDots(type, hand as Hand, yr, level))
+  if (pid != null) return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), { points: await getPitcherPoints(type, hand as Hand, yr, pid, level) }, 21600)
+  return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), await getPitcherDots(type, hand as Hand, yr, level), 21600)
 }

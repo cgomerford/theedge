@@ -82,7 +82,7 @@ export default function SeasonTab({ data }: { data: PlayerPageData }) {
       {/* Current season highlight */}
       <div className="bg-white border border-stone-200 rounded-xl p-5">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-3">
-          ⊕ {currentSeason.season} — current season
+          {currentSeason.season} — current season
         </div>
         <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
           {cols.filter(c => c.key !== 'season' && c.key !== 'team').slice(0, 8).map(c => (
@@ -102,7 +102,7 @@ export default function SeasonTab({ data }: { data: PlayerPageData }) {
       <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
         <div className="px-5 py-3 border-b border-stone-100 flex items-center justify-between">
           <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold">
-            ⊕ Year by year
+            Year by year
           </div>
           <div className="text-[9px] font-mono text-stone-400">
             {rows.length} seasons · click column to sort

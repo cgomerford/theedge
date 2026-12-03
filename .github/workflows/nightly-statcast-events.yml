@@ -45,3 +45,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: python scripts/fetch_player_percentiles.py --season "$(date -u +%Y)"
+
+      # (Watch-rule alerts now run from .github/workflows/watch-alerts.yml at 12:00 UTC, after the day's roster moves are loaded.)
+
+      # Per-pitch video ids for the "Watch on Savant" links (scripts/backfill_play_ids.py, single writer of pitch_events.play_id). Depends on the Statcast load above; re-checks the last 3 days.
+      # Needs migration 20261124100000_watch_rules_alerts.sql applied; until then it logs the error and never fails the run.
+      - name: Fill pitch play_ids
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/backfill_play_ids.py --days 3 --abort-seconds 0

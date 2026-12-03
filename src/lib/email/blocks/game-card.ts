@@ -146,7 +146,7 @@ function narrativeBlock(ctx: BriefGameContext, isPro: boolean): string {
   const narrative = isPro ? (ctx.llm_narrative_pro ?? ctx.llm_narrative) : ctx.llm_narrative
   if (!narrative) return ''
 
-  const label = isPro ? '⊕ The GM Briefing' : '⊕ The Read'
+  const label = isPro ? 'The GM Briefing' : 'The Read'
 
   return `
   <tr><td class="brief-pad" style="padding:32px 40px 0;">

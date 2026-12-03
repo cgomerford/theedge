@@ -6,10 +6,11 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getLevelUse } from '@/lib/milb-shape/game-log'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
   const id = Number(sp.get('playerId')), season = Number(sp.get('season') ?? new Date().getFullYear())
   if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(season) || season < 2021 || season > new Date().getFullYear() + 1) return NextResponse.json({ error: 'Bad playerId or season' }, { status: 400 })
-  return NextResponse.json({ playerId: id, season, levels: await getLevelUse(id, season) })
+  return publicJson({ playerId: id, season, levels: await getLevelUse(id, season) }, 3600)
 }

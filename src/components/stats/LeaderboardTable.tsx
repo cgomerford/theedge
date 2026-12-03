@@ -2,6 +2,7 @@
 
 // A sortable leaderboard table: rank, player (headshot, name, team chip), n, then the stat columns. Pinned player column; client-side sort.
 // "Qualified only" (when the board has a qualification rule) filters the same rows without a reload.
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
@@ -289,7 +290,7 @@ export default function LeaderboardTable({ rows, cols: baseCols, moreCols = [], 
             <tr key={r.id} style={{ borderTop: '1px solid #e7e2d8' }}>
               <td style={{ padding: '6px 10px', textAlign: 'right', color: '#8a8275' }}>{i + 1}</td>
               <td style={{ padding: '4px 10px', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#FAF8F3' }}>
-                <Link href={`/mlb/players/${r.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}>
+                <Link href={playerPath(r.id, r.name)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}>
                   <Headshot id={r.id} name={r.name} size={32} /><b>{r.name}</b><TeamChip abbr={r.team} />
                 </Link>
               </td>

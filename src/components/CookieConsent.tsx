@@ -58,7 +58,7 @@ export default function CookieConsent() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex-1">
             <div className="text-xs font-mono uppercase tracking-widest text-yellow-300 mb-2">
-              ⊕ Cookies
+              Cookies
             </div>
             <p className="text-sm font-serif leading-relaxed">
               We use analytics cookies to understand how visitors use x9Lab. No advertising, no tracking pixels — just helping us build a better product.{' '}

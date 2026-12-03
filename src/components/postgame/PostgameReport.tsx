@@ -104,7 +104,7 @@ export function PostgameReport({ report }: { report: PostgameReportData }) {
       </div>
  {/* ── Win Probability ── */}
       {report.winProbability.length > 0 && (
-        <Section glyph="⊕" title="Win Probability" tag="per plate appearance">
+        <Section glyph="" title="Win Probability" tag="per plate appearance">
           <div className="bg-white border-2 border-stone-200 p-5">
             <WinProbabilityChart points={report.winProbability} away={away} home={home} />
           </div>
@@ -448,7 +448,7 @@ export function PostgameReport({ report }: { report: PostgameReportData }) {
 
       {/* ── Footer ── */}
      <div className="border-t-2 border-stone-200 pt-5 mt-4 font-mono text-[10px] text-stone-500 leading-relaxed tracking-wide">
-        ⊕ Data: pitch-by-pitch game feed, plus per-play
+        Data: pitch-by-pitch game feed, plus per-play
         win probability. Hot zones and contact maps are this game only, not
         season profiles. No Edge Score or pregame-grade comparison appears
         on this page — that stays in /admin.

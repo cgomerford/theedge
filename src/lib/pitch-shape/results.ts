@@ -199,7 +199,36 @@ export async function getShapeBoard(type: string, hand: Hand): Promise<Board | n
       gap: cmp?.gap ?? null, verdict: cmp?.verdict ?? null,
     }
   })
-  return { type, hand, season, league, rows: out, dist }
+  const shown = process.env.PITCH_SHAPE_BASELINE !== 'old' ? await withMatchedBaseline(out, season, type, hand) : out   // separate await: one read of the precomputed fit
+  return { type, hand, season, league, rows: shown, dist }
+}
+
+/** A shrunk gap smaller than this (runs per 100) reads as level: the same threshold the backtest used (scripts/backtest_pitch_shape_flags.py). */
+const MATCHED_LEVEL_RUNS = 0.2
+
+/**
+ * The like-for-like baseline (scripts/build_pitch_shape_fit.py): what pitches of the same type and hand with a similar ride and run AND velocity and arm angle have produced, with the gap
+ * shrunk toward zero by how little of it the sample can show. Replaces score, shape saved, gap and verdict on each row that has a fit row; a pitcher with none gets null for those four
+ * (an empty state, never a mix of the two baselines). On by default; set PITCH_SHAPE_BASELINE=old to go back to the ride/run-only baseline. null-safe: a failed read keeps the old rows.
+ */
+async function withMatchedBaseline(rows: BoardRow[], season: number, type: string, hand: Hand): Promise<BoardRow[]> {
+  const { data, error } = await createAdminClient().from('pitch_shape_pitch_fit').select('pitcher_id,shape_saved,score,gap_shrunk')
+    .eq('season', season).eq('level', 'mlb').eq('pitch_type', type).eq('p_throws', hand).limit(1000)
+  if (error) { logOnce('withMatchedBaseline', 'withMatchedBaseline', 'Supabase error', error.message); return rows }
+  type Fit = { pitcher_id: number; shape_saved: string | number | null; score: number | null; gap_shrunk: string | number | null }
+  const by = new Map(((data ?? []) as unknown as Fit[]).map(f => [f.pitcher_id, f]))
+  const num = (v: string | number | null | undefined) => (v == null ? null : Number(v))
+  return rows.map(r => {
+    const f = by.get(r.pitcherId)
+    const saved = num(f?.shape_saved), gap = num(f?.gap_shrunk)
+    return {
+      ...r,
+      shape: { ...r.shape, saved }, shapeRaw: { ...r.shapeRaw, saved },
+      score: f?.score ?? null,
+      gap: gap == null ? null : Math.round(gap * 100) / 100,
+      verdict: gap == null ? null : gap > MATCHED_LEVEL_RUNS ? 'ahead' : gap < -MATCHED_LEVEL_RUNS ? 'behind' : 'level',
+    }
+  })
 }
 
 

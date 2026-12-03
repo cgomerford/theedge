@@ -26,7 +26,7 @@ function CopyButton({ text, label = 'Copy post' }: { text: string; label?: strin
         })
       }}
     >
-      {copied ? 'Copied ⊕' : label}
+      {copied ? 'Copied' : label}
     </button>
   )
 }
@@ -65,7 +65,7 @@ export default function SnipStudio({ snips }: { snips: SnipBundle }) {
       {/* Reply ammo */}
       <div className="snip">
         <div className="snip-head">
-          <span className="t">⊕ Reply ammo</span>
+          <span className="t">Reply ammo</span>
           <span className="why">replies ×13.5 — your real growth lever</span>
         </div>
         <div className="snip-body">

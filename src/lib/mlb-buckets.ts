@@ -58,7 +58,7 @@ async function resolvePlayerInfo(personIds: number[]): Promise<Record<number, { 
 }
 
 function headshotUrl(personId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${personId}/headshot/67/current`
 }
 
 // ─── AVG allowed on Nmph+ pitches ───────────────────────────────────────────

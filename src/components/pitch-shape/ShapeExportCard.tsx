@@ -11,6 +11,9 @@ import { useEffect, useRef } from 'react'
 import { FOOTER_TEXT, GT, HANDLE, SIZES } from '@/lib/graphics/constants'
 import { SANS } from '@/components/team/ui'
 import type { MovementCellsPayload } from '@/lib/pitch-shape/data'
+import type { Dist } from '@/lib/similar-pitchers/types'
+import ShapeExportPortrait, { pitchCodeOf } from './ShapeExportPortrait'
+import { BreakArrow } from '@/components/similar-pitchers/TradeGraphics'
 import { makeGrid, type Span } from './heatGrid'
 import { MAP_BG, boxColour } from './finder-math'
 
@@ -20,9 +23,15 @@ export type ExportData = {
   verdict: 'ahead' | 'behind' | 'level' | null
   /** one or two sentences: what the data points to */
   headline: string
-  stats: { label: string; his: string; shape: string; tone: 'good' | 'bad' | 'level' }[]
+  /** a and b are the numbers behind his and shape (for the paired bars); null when there is nothing */
+  stats: { label: string; his: string; shape: string; a: number | null; b: number | null; tone: 'good' | 'bad' | 'level' }[]
+  /** his pitch's physical shape and where each measure sits among the league's pitchers of the same pitch (the portrait card draws it) */
+  physical?: { velo: number | null; ivb: number; hb: number; slot: number | null; nLeague: number; dist: Partial<Record<'velo' | 'ivb' | 'hb' | 'arm', Dist>> }
   factors: { label: string; status: 'explains' | 'helps' | 'small' | 'note' | 'unknown'; number: string }[]
-  map: { payload: MovementCellsPayload; span: Span; leagueRate: number; points: [number, number][]; avg: { hb: number; ivb: number } }
+  /** the league whiff map; null where the page has no league map loaded (a pitcher's own page, a minor-league level): the card then draws the pitch's movement instead */
+  map: { payload: MovementCellsPayload; span: Span; leagueRate: number; points: [number, number][]; avg: { hb: number; ivb: number } } | null
+  /** 'MLB' or the minor-league level, for the captions */
+  levelLabel: string
 }
 
 const TONE = { good: '#13694F', bad: '#A8391F', level: '#5b5347' } as const
@@ -31,7 +40,7 @@ const STATUS: Record<ExportData['factors'][number]['status'], { word: string; bg
   small: { word: 'Not the cause', bg: '#F1EEE6', fg: '#5b5347' }, note: { word: 'Worth noting', bg: '#FFF4CC', fg: '#7A5B00' }, unknown: { word: 'No read', bg: '#F1EEE6', fg: '#8a8275' },
 }
 
-export function MapCanvas({ m, px, to }: { m: ExportData['map']; px: number; /** the same pitch with changes: drawn as an arrow from his average to this spot (the "what if" graphic) */ to?: { hb: number; ivb: number } | null }) {
+export function MapCanvas({ m, px, to, marks, markSize = 1 }: { m: NonNullable<ExportData['map']>; px: number; /** the same pitch with changes: drawn as an arrow from his average to this spot (the "what if" graphic) */ to?: { hb: number; ivb: number } | null; /** other pitchers' averages, drawn as rings in their colour */ marks?: { hb: number; ivb: number; color: string }[]; /** ring size multiplier for `marks` (a small map needs bigger rings) */ markSize?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const grid = makeGrid(m.payload, m.span)
   const N = 2 * grid.h10 + 1
@@ -64,6 +73,7 @@ export function MapCanvas({ m, px, to }: { m: ExportData['map']; px: number; /**
         {m.points.map((p, i) => { const b = box(p[0], p[1]); return <circle key={i} cx={b.x} cy={b.y} r={N / 120} fill={GT.ink} fillOpacity={0.7} stroke="#fff" strokeWidth={N / 500} /> })}
         <circle cx={a.x} cy={a.y} r={N / 38} fill="none" stroke={GT.ink} strokeWidth={N / 140} />
         <circle cx={a.x} cy={a.y} r={N / 120} fill={GT.accent} />
+        {(marks ?? []).map((k, i) => { const b = box(k.hb, k.ivb); return <circle key={`mk${i}`} cx={b.x} cy={b.y} r={(N / 30) * markSize} fill="none" stroke={k.color} strokeWidth={(N / 90) * markSize} /> })}
         {to && (() => { const t = box(to.hb, to.ivb); return (<><line x1={a.x} y1={a.y} x2={t.x} y2={t.y} stroke={GT.accent} strokeWidth={N / 90} strokeDasharray={`${N / 40} ${N / 70}`} /><circle cx={t.x} cy={t.y} r={N / 30} fill={GT.accent} stroke="#fff" strokeWidth={N / 110} /></>) })()}
       </svg>
     </div>
@@ -73,6 +83,7 @@ export function MapCanvas({ m, px, to }: { m: ExportData['map']; px: number; /**
 export default function ShapeExportCard({ d, size }: { d: ExportData; size: 'landscape' | 'portrait' }) {
   const { w, h } = SIZES[size]
   const portrait = size === 'portrait'
+  if (portrait) return <ShapeExportPortrait d={d} map={d.map ? <MapCanvas m={d.map} px={404} /> : null} />
   const mapPx = portrait ? 430 : 372
   const verdictWord = d.verdict === 'ahead' ? 'Outperforming his shape' : d.verdict === 'behind' ? 'Underperforming his shape' : d.verdict === 'level' ? 'In line with his shape' : null
   const verdictCol = d.verdict === 'ahead' ? '#13694F' : d.verdict === 'behind' ? '#A8391F' : '#5b5347'
@@ -128,7 +139,7 @@ export default function ShapeExportCard({ d, size }: { d: ExportData; size: 'lan
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: portrait ? 'column' : 'row', gap: portrait ? 26 : 28, marginTop: portrait ? 22 : 12, alignItems: portrait ? 'center' : 'flex-start' }}>
         <div style={{ flexShrink: 0 }}>
-          <MapCanvas m={d.map} px={mapPx} />
+          {d.map ? <MapCanvas m={d.map} px={mapPx} /> : <BreakArrow type={pitchCodeOf(d.pitchName)} his={{ hb: d.physical?.hb ?? null, ivb: d.physical?.ivb ?? null }} w={176} h={176} scale={mapPx / 176} />}
           <div style={{ fontSize: portrait ? 15 : 11, color: GT.muted, marginTop: 5, maxWidth: mapPx, lineHeight: 1.25 }}>League {d.pitchName.toLowerCase()}s by movement, coloured by whiffs per swing (orange: more than average). Dots are his pitches, the ring his average.</div>
         </div>
         <div style={{ flex: 1, minWidth: 0, width: portrait ? '100%' : undefined, display: portrait ? 'grid' : 'block', gridTemplateColumns: portrait ? '1fr 1fr' : undefined, gap: portrait ? 26 : undefined, alignItems: 'start' }}>

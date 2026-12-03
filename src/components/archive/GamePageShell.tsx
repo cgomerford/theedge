@@ -65,7 +65,7 @@ const TABS: { key: GamePageTab; label: string; proOnly: boolean }[] = [
 function ComingSoon({ label, items }: { label: string; items: string[] }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-      <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-4">⊕ {label}</div>
+      <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold mb-4">{label}</div>
       <h2 className="font-serif font-light text-4xl text-stone-900 mb-3">Coming soon<span className="text-orange-600">.</span></h2>
       <p className="text-stone-500 font-serif italic text-base max-w-sm leading-relaxed mb-8">
         Rebuilding from the ground up — deeper analysis, player-level intelligence, built for decisions not just data.
@@ -184,7 +184,7 @@ export default function GamePageShell({
           <div className="ml-2 shrink-0">
             {isPro ? (
               <span className="text-[9px] font-mono font-bold tracking-widest uppercase text-orange-600 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded">
-                ⊕ Pro
+                Pro
               </span>
             ) : (
               <Link
@@ -222,7 +222,7 @@ export default function GamePageShell({
               >
                 <span className="hidden sm:inline">{tab.label}</span>
                 {tab.proOnly && (
-                  <span className="ml-1 text-[8px]">{isLocked ? '🔒' : '⊕'}</span>
+                  <span className="ml-1 text-[8px]">{isLocked ? '🔒' : ''}</span>
                 )}
               </button>
             )

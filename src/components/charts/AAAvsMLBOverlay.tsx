@@ -146,7 +146,7 @@ export default function AAAvsMLBOverlay({
             fontWeight: 700,
           }}
         >
-          <span>⊕ {title}</span>
+          <span>{title}</span>
           {delta != null && (
             <span
               style={{

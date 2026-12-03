@@ -1,5 +1,6 @@
 // lib/articles.ts
 
+import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase';
 import { logOnce } from '@/lib/log'
 
@@ -66,7 +67,7 @@ const SUMMARY_COLUMNS =
 /**
  * Homepage "Latest from x9Lab" module.
  */
-export async function getLatestArticles(limit = 6): Promise<ArticleSummary[]> {
+export const getLatestArticles = cache(async (limit = 6): Promise<ArticleSummary[]> => {
   const supabase = createAdminClient();
 
   const { data, error } = await supabase
@@ -83,7 +84,7 @@ export async function getLatestArticles(limit = 6): Promise<ArticleSummary[]> {
   }
 
   return data ?? [];
-}
+})
 
 /**
  * Team hub pages — articles tagged with a given team code (e.g. 'NYY').

@@ -135,3 +135,7 @@ fetch	src/lib/milb-shape/status-server.ts
 fetch	src/components/pro/StartCheckout.tsx
 fetch	src/components/pitch-shape/ShapeChanges.tsx
 logos	src/lib/mlb-assets.ts
+fetch	src/components/mlb-hub/HubViewerProvider.tsx
+fetch	src/components/mlb-hub/RecordView.tsx
+logos	src/components/HeadshotFallback.tsx
+logos	mockups/biomechanics-lookup.html

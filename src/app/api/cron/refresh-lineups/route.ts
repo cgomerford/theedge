@@ -98,6 +98,7 @@ export async function GET(request: Request) {
 
     const games = data.dates?.[0]?.games ?? []
     console.log(`Checking lineups for ${games.length} games`)
+    if (games.length === 0) return NextResponse.json({ ok: true, games_checked: 0, message: 'No games today' }) // nothing to read or write
 
     let lineups_confirmed_count = 0
     let lineups_pending_count = 0

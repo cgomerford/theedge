@@ -70,7 +70,7 @@ export default function TradingFloorBoard({ games }: TradingFloorBoardProps) {
     <div className="rounded-xl border border-stone-200 overflow-hidden bg-white">
       <div className="px-4 py-2.5 bg-[#1A1A1A] flex items-center justify-between">
         <div className="text-[9px] font-mono font-bold uppercase tracking-widest text-[#FF5722]">
-          ⊕ The Board
+          The Board
         </div>
         <span className="text-[9px] font-mono text-stone-400 uppercase tracking-wide">
           {games.length} games

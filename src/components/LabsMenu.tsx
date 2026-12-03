@@ -1,6 +1,6 @@
 'use client'
 
-// src/components/LabsMenu.tsx — the header's "Labs" item. NOT yet wired into SiteHeader.
+// src/components/LabsMenu.tsx — one header dropdown (Pitching Tools, Batting Tools or Team Centric Tools): the labs of one group from LABS_MENU.
 //
 // Data comes from LABS_MENU (src/lib/nav/labsMenu.ts); no per-item JSX here.
 // Open rules: mouse hover opens (pointerType 'mouse' only, so a tap can't open-then-instantly-
@@ -11,7 +11,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { LABS_MENU, STATUS_LABEL, type LabStatus } from '@/lib/nav/labsMenu'
+import { LAB_GROUPS, LABS_MENU, STATUS_LABEL, type LabGroup, type LabStatus } from '@/lib/nav/labsMenu'
 
 const SANS = 'var(--font-redhat), system-ui, sans-serif'
 const MONO = 'var(--font-redhat), sans-serif'
@@ -22,7 +22,14 @@ const PILL: Record<LabStatus, { bg: string; fg: string }> = {
   soon: { bg: '#F1EEE6', fg: '#8a8275' },
 }
 
-export default function LabsMenu({ defaultOpen = false }: { defaultOpen?: boolean }) {
+const RANK: Record<LabStatus, number> = { live: 0, new: 1, soon: 2 }
+const GROUP_HEAD: Record<LabGroup, string> = { pitching: 'Pitching', batting: 'Batting', team: 'Teams' }
+
+function labsIn(group: LabGroup) {
+  return LABS_MENU.filter(item => item.group === group).slice().sort((a, b) => RANK[a.status] - RANK[b.status])
+}
+
+export default function LabsMenu({ group, label, defaultOpen = false, active = false }: { group?: LabGroup; label: string; defaultOpen?: boolean; active?: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   const wrap = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -42,7 +49,7 @@ export default function LabsMenu({ defaultOpen = false }: { defaultOpen?: boolea
     <div
       ref={wrap}
       className="labs-menu"
-      style={{ position: 'relative', display: 'flex', alignItems: 'center' }}
+      style={{ position: 'relative', display: 'flex', alignItems: 'center', height: group ? undefined : '100%' }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') { clear(); setOpen(true) } }}
       onPointerLeave={e => { if (e.pointerType === 'mouse') { clear(); timer.current = setTimeout(() => setOpen(false), 150) } }}
       onFocus={() => { clear(); setOpen(true) }}
@@ -50,8 +57,11 @@ export default function LabsMenu({ defaultOpen = false }: { defaultOpen?: boolea
     >
       <style>{`
         .labs-panel { position: absolute; top: 100%; left: 0; width: 420px; }
+        .labs-panel-wide { width: min(760px, calc(100vw - 48px)); }
+        .labs-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 12px; }
         @media (max-width: 900px) {
-          .labs-panel { position: fixed; top: 64px; left: 0; right: 0; width: auto; max-height: calc(100vh - 64px); overflow-y: auto; }
+          .labs-panel, .labs-panel-wide { position: fixed; top: 60px; left: 0; right: 0; width: auto; max-height: calc(100vh - 60px); overflow-y: auto; }
+          .labs-cols { grid-template-columns: minmax(0, 1fr); }
         }
         .labs-item:hover, .labs-item:focus-visible { background: #FAF8F3; outline: none; }
         .labs-item:focus-visible { box-shadow: inset 2px 0 0 #FF5722; }
@@ -59,29 +69,34 @@ export default function LabsMenu({ defaultOpen = false }: { defaultOpen?: boolea
 
       <button
         type="button"
+        className={group ? undefined : 'x9h-link'}
         aria-expanded={open}
+        aria-current={active ? 'page' : undefined}
         aria-haspopup="true"
-        aria-controls="labs-menu-panel"
+        aria-controls={`labs-menu-panel-${group ?? 'all'}`}
         onClick={() => setOpen(o => !o)}
-        style={{
+        style={group ? {
           padding: '8px 0', background: 'none', border: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 14,
           color: open ? '#1c1917' : '#78716c', fontWeight: open ? 700 : 400, display: 'flex', alignItems: 'center', gap: 6,
-        }}
+        } : { height: '100%' }}
       >
-        Labs
-        <svg width="10" height="6" viewBox="0 0 10 6" fill="none" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>
-          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        {label}
+        {group ? (
+          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>
+            <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : <span className="x9h-caret" aria-hidden="true" />}
       </button>
 
       {open && (
         <div
-          id="labs-menu-panel"
-          className="labs-panel"
+          id={`labs-menu-panel-${group ?? 'all'}`}
+          className={group ? 'labs-panel' : 'labs-panel labs-panel-wide'}
           style={{ background: '#fff', border: '1px solid #e7e2d8', borderRadius: 14, boxShadow: '0 8px 32px rgba(0,0,0,.12)', zIndex: 60, padding: 8 }}
         >
+          {group ? (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {LABS_MENU.map(item => {
+            {labsIn(group).map(item => {
               const pill = PILL[item.status]
               return (
                 <li key={item.href}>
@@ -108,6 +123,28 @@ export default function LabsMenu({ defaultOpen = false }: { defaultOpen?: boolea
               )
             })}
           </ul>
+          ) : (
+          <div className="labs-cols">
+            {LAB_GROUPS.map(g => (
+              <div key={g.key}>
+                <div style={{ fontFamily: SANS, fontSize: 11, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: '#8a8275', padding: '8px 10px 4px' }}>{GROUP_HEAD[g.key]}</div>
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                  {labsIn(g.key).map(item => {
+                    const pill = PILL[item.status]
+                    return (
+                      <li key={item.href}>
+                        <Link href={item.href} onClick={() => setOpen(false)} className="labs-item" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 10px', borderRadius: 8, textDecoration: 'none', color: '#1A1A1A' }}>
+                          <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 14 }}>{item.label}</span>
+                          <span style={{ fontFamily: SANS, fontSize: 9, letterSpacing: '.12em', textTransform: 'uppercase', background: pill.bg, color: pill.fg, padding: '2px 6px', borderRadius: 4, flexShrink: 0 }}>{item.badge ?? STATUS_LABEL[item.status]}</span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+          )}
         </div>
       )}
     </div>

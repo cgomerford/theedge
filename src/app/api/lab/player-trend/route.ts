@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPlayerTrend } from '@/lib/lab'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const rows = await getPlayerTrend(subjectType, Number(id), seasonNum)
-    return NextResponse.json({ rows })
+    return publicJson({ rows }, 3600)
   } catch (e) {
     return NextResponse.json(
       { error: 'Failed to load player trend', detail: e instanceof Error ? e.message : String(e) },

@@ -555,7 +555,7 @@ export default function GmLabContent({
     return (
       <div className="py-16 flex flex-col items-center justify-center text-center gap-4">
         <div className="font-mono text-[9px] uppercase tracking-widest text-stone-400">
-          ⊕ Pro feature
+          Pro feature
         </div>
         <div className="font-serif text-2xl font-semibold text-stone-900">
           GM Lab

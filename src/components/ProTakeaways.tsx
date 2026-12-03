@@ -50,7 +50,7 @@ export default function ProTakeaways({ takeaways, homeAbbr, awayAbbr, isPro }: P
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="bg-[#1A1A1A] text-[#FAF8F3] rounded px-5 py-3 text-center">
               <div className="text-[#FDE047] text-[10px] font-mono uppercase tracking-wider mb-1">
-                ⊕ Pro Feature
+                Pro Feature
               </div>
               <div className="text-sm font-serif font-bold">
                 3 stat-matchup insights per game

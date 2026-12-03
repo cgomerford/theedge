@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterPitchByPitchResult, type PitchTypeFitLine } from '@/lib/series-matchup'
 import { requireAnyDeepLook } from '@/lib/deep-look'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   // Guard: Pro, or today's free deep look for this player (lib/deep-look.ts). The UI lock is not the gate.
@@ -33,5 +34,5 @@ export async function GET(req: NextRequest) {
   }
 
   const result = await getBatterPitchByPitchResult(batterId, pitcherId, gamePk, pitchTypeFit)
-  return NextResponse.json(result)
+  return publicJson(result, 3600)
 }

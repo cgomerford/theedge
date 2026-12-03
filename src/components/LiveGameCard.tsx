@@ -17,6 +17,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useVisibleInterval } from '@/lib/use-visible-interval'
 import { slugifyGame, shortName, teamLogoUrl, type MLBGame } from '@/lib/mlb'
 
 export interface ExtendedMLBGame extends MLBGame {
@@ -163,34 +164,33 @@ export default function LiveGameCard({ game }: { game: ExtendedMLBGame }) {
   const [flash, setFlash] = useState<'away' | 'home' | null>(null)
   const prevScores = useRef({ away: awayTeam.score ?? 0, home: homeTeam.score ?? 0 })
 
-  useEffect(() => {
-    if (!polling) return
-    let cancelled = false
+  // Poll every 15 s while the game is live AND the tab is on screen (a hidden tab stops, which saves a server run per poll); it stops for good once the game is no longer live.
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
-    async function tick() {
-      const d = await fetchLiveDetail(game.gamePk)
-      if (cancelled || !d) return
-      setDetail(d)
-      if (!d.isLive) setPolling(false)
+  async function tick() {
+    const d = await fetchLiveDetail(game.gamePk)
+    if (!alive.current || !d) return
+    setDetail(d)
+    if (!d.isLive) setPolling(false)
 
-      if (d.awayRuns !== prevScores.current.away) {
-        prevScores.current.away = d.awayRuns
-        setAwayR(d.awayRuns)
-        setFlash('away')
-        setTimeout(() => setFlash(f => (f === 'away' ? null : f)), 900)
-      }
-      if (d.homeRuns !== prevScores.current.home) {
-        prevScores.current.home = d.homeRuns
-        setHomeR(d.homeRuns)
-        setFlash('home')
-        setTimeout(() => setFlash(f => (f === 'home' ? null : f)), 900)
-      }
+    if (d.awayRuns !== prevScores.current.away) {
+      prevScores.current.away = d.awayRuns
+      setAwayR(d.awayRuns)
+      setFlash('away')
+      setTimeout(() => setFlash(f => (f === 'away' ? null : f)), 900)
     }
-
-    tick()
-    const t = setInterval(tick, 15000)
-    return () => { cancelled = true; clearInterval(t) }
-  }, [game.gamePk, polling])
+    if (d.homeRuns !== prevScores.current.home) {
+      prevScores.current.home = d.homeRuns
+      setHomeR(d.homeRuns)
+      setFlash('home')
+      setTimeout(() => setFlash(f => (f === 'home' ? null : f)), 900)
+    }
+  }
+  const tickRef = useRef(tick)
+  useEffect(() => { tickRef.current = tick })
+  useEffect(() => { if (polling && document.visibilityState !== 'hidden') void tickRef.current() }, [game.gamePk, polling]) // first read when polling starts
+  useVisibleInterval(() => { void tickRef.current() }, 15000, polling)
 
   const awayH = game.linescore?.teams?.away?.hits ?? '-'
   const homeH = game.linescore?.teams?.home?.hits ?? '-'

@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
 import { PITCHER_PERCENTILE_METRICS } from '@/lib/player-stats'
+import { publicJson } from '@/lib/cache-headers'
 
 type PercentileResult = { rank: number; poolSize: number; percentile: number }
 
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest) {
     const percentile = Math.round(((sorted.length - rank) / Math.max(sorted.length - 1, 1)) * 100)
     const result: PercentileResult = { rank, poolSize: sorted.length, percentile }
 
-    return NextResponse.json({ result })
+    return publicJson({ result }, 3600)
   } catch (e) {
     return NextResponse.json(
       { error: 'Failed to compute percentile', detail: e instanceof Error ? e.message : String(e) },

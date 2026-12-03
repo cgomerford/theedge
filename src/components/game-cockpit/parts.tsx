@@ -1,4 +1,5 @@
 // Small shared pieces for the game page tabs. Plain rows and dividers, no cards inside cards.
+import { playerPath } from '@/lib/player-slug'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Headshot, TeamMark } from '@/components/home/Logo'
@@ -138,7 +139,7 @@ export function LineupTable({ team, teamName, lineup, full, oppHand }: { team: {
               <tr key={r.id} style={{ borderTop: `1px solid ${LINE}` }}>
                 <td style={{ padding: '6px 8px 6px 0', whiteSpace: 'nowrap', position: 'sticky', left: 0, background: '#FAF8F3' }}>
                   <span style={{ color: MUTE, marginRight: 6 }}>{r.order}</span>
-                  <Link href={`/mlb/players/${r.id}`} style={{ color: 'inherit', fontWeight: 700, textDecoration: 'none' }}>{r.name}</Link>
+                  <Link href={playerPath(r.id, r.name)} style={{ color: 'inherit', fontWeight: 700, textDecoration: 'none' }}>{r.name}</Link>
                 </td>
                 <td style={{ padding: 6 }}>{r.hand ?? ''}</td>
                 <td style={{ padding: 6, whiteSpace: 'nowrap' }}>

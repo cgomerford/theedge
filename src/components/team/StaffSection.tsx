@@ -8,6 +8,8 @@
 // from MLB's own sp / rp situation splits (curl-verified) — so "bullpen ERA"
 // here is real relief ERA, not the whole staff.
 
+import BaseTrot from '@/components/BaseTrot'
+import { playerPath } from '@/lib/player-slug'
 import type { ViewerTier } from '@/lib/require-pro-types'
 import { Suspense } from 'react'
 import Link from 'next/link'
@@ -28,7 +30,7 @@ function RotationCards({ starters, color }: { starters: PitcherLine[]; color: st
   return (
     <div className="tp-cards">
       {starters.map(p => (
-        <Link key={p.id} href={`/mlb/players/${p.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+        <Link key={p.id} href={playerPath(p.id, p.name)} style={{ textDecoration: 'none', color: 'inherit' }}>
           <div style={{ background: C.card, border: `1px solid ${C.line}`, borderTop: `3px solid ${color}`, borderRadius: 12, padding: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -72,7 +74,7 @@ function BullpenBoard({ relievers }: { relievers: PitcherLine[] }) {
             return (
               <tr key={p.id} style={{ textAlign: 'right', borderTop: `1px solid ${C.soft}` }}>
                 <td style={{ textAlign: 'left', padding: '6px 0', fontFamily: 'inherit' }}>
-                  <Link href={`/mlb/players/${p.id}`} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{p.name}</Link>
+                  <Link href={playerPath(p.id, p.name)} style={{ color: C.ink, textDecoration: 'none', fontWeight: 600, fontFamily: SANS }}>{p.name}</Link>
                   <span style={{ color: C.faint, fontSize: 9 }}> {p.hand ?? ''}</span>
                   {role && <span style={{ marginLeft: 6, fontSize: 8, fontWeight: 700, background: role === 'CL' ? C.yellow : '#E6F1FB', color: '#1A1A1A', padding: '1px 5px', borderRadius: 4 }}>{role === 'CL' ? 'CLOSER' : 'SETUP'}</span>}
                 </td>
@@ -175,7 +177,7 @@ export default function StaffSection({ team, profile: p, season, isPro, viewerTi
       </div>
 
       <div style={{ marginTop: 20 }}>
-        <Suspense fallback={<Card title="What they throw"><Empty>Loading the staff&apos;s pitch mix…</Empty></Card>}>
+        <Suspense fallback={<Card title="What they throw"><BaseTrot what="the staff's pitch mix" /></Card>}>
           <PitchMixPanel team={team} season={season} pitchers={pitchers} starters={starters} viewerTier={viewerTier} />
         </Suspense>
       </div>

@@ -1,4 +1,6 @@
 import { log } from '@/lib/log'
+import { snapHeadshotWidth } from '@/lib/headshot-width'
+
 // src/components/admin/story/headshot.ts
 //
 // The ONLY place the story touches img.mlbstatic.com. Same URL the old teaser
@@ -8,7 +10,7 @@ import { log } from '@/lib/log'
 
 export function headshotUrl(playerId: number | null | undefined, width = 180): string | null {
   if (!playerId) return null
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_${width},d_people:generic:headshot:silo:current.png,q_auto:best,f_auto/v1/people/${playerId}/headshot/silo/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(width)},q_auto:best/v1/people/${playerId}/headshot/67/current`
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {

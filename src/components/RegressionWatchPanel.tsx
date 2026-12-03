@@ -5,7 +5,7 @@ import Link from 'next/link'
 // Same pattern as BullpenPanel.tsx / MarketMovementSection.tsx — the `d_`
 // param gives Cloudinary a built-in fallback image, no onError JS needed.
 const playerHeadshotUrl = (id: number) =>
-  `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
+  `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
 
 interface RegressionWatchPanelProps {
   data: RegressionWatchData | null
@@ -127,7 +127,7 @@ export default function RegressionWatchPanel({ data, layout = 'stacked' }: Regre
     return (
       <div className="rounded-xl border border-stone-200 overflow-hidden bg-white shadow-sm">
         <div className="px-4 py-2.5 bg-[#1A1A1A] flex items-center justify-between">
-          <div className="text-[9px] font-mono font-bold uppercase tracking-widest text-[#FF5722]">⊕ Regression Watch</div>
+          <div className="text-[9px] font-mono font-bold uppercase tracking-widest text-[#FF5722]">Regression Watch</div>
           <span className="text-[9px] font-mono text-stone-400 uppercase tracking-wide">surface ≠ reality</span>
         </div>
         <div className="px-4 py-8 text-center">
@@ -145,7 +145,7 @@ export default function RegressionWatchPanel({ data, layout = 'stacked' }: Regre
     <div className="rounded-xl border border-stone-200 overflow-hidden bg-white shadow-sm">
       {/* Header + overview bar (always shown) */}
       <div className="px-4 py-2.5 bg-[#1A1A1A] flex items-center justify-between">
-        <div className="text-[9px] font-mono font-bold uppercase tracking-widest text-[#FF5722]">⊕ Regression Watch</div>
+        <div className="text-[9px] font-mono font-bold uppercase tracking-widest text-[#FF5722]">Regression Watch</div>
         <span className="text-[9px] font-mono text-stone-400 uppercase tracking-wide">surface ≠ reality</span>
       </div>
 

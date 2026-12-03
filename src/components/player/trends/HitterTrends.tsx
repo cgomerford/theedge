@@ -8,8 +8,7 @@
 // day / night toggles recompute in the browser from the compact rows the
 // server sent — this is a trend view, not a matchup Lab.
 //
-//   contact quality  xwOBA · Hard-Hit% · Barrel%
-//   process          Chase% + Whiff%   ·   BB% + K%
+//   grid             twelve tiles, two across and six down: AVG OBP SLG OPS ISO xwOBA, Hard-Hit% Barrel% Chase% Whiff% BB% K%, each with latest value, change vs season and a mini trend
 //   shape            Pull / Center / Oppo mix over time  ·  exit-velocity distribution, this season vs last
 //   dial             "turning a corner" read (same rules as the Pro postgame hitter check) + its inputs
 
@@ -17,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card, Foot, Tile, C, MONO, SANS } from '@/components/team/ui'
 import { H, HARD, TREND, filterPa, hitTypeLine, hitTypesRanked, hitterDial, sprayZone, trailing, type BatterTrendsData, type BbePoint, type HitterFilter } from '@/lib/player-trends/rolling'
-import { AXIS, GRID, BASE, PITCH_COLOR, PITCH_NAME, Segmented, StackedShare, TrendLines, Verdict, fmt1, fmt3, fmtPct, fmtPct1 } from './parts'
+import { AXIS, GRID, PITCH_COLOR, PITCH_NAME, MetricGrid, Segmented, StackedShare, Verdict, fmt1, fmt3, fmtPct, fmtPct1, type GridMetric } from './parts'
 import BuildYourOwn from './BuildYourOwn'
 
 const WINDOWS = [{ v: 10, label: '10 PA' }, { v: 15, label: '15 PA' }, { v: 25, label: '25 PA' }, { v: 50, label: '50 PA' }, { v: 100, label: '100 PA' }]
@@ -33,7 +32,7 @@ function evHist(pts: BbePoint[] | null): { bins: number[]; n: number; avg: numbe
 }
 
 export default function HitterTrends({ data, color }: { data: BatterTrendsData; color: string }) {
-  const [win, setWin] = useState(15)
+  const [win, setWin] = useState(25)
   const [filter, setFilter] = useState<HitterFilter>('all')
   const [spWin, setSpWin] = useState(20)
 
@@ -74,13 +73,20 @@ export default function HitterTrends({ data, color }: { data: BatterTrendsData; 
 
   if (!enough) return <Card><p style={{ fontFamily: SANS, fontSize: 13, color: C.faint, margin: 0 }}>Trends need at least 30 plate appearances this season; {data.pa.length} so far.</p></Card>
 
-  const mini = (title: string, note: string, keyName: 'xw' | 'hh' | 'br', fmt: (v: number) => string, base: number | null) => (
-    <Card title={title} note={note}>
-      {noSample ? empty('Not enough plate appearances in this filter yet.') : (
-        <TrendLines data={chart} fmt={fmt} height={170} lines={[{ key: keyName, label: title, color }]} baselines={[{ y: base, color: BASE, label: 'Season' }]} />
-      )}
-    </Card>
-  )
+  const metrics: GridMetric[] = [
+    { key: 'ba', label: 'AVG', note: 'hits per at-bat', fmt: fmt3, base: season.ba, color },
+    { key: 'ob', label: 'OBP', note: 'on-base %', fmt: fmt3, base: season.ob, color: '#1D9E75' },
+    { key: 'sl', label: 'SLG', note: 'total bases per at-bat', fmt: fmt3, base: season.sl, color: '#7F77DD' },
+    { key: 'op', label: 'OPS', note: 'OBP + SLG', fmt: fmt3, base: season.op, color },
+    { key: 'is', label: 'ISO', note: 'SLG − AVG', fmt: fmt3, base: season.is, color: '#D4533B' },
+    { key: 'xw', label: 'xwOBA', note: 'contact quality + walks', fmt: fmt3, base: season.xw, color },
+    { key: 'hh', label: 'Hard-hit %', note: '95+ mph', fmt: fmtPct1, base: season.hh, color: '#1D9E75' },
+    { key: 'br', label: 'Barrel %', note: 'rolling', fmt: fmtPct1, base: season.br, color: '#1D9E75' },
+    { key: 'ch', label: 'Chase %', note: 'swings outside the zone', fmt: fmtPct1, base: season.ch, lowerBetter: true, color: '#D4533B' },
+    { key: 'wh', label: 'Whiff %', note: 'misses per swing', fmt: fmtPct1, base: season.wh, lowerBetter: true, color: '#D4533B' },
+    { key: 'bb', label: 'Walk %', note: 'rolling', fmt: fmtPct1, base: season.bb, color: '#1D9E75' },
+    { key: 'k', label: 'Strikeout %', note: 'rolling', fmt: fmtPct1, base: season.k, lowerBetter: true, color: '#B23A2E' },
+  ]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -129,56 +135,9 @@ export default function HitterTrends({ data, color }: { data: BatterTrendsData; 
         )}
       </Card>
 
-      {/* batting numbers */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-        <Tile label="AVG / OBP / SLG" value={season.ba != null && season.ob != null && season.sl != null ? `${fmt3(season.ba)} / ${fmt3(season.ob)} / ${fmt3(season.sl)}` : '—'} sub={`${rows.length} plate appearances${filterNote}`} />
-        <Tile label="OPS" value={season.op != null ? fmt3(season.op) : '—'} sub={season.is != null ? `ISO ${fmt3(season.is)}` : 'not enough at-bats'} />
-        <Tile label="Home runs" value={season.hr != null ? String(season.hr) : '—'} sub={season.babip != null ? `BABIP ${fmt3(season.babip)}` : 'BABIP needs 20 balls in play'} />
-      </div>
-      <div className="pl-grid-2">
-        <Card title="AVG, OBP and SLG" note="batting line · rolling">
-          {noSample ? empty('Not enough plate appearances in this filter yet.') : (
-            <TrendLines data={chart} fmt={fmt3} height={200}
-              lines={[{ key: 'ba', label: 'AVG', color }, { key: 'ob', label: 'OBP', color: '#1D9E75' }, { key: 'sl', label: 'SLG', color: '#7F77DD' }]}
-              baselines={[{ y: season.ba, color, label: 'Season AVG' }, { y: season.ob, color: '#1D9E75', label: 'Season OBP' }, { y: season.sl, color: '#7F77DD', label: 'Season SLG' }]} />
-          )}
-        </Card>
-        <Card title="OPS and isolated power" note="rolling · ISO = SLG − AVG">
-          {noSample ? empty('Not enough plate appearances in this filter yet.') : (
-            <TrendLines data={chart} fmt={fmt3} height={200}
-              lines={[{ key: 'op', label: 'OPS', color }, { key: 'is', label: 'ISO', color: '#D4533B' }]}
-              baselines={[{ y: season.op, color, label: 'Season OPS' }, { y: season.is, color: '#D4533B', label: 'Season ISO' }]} />
-          )}
-        </Card>
-      </div>
-      <Foot>Counted from his plate appearances: AVG = hits per at-bat, OBP = hits, walks and hit-by-pitch per plate appearance (sacrifice bunts left out), SLG = total bases per at-bat. A window needs 10+ at-bats (20+ plate appearances for OBP) or the line has a gap, so use the 25 and 50 PA windows for these.</Foot>
-
-      {/* contact quality */}
-      <div className="pl-grid-3">
-        {mini('xwOBA', 'rolling', 'xw', fmt3, season.xw)}
-        {mini('Hard-hit %', '95+ mph · rolling', 'hh', fmtPct, season.hh)}
-        {mini('Barrel %', 'rolling', 'br', fmtPct1, season.br)}
-      </div>
-      <Foot>xwOBA = Statcast&apos;s estimate from exit speed and launch angle on contact, plus walks (.69) and hit-by-pitch (.72) at standard weights and strikeouts at 0; intentional walks, sacrifice bunts and untracked contact are left out. Hard-hit and barrel rates need 5+ tracked balls in a window or the line has a gap.</Foot>
-
-      {/* process */}
-      <div className="pl-grid-2">
-        <Card title="Chase % and whiff %" note="process · lower is better">
-          {noSample ? empty('Not enough plate appearances in this filter yet.') : (
-            <TrendLines data={chart} fmt={fmtPct} height={190}
-              lines={[{ key: 'ch', label: 'Chase %', color }, { key: 'wh', label: 'Whiff %', color: '#D4533B' }]}
-              baselines={[{ y: season.ch, color, label: 'Season chase' }, { y: season.wh, color: '#D4533B', label: 'Season whiff' }]} />
-          )}
-        </Card>
-        <Card title="Walk % and strikeout %" note="rolling">
-          {noSample ? empty('Not enough plate appearances in this filter yet.') : (
-            <TrendLines data={chart} fmt={fmtPct} height={190}
-              lines={[{ key: 'bb', label: 'BB %', color: '#1D9E75' }, { key: 'k', label: 'K %', color: '#B23A2E' }]}
-              baselines={[{ y: season.bb, color: '#1D9E75', label: 'Season BB' }, { y: season.k, color: '#B23A2E', label: 'Season K' }]} />
-          )}
-        </Card>
-      </div>
-      <Foot>Chase = swings at pitches outside the zone ÷ pitches outside the zone. Whiff = swings and misses ÷ swings (foul tips count as misses). Windows need 15+ swings / out-of-zone pitches to plot.</Foot>
+      {/* the 2 x 6 grid: every rolling metric on the surface */}
+      {noSample ? <Card>{empty('Not enough plate appearances in this filter yet.')}</Card> : <MetricGrid data={chart} metrics={metrics} />}
+      <Foot>Each tile averages his last {win} plate appearances{filterNote}; the dashed line is his {filter === 'all' ? 'season' : 'split'} mark and the arrow is how far the latest value is from it (green is the good direction, red the bad one; chase, whiff and strikeouts are better lower). Counted from his plate appearances: AVG = hits per at-bat, OBP = hits, walks and hit-by-pitch per plate appearance (sacrifice bunts left out), SLG = total bases per at-bat, ISO = SLG − AVG. xwOBA is Statcast&apos;s estimate from exit speed and launch angle on contact, plus walks (.69) and hit-by-pitch (.72) and strikeouts at 0. Hard-hit and barrel need 5+ tracked balls in a window, AVG and SLG 10+ at-bats, OBP 20+ plate appearances, and chase and whiff 15+ swings or pitches; a tile with no point has too small a sample, not a zero. Small windows are noisy by design: use 25 or 50 PA for the batting line.</Foot>
 
       {/* shape */}
       <div className="pl-grid-2">

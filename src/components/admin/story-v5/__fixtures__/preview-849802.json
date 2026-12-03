@@ -48,7 +48,7 @@
     "pitcherName": "Jacob Misiorowski",
     "pitcherLast": "Misiorowski",
     "teamId": 158,
-    "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/694819/headshot/67/current",
+    "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/694819/headshot/67/current",
     "inning": 1,
     "half": "top",
     "gameLabel": "GAME 1",
@@ -277,7 +277,7 @@
       "text": "Yelich triples, Chourio scores",
       "batterId": 592885,
       "batterName": "Yelich",
-      "batterHeadshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/592885/headshot/67/current",
+      "batterHeadshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/592885/headshot/67/current",
       "throwerId": null,
       "throwerName": null,
       "battingSide": "home",
@@ -315,7 +315,7 @@
       "text": "Contreras singles, Yelich scores",
       "batterId": 661388,
       "batterName": "Contreras",
-      "batterHeadshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/661388/headshot/67/current",
+      "batterHeadshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/661388/headshot/67/current",
       "throwerId": null,
       "throwerName": null,
       "battingSide": "home",
@@ -353,7 +353,7 @@
       "text": "Hicks grounds out, Aranda scores",
       "batterId": 689414,
       "batterName": "Hicks",
-      "batterHeadshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/689414/headshot/67/current",
+      "batterHeadshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/689414/headshot/67/current",
       "throwerId": null,
       "throwerName": null,
       "battingSide": "away",
@@ -402,7 +402,7 @@
       "text": "Contreras throws out Mesa Jr. at third",
       "batterId": 650490,
       "batterName": "Díaz",
-      "batterHeadshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/650490/headshot/67/current",
+      "batterHeadshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/650490/headshot/67/current",
       "throwerId": 661388,
       "throwerName": "William Contreras",
       "battingSide": "away",
@@ -434,7 +434,7 @@
       "text": "Contreras throws out Aranda at second",
       "batterId": 802415,
       "batterName": "Simpson",
-      "batterHeadshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/802415/headshot/67/current",
+      "batterHeadshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/802415/headshot/67/current",
       "throwerId": 661388,
       "throwerName": "William Contreras",
       "battingSide": "away",
@@ -472,7 +472,7 @@
       "text": "Chourio singles, Pratt scores",
       "batterId": 694192,
       "batterName": "Chourio",
-      "batterHeadshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/694192/headshot/67/current",
+      "batterHeadshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/694192/headshot/67/current",
       "throwerId": null,
       "throwerName": null,
       "battingSide": "home",
@@ -510,7 +510,7 @@
       "text": "Hicks grounds out, Mateo scores",
       "batterId": 689414,
       "batterName": "Hicks",
-      "batterHeadshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/689414/headshot/67/current",
+      "batterHeadshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/689414/headshot/67/current",
       "throwerId": null,
       "throwerName": null,
       "battingSide": "away",
@@ -584,7 +584,7 @@
       "last": "Rasmussen",
       "hand": "R",
       "teamId": 139,
-      "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/656876/headshot/67/current",
+      "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/656876/headshot/67/current",
       "arsenal": [
         {
           "code": "FC",
@@ -1485,7 +1485,7 @@
       "last": "Henderson",
       "hand": "R",
       "teamId": 158,
-      "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/701656/headshot/67/current",
+      "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/701656/headshot/67/current",
       "arsenal": [
         {
           "code": "FF",
@@ -2840,7 +2840,7 @@
           "oaa": 4,
           "mainPos": "1B",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/666018/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/666018/headshot/67/current"
         },
         {
           "pos": "2B",
@@ -2850,7 +2850,7 @@
           "oaa": -6,
           "mainPos": "2B",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/810938/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/810938/headshot/67/current"
         },
         {
           "pos": "3B",
@@ -2860,7 +2860,7 @@
           "oaa": -12,
           "mainPos": "3B",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/691406/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/691406/headshot/67/current"
         },
         {
           "pos": "SS",
@@ -2870,7 +2870,7 @@
           "oaa": -3,
           "mainPos": "SS",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/670764/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/670764/headshot/67/current"
         },
         {
           "pos": "LF",
@@ -2880,7 +2880,7 @@
           "oaa": 9,
           "mainPos": "LF",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/802415/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/802415/headshot/67/current"
         },
         {
           "pos": "CF",
@@ -2890,7 +2890,7 @@
           "oaa": 13,
           "mainPos": "RF",
           "offPosition": true,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/676356/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/676356/headshot/67/current"
         },
         {
           "pos": "RF",
@@ -2900,7 +2900,7 @@
           "oaa": 8,
           "mainPos": "RF",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/683748/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/683748/headshot/67/current"
         }
       ],
       "teamOaa": -2,
@@ -2922,7 +2922,7 @@
           "oaa": -8,
           "mainPos": "1B",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/641343/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/641343/headshot/67/current"
         },
         {
           "pos": "2B",
@@ -2932,7 +2932,7 @@
           "oaa": 16,
           "mainPos": "2B",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/668930/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/668930/headshot/67/current"
         },
         {
           "pos": "3B",
@@ -2942,7 +2942,7 @@
           "oaa": -11,
           "mainPos": "SS",
           "offPosition": true,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/666152/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/666152/headshot/67/current"
         },
         {
           "pos": "SS",
@@ -2952,7 +2952,7 @@
           "oaa": 1,
           "mainPos": "SS",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/806198/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/806198/headshot/67/current"
         },
         {
           "pos": "LF",
@@ -2962,7 +2962,7 @@
           "oaa": 7,
           "mainPos": "LF",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/694192/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/694192/headshot/67/current"
         },
         {
           "pos": "CF",
@@ -2972,7 +2972,7 @@
           "oaa": 7,
           "mainPos": "CF",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/669003/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/669003/headshot/67/current"
         },
         {
           "pos": "RF",
@@ -2982,7 +2982,7 @@
           "oaa": 1,
           "mainPos": "RF",
           "offPosition": false,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/686217/headshot/67/current"
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/686217/headshot/67/current"
         }
       ],
       "teamOaa": 7,
@@ -3001,7 +3001,7 @@
           "name": "Steven Matz",
           "last": "Matz",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/571927/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/571927/headshot/67/current",
           "pitches": 31,
           "ip": "1.2"
         },
@@ -3010,7 +3010,7 @@
           "name": "Kevin Kelly",
           "last": "Kelly",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/687330/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/687330/headshot/67/current",
           "pitches": 12,
           "ip": "0.1"
         },
@@ -3019,7 +3019,7 @@
           "name": "Garrett Cleavinger",
           "last": "Cleavinger",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/664076/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/664076/headshot/67/current",
           "pitches": 10,
           "ip": "0.2"
         },
@@ -3028,7 +3028,7 @@
           "name": "Cole Sulser",
           "last": "Sulser",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/642121/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/642121/headshot/67/current",
           "pitches": 4,
           "ip": "0.1"
         }
@@ -3039,7 +3039,7 @@
           "name": "Aaron Ashby",
           "last": "Ashby",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/676879/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/676879/headshot/67/current",
           "pitches": 20,
           "ip": "1.2"
         },
@@ -3048,7 +3048,7 @@
           "name": "Trevor Megill",
           "last": "Megill",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/656730/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/656730/headshot/67/current",
           "pitches": 20,
           "ip": "1.0"
         },
@@ -3057,7 +3057,7 @@
           "name": "Abner Uribe",
           "last": "Uribe",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/682842/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/682842/headshot/67/current",
           "pitches": 15,
           "ip": "1.1"
         }
@@ -3072,7 +3072,7 @@
           "name": "Steven Matz",
           "last": "Matz",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/571927/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/571927/headshot/67/current",
           "p3": 31,
           "byDate": [
             0,
@@ -3088,7 +3088,7 @@
           "name": "Kevin Kelly",
           "last": "Kelly",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/687330/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/687330/headshot/67/current",
           "p3": 12,
           "byDate": [
             0,
@@ -3104,7 +3104,7 @@
           "name": "Garrett Cleavinger",
           "last": "Cleavinger",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/664076/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/664076/headshot/67/current",
           "p3": 10,
           "byDate": [
             0,
@@ -3120,7 +3120,7 @@
           "name": "Cole Sulser",
           "last": "Sulser",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/642121/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/642121/headshot/67/current",
           "p3": 4,
           "byDate": [
             0,
@@ -3136,7 +3136,7 @@
           "name": "Tyler Wells",
           "last": "Wells",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/669330/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/669330/headshot/67/current",
           "p3": 0,
           "byDate": [
             0,
@@ -3152,7 +3152,7 @@
           "name": "Cam Booser",
           "last": "Booser",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/592155/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/592155/headshot/67/current",
           "p3": 0,
           "byDate": [
             0,
@@ -3168,7 +3168,7 @@
           "name": "Bryan Baker",
           "last": "Baker",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/641329/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/641329/headshot/67/current",
           "p3": 0,
           "byDate": [
             0,
@@ -3184,7 +3184,7 @@
           "name": "Ian Seymour",
           "last": "Seymour",
           "teamId": 139,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/693855/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/693855/headshot/67/current",
           "p3": 0,
           "byDate": [
             0,
@@ -3202,7 +3202,7 @@
           "name": "Trevor Megill",
           "last": "Megill",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/656730/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/656730/headshot/67/current",
           "p3": 20,
           "byDate": [
             0,
@@ -3218,7 +3218,7 @@
           "name": "Aaron Ashby",
           "last": "Ashby",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/676879/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/676879/headshot/67/current",
           "p3": 20,
           "byDate": [
             0,
@@ -3234,7 +3234,7 @@
           "name": "Abner Uribe",
           "last": "Uribe",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/682842/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/682842/headshot/67/current",
           "p3": 15,
           "byDate": [
             0,
@@ -3250,7 +3250,7 @@
           "name": "DL Hall",
           "last": "Hall",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/669084/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/669084/headshot/67/current",
           "p3": 0,
           "byDate": [
             0,
@@ -3266,7 +3266,7 @@
           "name": "Dustin May",
           "last": "May",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/669160/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/669160/headshot/67/current",
           "p3": 0,
           "byDate": [
             0,
@@ -3282,7 +3282,7 @@
           "name": "JoJo Romero",
           "last": "Romero",
           "teamId": 158,
-          "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/668941/headshot/67/current",
+          "headshot": "https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/668941/headshot/67/current",
           "p3": 0,
           "byDate": [
             0,

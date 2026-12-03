@@ -19,6 +19,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getLiveFeed } from '@/lib/mlb-live-feed'
 import { computeLiveSuperlatives } from '@/lib/postgame-aggregate'
 import type { LiveSuperlativesPayload } from '@/types/postgame'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(
   _req: NextRequest,
@@ -43,5 +44,5 @@ export async function GET(
     asOfInning,
     isFinal,
   }
-  return NextResponse.json(payload)
+  return publicJson(payload, 60)
 }

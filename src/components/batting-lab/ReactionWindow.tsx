@@ -39,7 +39,7 @@ type PlayerResult = { id: number; fullName: string; primaryPosition: string }
 type PitchOption = { pitchType: string; name: string; avgVelo: number; avgExtension: number | null; avgEffectiveSpeed: number | null; count: number }
 
 function mlbHeadshot(id: number | string): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
 }
 function ftPerSec(mph: number): number { return mph * (5280 / 3600) }
 function computeWindow(veloMph: number, extensionFt: number) {

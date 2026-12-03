@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic    = 'force-dynamic'
 export const revalidate = 0
@@ -69,7 +70,7 @@ export async function GET(request: Request) {
     }
 
     log.debug('spray-chart', `${balls.length} balls parsed for player ${playerId}`)
-    return NextResponse.json({ balls })
+    return publicJson({ balls }, 3600)
   } catch (err) {
     log.error('spray-chart', 'spray-chart failed', err)
     return NextResponse.json({ balls: [] })

@@ -146,7 +146,7 @@ const PostseasonBracketCard = forwardRef<HTMLDivElement, PostseasonBracketCardPr
 
       <div className="pb-head">
         <div className="pb-brand">
-          <span className="pb-mk">⊕</span>
+          
           <span className="pb-nm">X9LAB</span>
           <span className="pb-kick">Postseason · {year}</span>
         </div>

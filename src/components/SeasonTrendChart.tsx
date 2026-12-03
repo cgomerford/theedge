@@ -20,7 +20,7 @@ const METRICS: { key: PlottableMetric; label: string; format: (v: number) => str
 const FALLBACK_COLORS = ['#FF5722', '#1A1A1A', '#2563EB', '#15803D']
 
 function headshotUrl(personId: number): string {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_180,q_auto:best/v1/people/${personId}/headshot/67/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_180,q_auto:best/v1/people/${personId}/headshot/67/current`
 }
 
 export default function SeasonTrendChart({ players }: { players: SelectedPlayer[] }) {

@@ -22,13 +22,13 @@ export type Openable = { feature: string; entityId: string }
 
 export type LabWho = { lab: 'batting' | 'pitching'; name: string }
 
-export function ProGateRow({ tier, source, openable, noButton, lockedLine, who }: { tier: Exclude<ViewerTier, 'pro'>; source: string; openable?: Openable; noButton?: boolean; lockedLine?: string; who?: LabWho }) {
+export function ProGateRow({ tier, source, openable, noButton, lockedLine, who, onOpened }: { tier: Exclude<ViewerTier, 'pro'>; source: string; openable?: Openable; noButton?: boolean; lockedLine?: string; who?: LabWho; onOpened?: () => void }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 20px', borderTop: '1px solid #e7e2d8', borderBottom: '1px solid #e7e2d8', padding: '14px 0', marginTop: 12 }}>
       {tier === 'member' && openable ? (
         <>
           <span style={{ fontSize: 15, fontWeight: 700, color: '#1A1A1A' }}>One full look a day, free.</span>
-          <OpenLookButton feature={openable.feature} entityId={openable.entityId}>{OPEN_LINE}</OpenLookButton>
+          <OpenLookButton feature={openable.feature} entityId={openable.entityId} onOpened={onOpened}>{OPEN_LINE}</OpenLookButton>
         </>
       ) : tier === 'member' ? (
         <>

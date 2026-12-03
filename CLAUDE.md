@@ -132,7 +132,7 @@ Live fan-out to external APIs during page render was the root cause of every per
   - Image exports (Satori/OG cards in `src/lib/postgame/cards/`) can't read CSS variables and still bundle their own font files; when you next touch them, load **Red Hat only** (Red Hat Display static TTFs 400/700/800 are bundled).
 - **NFL (and every new sport) must use this same design system** — fonts, colours, `Section`/`Card`/`Tile`/`RankBars`, the `ProPanel` Pro pattern and the team-coloured-hero page shape. Read `DESIGN_SYSTEM.md` (incl. its §7 NFL checklist) before building any NFL page; reuse the shared components instead of restyling. NFL ranks are among **32** clubs, not 30.
 - **Rounded cards (14px) on team / player pages** (the old "zero border-radius" rule is retired for these; other legacy pages keep their existing style until they are redesigned)
-- Section markers: the x9 logo mark (`XMark`) replaces `§` everywhere (George, 2026-10-25); `⊕` kickers stay
+- Section markers: the x9 logo mark (`XMark`) replaces `§` everywhere (George, 2026-10-25). The `⊕` glyph is retired: removed from every page, card and export (George, 2026-11-24); do not add it back
 - Prefer visual, mobile-friendly deliverables. Mobile rendering pass is still outstanding.
 
 ---

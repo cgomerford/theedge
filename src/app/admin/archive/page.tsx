@@ -213,7 +213,7 @@ export default async function AdminArchive({
         {/* ── TOPBAR ─────────────────────────────────────── */}
         <div className="topbar">
           <div className="brand">
-            <span className="mark">⊕</span> X9LAB <span className="sub">/ admin / archive</span>
+            X9LAB <span className="sub">/ admin / archive</span>
           </div>
           <div className="topmeta">
             Slate {fmtDate(slateDate)} · <a href="/admin/dashboard" style={{ color: 'inherit' }}>← Dashboard</a>
@@ -270,13 +270,13 @@ export default async function AdminArchive({
                     <div className="extremes">
                       {perf.best && (
                         <div>
-                          <span className="ok">BEST ⊕</span> {perf.best.matchup}{' '}
+                          <span className="ok">BEST</span> {perf.best.matchup}{' '}
                           {perf.best.factor_count}/8 — {perf.best.detail}
                         </div>
                       )}
                       {perf.worst && (
                         <div>
-                          <span className="miss">MISS ⊕</span> {perf.worst.matchup}{' '}
+                          <span className="miss">MISS</span> {perf.worst.matchup}{' '}
                           {perf.worst.factor_count}/8 — {perf.worst.detail}
                         </div>
                       )}
@@ -439,7 +439,7 @@ export default async function AdminArchive({
         </section>
 
         <div className="footnote">
-          ⊕ Internal tool — guarded, not indexed. The <b>Yesterday</b> box is your honest scoreboard (your eyes only).
+          Internal tool — guarded, not indexed. The <b>Yesterday</b> box is your honest scoreboard (your eyes only).
         </div>
       </div>
     </main>

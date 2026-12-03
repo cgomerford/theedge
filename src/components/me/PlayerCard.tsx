@@ -1,5 +1,6 @@
 // src/components/me/PlayerCard.tsx: one followed player: header (headshot, name, team and position), last or next game, the season's eight stat tiles, Statcast percentiles (free 3 plus
 // Pro placeholders), the best-skill line, and unfollow. Server component. Headshots and club marks stay (George, 2026-10-29). Missing values show "pending"; nothing is invented.
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { Headshot, TeamMark } from '@/components/home/Logo'
 import UnfollowButton from '@/components/pro/UnfollowButton'
@@ -22,7 +23,7 @@ export default function PlayerCard({ p, block, isPro, inSeason, thisYear }: { p:
   const statText = best && p.raw[best.stat] && p.raw[best.stat] !== 'pending' ? `${p.raw[best.stat]} ${UNIT[best.stat]}` : null
   return (
     <article style={{ ...CARD, padding: 16, display: 'flex', flexDirection: 'column' }}>
-      <Link href={`/mlb/players/${p.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none', minWidth: 0 }}>
+      <Link href={playerPath(p.id, p.name)} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none', minWidth: 0 }}>
         <Headshot id={p.id} name={p.name} size={44} />
         <span style={{ minWidth: 0, flex: 1 }}>
           <b style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: '-0.01em', lineHeight: 1.15, fontFamily: SANS }}>{p.name}</b>

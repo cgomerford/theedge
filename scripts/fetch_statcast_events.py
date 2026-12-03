@@ -72,6 +72,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--end-date", type=str, default=None, help="YYYY-MM-DD, defaults to yesterday")
     parser.add_argument("--batted-only", action="store_true",
                         help="Only write batted_ball_events (skip the much larger pitch_events table)")
+    parser.add_argument("--pitches-only", action="store_true",
+                        help="Only write pitch_events (skip batted_ball_events): used by the historical backfill so older seasons do not change the batted-ball boards")
     return parser.parse_args()
 
 
@@ -147,6 +149,7 @@ def build_pitch_events(df: pd.DataFrame) -> list[dict]:
             "pfx_x": _num(r, "pfx_x", 3), "pfx_z": _num(r, "pfx_z", 3),
             "effective_speed": _num(r, "effective_speed", 1), "release_spin_rate": _int(r, "release_spin_rate"),
             "release_extension": _num(r, "release_extension", 2),
+            "arm_angle": _num(r, "arm_angle", 1),   # added 2026-11-13 (migration 20261113110000); older rows stay NULL until a date range is re-run
             "release_pos_x": _num(r, "release_pos_x", 2), "release_pos_z": _num(r, "release_pos_z", 2),
             "launch_speed": _num(r, "launch_speed", 1), "launch_angle": _num(r, "launch_angle", 1),
             "bb_type": r.get("bb_type") if isinstance(r.get("bb_type"), str) else None,
@@ -227,13 +230,15 @@ def main() -> None:
     if df is None:
         sys.exit(0)  # not an error — just nothing to do (off-day, etc.)
 
+    if args.pitches_only and "game_type" in df.columns:
+        df = df[df["game_type"] == "R"]   # the lab's tables are regular season only
     pitch_rows = [] if args.batted_only else build_pitch_events(df)
-    batted_rows = build_batted_ball_events(df)
+    batted_rows = [] if args.pitches_only else build_batted_ball_events(df)
 
     if sanity_check_and_confirm("pitch_events", pitch_rows):
         upsert_batched("pitch_events", pitch_rows, on_conflict="game_pk,at_bat_number,pitch_number")
 
-    if sanity_check_and_confirm("batted_ball_events", batted_rows):
+    if batted_rows and sanity_check_and_confirm("batted_ball_events", batted_rows):
         upsert_batched("batted_ball_events", batted_rows, on_conflict="game_pk,at_bat_number,pitch_number")
 
     print("\nDone.")

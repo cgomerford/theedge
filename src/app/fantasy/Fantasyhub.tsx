@@ -740,7 +740,7 @@ export default function FantasyHub({
         {!isPro && (
           <section className="rounded-2xl bg-[#1A1A1A] p-6 sm:p-8 mb-4">
             <div className="font-mono text-[10px] uppercase tracking-widest text-[#FDE047] font-bold mb-2">
-              ⊕ Pro · Founding 100
+              Pro · Founding 100
             </div>
             <h2 className="font-serif text-2xl text-white mb-2">You&apos;re seeing the free three. The rest is Pro.</h2>
             <p className="font-serif text-stone-400 text-[14px] max-w-2xl mb-5">

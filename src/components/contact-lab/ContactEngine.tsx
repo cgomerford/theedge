@@ -7,6 +7,8 @@
 // the batted-ball count and a reliability badge, every chart has a source/method footnote. Sign-up gate only (the page
 // checks it); no Pro data. Descriptions only.
 
+import { labPath } from '@/lib/player-slug'
+
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { C, Card, Empty, Foot, Section } from '@/components/team/ui'
@@ -84,7 +86,7 @@ export default function ContactEngine({ leaders, initialSelected = null }: { lea
                 return (
                   <tr key={r.id} onClick={() => setSelected(r.id)} style={{ cursor: 'pointer', background: r.id === selected ? '#fffdf3' : undefined }}>
                     <td className="m">{i + 1}</td>
-                    <td><Link href={`/mlb/lab/batting-lab/${r.id}/contact`} className="ce-nm">{r.name}</Link> <span className="m">{r.team ?? ''}</span></td>
+                    <td><Link href={`${labPath('batting', r.id, r.name)}/contact`} className="ce-nm">{r.name}</Link> <span className="m">{r.team ?? ''}</span></td>
                     <td className="r">{pct(r.barrel)}</td><td className="r">{pct(r.pullAir)}</td><td className="r">{pct(r.pull)}</td><td className="r">{pct(r.gb)}</td><td className="r">{fmt(r.n)}</td>
                     <td>{t && <span className="ce-badge"><i style={{ background: t === 'stable' ? C.good : t === 'moderate' ? '#E0A800' : C.faint }} />{TIER_LABEL[t]} <small>n = {fmt(r.n)}</small></span>}</td>
                   </tr>

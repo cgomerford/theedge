@@ -7,6 +7,7 @@
 
 'use client'
 
+import BaseTrot from '@/components/BaseTrot'
 import { useEffect, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, LineChart, Line } from 'recharts'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -27,20 +28,7 @@ type SeasonStatcastRow = {
 const PITCH_COLORS: Record<string, string> = PITCH_COLOR // shared palette (src/lib/lab/pitch-meta.ts)
 
 function Skeleton({ label }: { label: string }) {
-  return (
-    <div className="bg-white border border-stone-200 rounded-xl p-5">
-      <p className="font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-4">{label}</p>
-      <div className="h-52 flex items-center justify-center">
-        <motion.div
-          animate={{ opacity: [0.3, 0.7, 0.3] }}
-          transition={{ duration: 1.4, repeat: Infinity }}
-          className="font-mono text-[10px] text-stone-300 uppercase tracking-widest"
-        >
-          Pulling season-by-season Statcast — first visit takes a moment…
-        </motion.div>
-      </div>
-    </div>
-  )
+  return <BaseTrot what={label} />
 }
 
 export default function StatcastHistoryPanel({

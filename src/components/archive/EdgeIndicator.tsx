@@ -980,7 +980,7 @@ const [pinned, setPinned] = useState(false)
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div>
-                <div style={{ fontSize: 9, textTransform: 'uppercase' as const, letterSpacing: '.06em', color: '#888', marginBottom: 2, fontWeight: 600 }}>⊕ Pro — full drill-down</div>
+                <div style={{ fontSize: 9, textTransform: 'uppercase' as const, letterSpacing: '.06em', color: '#888', marginBottom: 2, fontWeight: 600 }}>Pro — full drill-down</div>
                 <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{meta.proTeaser}</div>
               </div>
               <a href="/pricing" onClick={(e) => e.stopPropagation()} style={{ flexShrink: 0, fontSize: 10, fontWeight: 600, padding: '5px 12px', background: '#1A1A1A', color: '#FDE047', borderRadius: 6, textDecoration: 'none', whiteSpace: 'nowrap' as const }}>
@@ -1228,7 +1228,7 @@ export default function EdgeIndicatorV6(props: EdgeIndicatorV6Props) {
 
           {!isPro && (
             <div style={{ margin: '4px 0 14px', background: '#1A1A1A', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontSize: 10, color: '#FDE047', fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '.06em', marginBottom: 5 }}>⊕ Pro · Founding 100</div>
+              <div style={{ fontSize: 10, color: '#FDE047', fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '.06em', marginBottom: 5 }}>Pro · Founding 100</div>
               <div style={{ fontSize: 12, color: 'rgba(250,248,243,.8)', lineHeight: 1.5, marginBottom: 8 }}>
                 Full drill-down on every factor — every stat behind the bars.
               </div>
@@ -1257,7 +1257,7 @@ export default function EdgeIndicatorV6(props: EdgeIndicatorV6Props) {
 
       {/* Footer */}
       <div style={{ padding: '8px 16px', borderTop: '0.5px solid var(--border)', background: SAND, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' as const, gap: 4 }}>
-        <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>⊕ x9Lab · Information only · Not betting advice</span>
+        <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>x9Lab · Information only · Not betting advice</span>
         <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>Percentile ranks vs MLB this season</span>
       </div>
     </div>

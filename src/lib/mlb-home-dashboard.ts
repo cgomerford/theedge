@@ -76,6 +76,19 @@ export async function getSeasonState(date = etDate()): Promise<SeasonState> {
   return { state, year, today: date, nextStart, lastFinal }
 }
 
+/** Finished postseason games of a season (Wild Card to World Series), for the hub's "look back" cards when nothing is on tonight. null when the MLB API fails. */
+export async function getPostseasonFinals(year: number): Promise<any[] | null> {
+  const j = await getJson(`${API}/schedule?sportId=1&startDate=${year}-09-20&endDate=${year + 1}-01-15&gameType=F,D,L,W&hydrate=team`, 'getPostseasonFinals')
+  if (!j) return null
+  return (j.dates ?? []).flatMap((d: any) => d.games ?? []).filter((g: any) => g.status?.abstractGameState === 'Final')
+}
+
+/** Raw schedule games for one day with team abbreviations and probable pitchers, for the /mlb hub snapshot (src/lib/mlb-hub/snapshot.ts). null when the MLB API fails. */
+export async function getScheduleWithProbables(date: string): Promise<any[] | null> {
+  const j = await getJson(`${API}/schedule?sportId=1&date=${date}&hydrate=team,probablePitcher`, 'getScheduleWithProbables')
+  return j ? (j.dates?.[0]?.games ?? []) : null
+}
+
 // ─── Today's games ────────────────────────────────────────────────────────────
 
 export type GameGroup = 'live' | 'upcoming' | 'final'
@@ -294,9 +307,9 @@ export type PostLeader = { id: number; name: string; team: string; value: number
 export type PostLeaderGroup = { label: string; unit: string; rows: PostLeader[] }
 
 /** Top 3 in the postseason so far: home runs and RBI (hitting), strikeouts (pitching). `games` is the sample behind each number. */
-export async function getPostseasonLeaders(year: number): Promise<PostLeaderGroup[]> {
+export async function getPostseasonLeaders(year: number, limit = 3): Promise<PostLeaderGroup[]> {
   const one = async (group: 'hitting' | 'pitching', sortStat: string, field: string): Promise<PostLeader[]> => {
-    const j = await getJson(`${API}/stats?stats=season&group=${group}&gameType=P&season=${year}&sportId=1&playerPool=ALL&sortStat=${sortStat}&order=desc&limit=3`, `getPostseasonLeaders ${sortStat}`)
+    const j = await getJson(`${API}/stats?stats=season&group=${group}&gameType=P&season=${year}&sportId=1&playerPool=ALL&sortStat=${sortStat}&order=desc&limit=${limit}`, `getPostseasonLeaders ${sortStat}`)
     return ((j?.stats?.[0]?.splits ?? []) as any[]).map(sp => ({
       id: sp.player?.id, name: sp.player?.fullName ?? '—', team: sp.team?.abbreviation ?? findTeamByName(sp.team?.name ?? '')?.abbrev ?? sp.team?.name ?? '—',
       value: num(sp.stat?.[field]) ?? 0, games: num(sp.stat?.gamesPlayed) ?? 0,

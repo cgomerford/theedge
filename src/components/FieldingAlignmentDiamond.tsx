@@ -85,7 +85,7 @@ function lastName(full: string): string {
 function headshotUrl(playerId: number | null): string | null {
   if (!playerId) return null
   // Official MLB silo headshot (Cloudinary). Falls back to generic silhouette when missing.
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/w_120,d_people:generic:headshot:silo:current.png,q_auto:best,f_auto/v1/people/${playerId}/headshot/silo/current`
+  return `https://img.mlbstatic.com/mlb-images/image/upload/w_120,q_auto:best/v1/people/${playerId}/headshot/67/current`
 }
 
 export default function FieldingAlignmentDiamond({ teamAbbr, teamName, teamColor, fielders }: Props) {
@@ -243,7 +243,7 @@ export default function FieldingAlignmentDiamond({ teamAbbr, teamName, teamColor
                           onError={(e) => {
                             // Fallback to a neutral silhouette if the image fails
                             ;(e.target as HTMLImageElement).src =
-                              'https://img.mlbstatic.com/mlb-photos/image/upload/w_120/v1/people/generic/headshot/silo/current'
+                              'https://img.mlbstatic.com/mlb-images/image/upload/w_120/v1/people/generic/headshot/67/current'
                           }}
                         />
                       ) : (

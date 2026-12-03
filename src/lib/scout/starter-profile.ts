@@ -67,10 +67,16 @@ function habit(label: string, ps: RawPitch[], hand: 'L' | 'R' | null): Habit {
   }
 }
 
-export async function getStarterProfile(pitcherId: number, season: number): Promise<StarterProfile | null> {
+/**
+ * `beforeDate` (YYYY-MM-DD, exclusive) makes the profile point-in-time: only pitches thrown before that day are read, so a scout report for a past game shows the
+ * starter as he stood the day before it. The cut is applied in memory AFTER the pitch log is fetched, so the Savant request and its cache entry are the same
+ * for every game (no extra fetch, no per-date cache key). Left out, the whole season to now is read.
+ */
+export async function getStarterProfile(pitcherId: number, season: number, beforeDate?: string): Promise<StarterProfile | null> {
   const log = await getPitcherPitchLog(pitcherId, season).catch(() => null)
-  if (!log || log.pitches.length === 0) return null
-  const ps = log.pitches
+  if (!log) return null
+  const ps = beforeDate ? log.pitches.filter(p => p.date < beforeDate) : log.pitches
+  if (ps.length === 0) return null
   const byType = new Map<string, number>()
   for (const p of ps) byType.set(p.pitchType, (byType.get(p.pitchType) ?? 0) + 1)
   const types = [...byType.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => ({ t, name: log.pitchNames[t] ?? t, n }))

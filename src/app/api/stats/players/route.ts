@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPitcherStatsTable, getAllBattersSeasonTable, getBatterStatsForPlayer } from '@/lib/stats-data'
 import { searchPeople } from '@/lib/lab'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
 
   if (subject === 'pitcher') {
     const rows = await getPitcherStatsTable({ season, teamId, role: role ?? undefined })
-    return NextResponse.json({ rows })
+    return publicJson({ rows }, 3600)
   }
 
   // ── BATTER: name search — quick single/few-player lookup, any team ──
@@ -41,12 +42,12 @@ export async function GET(req: NextRequest) {
     const rows = await Promise.all(
       hitters.map((p: any) => getBatterStatsForPlayer(p.id, '—', 0, p.fullName, p.primaryPosition))
     )
-    return NextResponse.json({ rows: rows.filter(Boolean) })
+    return publicJson({ rows: rows.filter(Boolean) }, 3600)
   }
 
   // ── BATTER: default — whole league, one bulk call. Team is now a filter,
   // not a precondition. ────────────────────────────────────────────────
   const all = await getAllBattersSeasonTable(season)
   const rows = teamId ? all.filter(r => r.teamId === teamId) : all
-  return NextResponse.json({ rows })
+  return publicJson({ rows }, 3600)
 }

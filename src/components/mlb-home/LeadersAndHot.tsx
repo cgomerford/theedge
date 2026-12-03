@@ -1,3 +1,4 @@
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { Headshot } from '@/components/home/Logo'
 import SmallSample from '@/components/data/SmallSample'
@@ -22,7 +23,7 @@ function LeaderRows({ rows, start }: { rows: MLBStatLeader[]; start: number }) {
   return (
     <div style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
       {rows.map((r, i) => (
-        <Link key={r.personId} href={`/mlb/players/${r.personId}`} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', color: '#1A1A1A', textDecoration: 'none' }}>
+        <Link key={r.personId} href={playerPath(r.personId, r.name)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', color: '#1A1A1A', textDecoration: 'none' }}>
           <span style={{ width: 16, color: MUTED, fontSize: 12 }}>{start + i}</span>
           <Headshot id={r.personId} name={r.name} size={28} />
           <span style={{ flex: 1, minWidth: 0 }}>{r.name} <span style={{ color: MUTED }}>{r.teamAbbr}</span></span>
@@ -33,11 +34,19 @@ function LeaderRows({ rows, start }: { rows: MLBStatLeader[]; start: number }) {
   )
 }
 
-export function Leaders({ groups, season }: { groups: { label: string; rows: MLBStatLeader[] }[]; season: SeasonState }) {
+export function Leaders({ groups, season, layout = 'full' }: { groups: { label: string; rows: MLBStatLeader[] }[]; season: SeasonState; layout?: 'full' | 'paired' }) {
+  const paired = layout === 'paired'
   return (
-    <section aria-labelledby="ld-h" style={{ marginTop: 34 }}>
+    <section aria-labelledby="ld-h" className={paired ? 'ld-paired' : undefined} style={{ marginTop: 34 }}>
       <h2 id="ld-h" style={{ margin: '0 0 10px', fontSize: 24, fontWeight: 800 }}>Leaders</h2>
-      <style>{`.ld-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px}@media (max-width:760px){.ld-grid{grid-template-columns:minmax(0,1fr)}}`}</style>
+      <style>{`
+        .ld-num{font-size:clamp(44px, 6vw, 64px)}
+        .ld-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px}
+        .ld-paired{container-type:inline-size}
+        .ld-paired .ld-num{font-size:clamp(36px, 5vw, 48px)}
+        @container (max-width:860px){.ld-paired .ld-grid{grid-template-columns:minmax(0,1fr)}}
+        @media (max-width:760px){.ld-grid{grid-template-columns:minmax(0,1fr)}}
+      `}</style>
       <div className="ld-grid">
         {groups.map(g => {
           const [top, ...rest] = g.rows
@@ -45,8 +54,8 @@ export function Leaders({ groups, season }: { groups: { label: string; rows: MLB
           return (
             <div key={g.label} style={{ borderTop: '1px solid #e7e2d8', paddingTop: 10 }}>
               <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: '.1em', color: MUTED }}>{g.label}</div>
-              <div style={{ fontSize: 'clamp(44px, 6vw, 64px)', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', margin: '4px 0 8px' }}>{top.statValue}</div>
-              <Link href={`/mlb/players/${top.personId}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#1A1A1A', textDecoration: 'none', fontWeight: 800 }}>
+              <div className="ld-num" style={{ fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', margin: '4px 0 8px' }}>{top.statValue}</div>
+              <Link href={playerPath(top.personId, top.name)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#1A1A1A', textDecoration: 'none', fontWeight: 800 }}>
                 <Headshot id={top.personId} name={top.name} size={32} />{top.name} <span style={{ color: MUTED, fontWeight: 600 }}>{top.teamAbbr}</span>
               </Link>
               <LeaderRows rows={rest.slice(0, 4)} start={2} />
@@ -75,7 +84,7 @@ function HotList({ title, rows }: { title: string; rows: HotRow[] }) {
       {rows.map(r => (
         <div key={r.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8, alignItems: 'center', padding: '8px 0', borderTop: '1px solid #e7e2d8' }}>
           <div style={{ minWidth: 0 }}>
-            <Link href={`/mlb/players/${r.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#1A1A1A', textDecoration: 'none', minWidth: 0 }}>
+            <Link href={playerPath(r.id, r.name)} style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#1A1A1A', textDecoration: 'none', minWidth: 0 }}>
               <Headshot id={r.id} name={r.name} size={36} />
               <span style={{ minWidth: 0 }}>
                 <span style={{ fontWeight: 800 }}>{r.name}</span> <span style={{ color: MUTED, fontSize: 13 }}>{r.team}</span>

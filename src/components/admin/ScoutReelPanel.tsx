@@ -69,7 +69,7 @@ function ThumbImage({ row, context, size }: { row: ScoutRow; context: ScoutVideo
         background: COLORS.stone, color: COLORS.cream, display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontFamily: 'Red Hat Display, sans-serif', fontSize: size * 0.36, fontWeight: 700,
       }}>
-        ⊕
+       
       </div>
     )
   }

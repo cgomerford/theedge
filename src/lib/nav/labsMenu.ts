@@ -13,12 +13,23 @@
 // never a dead link. Stub routes for the 'soon' items still need to be created.
 
 export type LabStatus = 'live' | 'new' | 'soon'
+/** which header menu a lab sits under: Pitching Tools, Batting Tools or Team Centric Tools */
+export type LabGroup = 'pitching' | 'batting' | 'team'
+export const LAB_GROUPS: { key: LabGroup; label: string }[] = [
+  { key: 'pitching', label: 'Pitching Tools' },
+  { key: 'batting', label: 'Batting Tools' },
+  { key: 'team', label: 'Team Centric Tools' },
+]
 
 export type LabsMenuItem = {
   label: string
+  group: LabGroup
   href: string
   status: LabStatus
   blurb?: string
+  /** the hub's lab cards: the one question the lab answers, and a short plain opener that says what is inside (for people who have never opened it) */
+  question?: string
+  opener?: string
   badge?: string
   tabs?: string[]
   /** which placeholder illustration the stub page draws (components/lab/LabArt.tsx) */
@@ -27,48 +38,75 @@ export type LabsMenuItem = {
 
 export const LABS_MENU: LabsMenuItem[] = [
   {
-    label: 'Pitching Lab', href: '/mlb/lab/pitching-lab', status: 'live',
+    label: 'Pitching Lab', group: 'pitching', href: '/mlb/lab/pitching-lab', status: 'live',
+    question: 'How does he get hitters out?', opener: 'Choose any pitcher: what he throws, where he throws it, how each pitch moves and what he does in each count. Every number shows its sample.',
     tabs: ['Overview', 'Arsenal', 'Location Lab', 'Hot Zone Overlay', 'Shape', 'Sequencing', 'H2H', 'Trends'],
   },
   {
-    label: 'Batting Lab', href: '/mlb/lab/batting-lab', status: 'live',
+    label: 'Batting Lab', group: 'batting', href: '/mlb/lab/batting-lab', status: 'live',
+    question: 'What does he do best at the plate?', opener: 'Choose any hitter: which pitches and which parts of the zone he hits hard, when he swings, and how pitchers have worked him.',
     tabs: ['Overview', 'Vs Arsenal', 'Location Lab', 'Hot Zone Overlay', 'Sequencing', 'Trends', 'H2H'],
   },
   {
-    label: 'Pitch Shape Lab', href: '/mlb/lab/pitch-shape', status: 'new', art: 'shape',
+    label: 'Spray Lab', group: 'batting', href: '/mlb/lab/spray', status: 'new',
+    question: 'Does where he hits it change what a hit is worth?', opener: 'Expected stats ignore which way a ball was hit. A pulled fly ball meets a closer wall, so some hitters gain and some lose. See who, with the balls behind it.',
+    tabs: ['Who gains', 'The league', 'Parks', 'One hitter', 'Does it hold up'],
+    blurb: 'Statcast’s xwOBA ignores which way a ball was hit, but a pulled fly ball meets a closer wall. See which hitters that helps, with the balls behind every number.',
+  },
+  {
+    label: 'Pitch Shape Lab', group: 'pitching', href: '/mlb/lab/pitch-shape', status: 'new', art: 'shape',
+    question: "How does a pitch's shape change what hitters do?", opener: 'Speed, ride and run decide how often hitters miss a pitch. Dial in any shape and see what pitches like it have done: swings, misses and results.',
     blurb: 'Dial in a pitch’s velocity, ride, run and arm angle and see what pitches shaped like it have produced.',
   },
   {
-    label: 'x9Stuff Lab', href: '/mlb/lab/stuff', status: 'new',
+    label: 'x9Stuff Lab', group: 'pitching', href: '/mlb/lab/stuff', status: 'soon', badge: 'We are working on it',
     tabs: ['Pitcher', 'Leaderboard', 'How we grade'],
     blurb: 'How a team\'s analytics department grades a pitch before the results come in: Stuff, Command and Overall on a 100 scale, the arsenal and how each pitch moves.',
   },
   {
-    label: 'Rotation Lab', href: '/mlb/lab/rotation', status: 'new',
+    label: 'Situational Craft', group: 'team', href: '/mlb/lab/situational-craft', status: 'new',
+    question: 'How much does the runner ahead of him matter?', opener: "How much of a club's production with runners on came from how fast those runners were, with a simulator that changes only the runner.",
+    tabs: ['Same swing, different legs', 'The league', 'What we tested', 'How it is made'],
+    blurb: 'How much of a club’s runners-on production came from the speed of the runners ahead of its hitters, with a simulator that changes only the runner.',
+  },
+  {
+    label: 'Rotation Lab', group: 'team', href: '/mlb/lab/rotation', status: 'soon', badge: 'We are working on it',
     tabs: ['Rotation', 'Signal board', 'Pitcher detail', 'Around the league'],
     blurb: 'Any club\'s rotation as a dashboard: fastball speed, pitch counts, rest and arm slot for each starter, with the signals that point to fatigue.',
   },
   {
-    label: 'Sequencing Lab', href: '/mlb/lab/sequencing', status: 'new',
+    label: 'Three True Outcomes Lab', group: 'batting', href: '/mlb/lab/true-outcomes', status: 'new',
+    question: 'How much do strikeouts, walks and home runs explain?', opener: 'Every hitter placed between the three outcomes no fielder touches, on one map you can repaint with other measures.',
+    tabs: ['The triangle', 'Every measure', 'What explains production', 'Trait or result', 'Leaderboard'],
+    blurb: 'Every hitter placed between strikeouts, walks and home runs on a heat map you can repaint with wOBA, barrel rate, exit velocity and air pull, to show how much the three outcomes explain.',
+  },
+  {
+    label: 'The MLB test', group: 'team', href: '/mlb/lab/mlb-test', status: 'soon', badge: 'We are working on it',
+    tabs: ['Who he faced', 'Best opponents', 'Situations', 'Second look'],
+    blurb: 'How a minor leaguer, from Single-A to Triple-A, has done against opponents who went on to the majors, and against those who did not, level by level, with the plate appearances behind every number.',
+  },
+  {
+    label: 'Sequencing Lab', group: 'pitching', href: '/mlb/lab/sequencing', status: 'new',
+    question: 'What does he throw next?', opener: 'What a pitcher throws after each pitch, in each count and with two strikes, and where he goes with it. Compare any two pitchers.',
     tabs: ['Compare pitchers', 'Pitcher', 'League', 'Second Look', 'Game Plan Card'],
     blurb: 'Compare how every pitcher sequences: what he throws after each pitch, in each count and with two strikes, and where he goes.',
   },
   {
-    label: 'Swing Decisions', href: '/mlb/lab/swing-decisions', status: 'soon', art: 'zones',
+    label: 'Swing Decisions', group: 'batting', href: '/mlb/lab/swing-decisions', status: 'soon', art: 'zones',
     blurb: 'Does each hitter swing at the right pitches? We’ll show the runs his swing-or-take choices gain or lose per 100 pitches, zone by zone.',
   },
   {
-    label: 'vs 95+', href: '/mlb/lab/velocity', status: 'soon', art: 'bars',
+    label: 'vs 95+', group: 'batting', href: '/mlb/lab/velocity', status: 'soon', art: 'bars',
     blurb: 'How does each hitter handle high-velocity pitching? We’ll show his results and contact quality against 95+ mph pitches.',
   },
   {
-    label: 'Alignment Shifter', href: '/mlb/lab/alignment', status: 'soon', badge: 'Phase 3', art: 'field',
+    label: 'Alignment Shifter', group: 'team', href: '/mlb/lab/alignment', status: 'soon', badge: 'We are working on it', art: 'field',
     blurb: 'Where does a defense line up against each hitter, and how has that changed? We’ll show the alignments and what happened on balls in play.',
   },
   {
-    label: 'AI Analyst', href: '/mlb/lab/ask', status: 'soon', badge: 'Phase 3', art: 'chat',
+    label: 'AI Analyst', group: 'team', href: '/mlb/lab/ask', status: 'soon', badge: 'We are working on it', art: 'chat',
     blurb: 'Ask a plain-English question about any pitcher, hitter or matchup and get an answer built from the same Statcast data behind the labs.',
   },
 ]
 
-export const STATUS_LABEL: Record<LabStatus, string> = { live: 'Live', new: 'New', soon: 'Soon' }
+export const STATUS_LABEL: Record<LabStatus, string> = { live: 'Live', new: 'New', soon: 'We are working on it' }

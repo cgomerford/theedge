@@ -209,7 +209,7 @@ export default function StatCardPanel({ data }: Props) {
         className="w-full flex items-center justify-between px-4 py-3 text-left"
       >
         <span className="text-xs font-mono uppercase tracking-widest font-bold text-stone-900">
-          ⊕ Stat Card Generator
+          Stat Card Generator
         </span>
         <span className="text-xs font-mono text-stone-400">{open ? '▴ Close' : '▾ Open'}</span>
       </button>

@@ -13,6 +13,7 @@ import { resolveSeason } from '@/lib/milb-shape/server'
 import { milbDb } from '@/lib/milb-shape/dev-db'
 import { getPitcherStatuses } from '@/lib/milb-shape/status-server'
 import { limitsFor } from '@/lib/milb-shape/limits'
+import { publicJsonIf } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const sp = new URL(req.url).searchParams
@@ -24,5 +25,5 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ statuses: [], leagueRuns100: null, season })
   const ids = ((data ?? []) as unknown as { pitcher_id: number }[]).map(r => r.pitcher_id)
   const out = await getPitcherStatuses(ids, new Date().getFullYear())
-  return NextResponse.json({ ...out, season, asOf: new Date().toISOString().slice(0, 10), requested: ids.length })
+  return publicJsonIf((FREE_SANDBOX_TYPES as readonly string[]).includes(type), { ...out, season, asOf: new Date().toISOString().slice(0, 10), requested: ids.length }, 21600)
 }

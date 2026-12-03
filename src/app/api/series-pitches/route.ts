@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterPitchesFromGames } from '@/lib/series-pitches'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,5 +34,5 @@ export async function GET(req: NextRequest) {
 
   const pitches = await getBatterPitchesFromGames(gamePks, batterId)
   log.debug('series-pitches', `batter ${batterId}, games [${gamePks.join(',')}]: ${pitches.length} pitches`)
-  return NextResponse.json({ pitches })
+  return publicJson({ pitches }, 300)
 }

@@ -12,6 +12,7 @@
 // request-id guard drops stale responses (typeahead race protection).
 //
 
+import { playerPath, labPath } from '@/lib/player-slug'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import PlayerPhoto from '@/components/pitch-shape/PlayerPhoto'
@@ -29,7 +30,7 @@ type Result = {
 }
 
 const mlbHeadshot = (id: string | number) =>
-  `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
+  `https://img.mlbstatic.com/mlb-images/image/upload/w_213,q_auto:best/v1/people/${id}/headshot/67/current`
 
 export default function PlayerSearch({
   sport = 'ALL',
@@ -81,9 +82,9 @@ export default function PlayerSearch({
               const base = { sport: 'MLB' as const, type: 'player' as const, id: String(p.id), label: p.fullName ?? '—', imageUrl: mlbHeadshot(p.id), badge: (p.levelLabel as string | null) ?? undefined }
               const pos = String(p.primaryPosition ?? '')
               const where = [p.levelLabel, p.team].filter(Boolean).join(' · ')
-              if (!labLinks) return [{ ...base, sublabel: [pos, where || 'MLB'].filter(Boolean).join(' · '), href: `/mlb/players/${p.id}` }]
-              const pitching = { ...base, sublabel: [pos, p.levelLabel, 'Pitching Lab'].filter(Boolean).join(' · '), href: `/mlb/lab/pitching-lab/${p.id}` }
-              const batting = { ...base, sublabel: [pos, p.levelLabel, 'Batting Lab'].filter(Boolean).join(' · '), href: `/mlb/lab/batting-lab/${p.id}` }
+              if (!labLinks) return [{ ...base, sublabel: [pos, where || 'MLB'].filter(Boolean).join(' · '), href: playerPath(p.id, p.fullName) }]
+              const pitching = { ...base, sublabel: [pos, p.levelLabel, 'Pitching Lab'].filter(Boolean).join(' · '), href: labPath('pitching', p.id, p.fullName) }
+              const batting = { ...base, sublabel: [pos, p.levelLabel, 'Batting Lab'].filter(Boolean).join(' · '), href: labPath('batting', p.id, p.fullName) }
               return pos === 'P' ? [pitching] : pos === 'TWP' || pos === 'Two-Way Player' ? [pitching, batting] : [batting]
             })
           : []
@@ -121,7 +122,7 @@ export default function PlayerSearch({
   return (
     <div ref={containerRef} className={header ? 'relative w-full' : 'relative w-full max-w-md mx-auto'}>
       {header ? (
-        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" style={{ position: 'absolute', left: 11, top: 10.5, pointerEvents: 'none' }}>
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
           <circle cx="8.5" cy="8.5" r="6" stroke="#8A8577" strokeWidth="2" /><path d="M13 13l5 5" stroke="#8A8577" strokeWidth="2" strokeLinecap="round" />
         </svg>
       ) : null}

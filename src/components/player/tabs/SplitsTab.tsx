@@ -47,7 +47,7 @@ function SplitSection({
     <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
       <div className="px-5 py-3 border-b border-stone-100">
         <div className="text-[10px] font-mono uppercase tracking-widest text-orange-600 font-bold">
-          ⊕ {title}
+          {title}
         </div>
       </div>
       <div className="overflow-x-auto">

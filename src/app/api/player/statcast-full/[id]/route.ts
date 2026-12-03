@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterStatcastFull, getPitcherStatcastFull } from '@/lib/player-statcast-full'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,5 +14,5 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const data = isPitcher
     ? await getPitcherStatcastFull(playerId)
     : await getBatterStatcastFull(playerId)
-  return NextResponse.json(data)
+  return publicJson(data, 3600)
 }

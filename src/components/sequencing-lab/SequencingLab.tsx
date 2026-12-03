@@ -11,6 +11,8 @@
 // Movement and foul types need data that is not stored yet, so they sit in marked "Pending" blocks. Nothing is estimated. Every rate shows the follow-ups behind it, and a
 // pitcher under the minimum shows "Small sample (n = X)" instead of a rate.
 
+import { labPath } from '@/lib/player-slug'
+
 import StrikeoutStructure from './StrikeoutStructure'
 import type { KStructure } from '@/lib/k-structure/data'
 import LeagueFinder from './LeagueFinder'
@@ -159,7 +161,7 @@ export default function SequencingLab({ board, detail, events, shape, selectedId
             <h2 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: '-0.01em' }}>{detail.name}</h2>
             {sel?.team && <TeamMark id={MLB_TEAMS.find(t => t.abbrev === sel.team)?.id ?? 0} abbr={sel.team} size={22} />}
             <span style={{ fontSize: 15, color: '#5b5347' }}>{sel?.hand ? `${sel.hand === 'L' ? 'Left' : 'Right'}-handed` : ''} · {SPLIT_PILLS.find(s => s[0] === split)?.[1]}</span>
-            <Link href={`/mlb/lab/pitching-lab/${detail.id}/sequencing`} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 800, color: C.orange, textDecoration: 'none' }}>His Pitching Lab sequencing →</Link>
+            <Link href={`${labPath('pitching', detail.id, detail.name)}/sequencing`} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 800, color: C.orange, textDecoration: 'none' }}>His Pitching Lab sequencing →</Link>
           </div>
 
           {sel && (

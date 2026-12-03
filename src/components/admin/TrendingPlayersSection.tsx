@@ -181,7 +181,7 @@ function LevelColumn({ level, result, role }: { level: Level; result: LevelTrend
   return (
     <div className="trend-col">
       <div className="trend-col-head">
-        <span className="trend-col-mark">⊕</span>
+        
         <span className="trend-col-title">{LEVEL_LABEL[level]}</span>
         <span className="trend-col-sub">{LEVEL_SUB[level]}</span>
       </div>

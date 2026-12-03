@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBatterVsPitcher } from '@/lib/batter-stats'
 import { requireDeepLook } from '@/lib/deep-look'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,5 +15,5 @@ export async function GET(req: NextRequest) {
   if (!batterId || !pitcherId) return NextResponse.json({ error: 'batterId and pitcherId required' }, { status: 400 })
 
   const result = await getBatterVsPitcher(batterId, pitcherId)
-  return NextResponse.json(result)
+  return publicJson(result, 3600)
 }

@@ -1,0 +1,22 @@
+{
+ "method_version": "command_v1.0",
+ "train": [
+  2023,
+  2024
+ ],
+ "valid": 2025,
+ "test": 2026,
+ "rounds": 498,
+ "features": [
+  "rel_x",
+  "plate_z",
+  "z_norm",
+  "balls",
+  "strikes",
+  "stand_l",
+  "p_throws_l",
+  "group_code"
+ ],
+ "shrink_k": 400,
+ "model": "sklearn HistGradientBoostingRegressor"
+}

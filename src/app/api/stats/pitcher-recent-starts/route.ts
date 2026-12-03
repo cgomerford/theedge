@@ -4,6 +4,7 @@
 // component and can't call it directly.
 import { NextRequest, NextResponse } from 'next/server'
 import { getPitcherRecentStarts } from '@/lib/mlb'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,5 +14,5 @@ export async function GET(req: NextRequest) {
   const limit = Number(searchParams.get('limit') ?? 5)
   if (!playerId) return NextResponse.json({ error: 'playerId required' }, { status: 400 })
   const starts = await getPitcherRecentStarts(playerId, limit)
-  return NextResponse.json({ starts })
+  return publicJson({ starts }, 3600)
 }

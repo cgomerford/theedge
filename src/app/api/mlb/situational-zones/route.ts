@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPitcherSituationalZones } from '@/lib/pitcher-situational-zones'
 import { requireDeepLook } from '@/lib/deep-look'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,5 +16,5 @@ export async function GET(req: NextRequest) {
 
   const result = await getPitcherSituationalZones(playerId, season)
   if (!result) return NextResponse.json({ error: 'no data' }, { status: 404 })
-  return NextResponse.json(result)
+  return publicJson(result, 3600)
 }

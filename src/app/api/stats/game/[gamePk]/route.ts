@@ -15,5 +15,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ gamePk:
   if (!Number.isInteger(pk) || pk <= 0) return NextResponse.json({ error: 'Bad game id.' }, { status: 400 })
   const game = await getGameExplorer(pk)
   if (!game) return NextResponse.json({ error: 'MLB did not return that game.' }, { status: 404 })
-  return NextResponse.json(game, { headers: { 'Cache-Control': 'no-store' } })
+  const cacheHeader = game.state === 'Final'
+    ? 'public, s-maxage=86400, stale-while-revalidate=604800'
+    : 'public, s-maxage=15, stale-while-revalidate=30'
+  return NextResponse.json(game, { headers: { 'Cache-Control': cacheHeader } })
 }

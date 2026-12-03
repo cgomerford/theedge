@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isMaintenanceGated } from '@/lib/maintenance-gates';
 import { ADMIN_COOKIE, adminToken } from '@/lib/admin-auth';
+import { labPath, parsePlayerParam, playerPath, playerSlug } from '@/lib/player-slug';
+import { lookupPlayerName } from '@/lib/player-name';
 
 const MAINTENANCE_MODE = false;
 const BYPASS_COOKIE = 'edge_preview_access';
@@ -21,6 +23,46 @@ function maintenanceRewrite(request: NextRequest, pathname: string) {
   // A held-back page must never get indexed as a copy of the maintenance screen.
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return response;
+}
+
+// The player labs: /mlb/lab/pitching-lab/<name>-<id>[/tab] (and batting-lab). The routes underneath are the existing [playerId] ones, which read the number, so:
+//   a bare id (every old link and bookmark)  -> 308 to the named address, keeping the tab and any ?query, so search engines keep one address per player
+//   a named address                          -> rewritten (the browser keeps the named address) to the bare-id route; a wrong or old name is redirected to the right one first
+// If the name cannot be looked up in time the bare address is simply let through (it still works).
+const LAB_PATH = /^\/mlb\/lab\/(pitching|batting)-lab\/([^/]+)(\/.*)?$/;
+
+async function labPlayerRoute(request: NextRequest, m: RegExpExecArray) {
+  const kind = m[1] as 'pitching' | 'batting';
+  const parsed = parsePlayerParam(m[2]);
+  if (!parsed) return NextResponse.next();
+  const rest = m[3] ?? '';
+  // Already has a named slug (/mlb/lab/pitching-lab/tarik-skubal-669373): rewrite directly without
+  // blocking on an external MLB Stats API lookup on every cold edge/serverless isolate.
+  if (parsed.slug !== null) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/mlb/lab/${kind}-lab/${parsed.id}${rest}`;
+    return NextResponse.rewrite(url);
+  }
+  const name = await lookupPlayerName(parsed.id);
+  if (name) {
+    const url = request.nextUrl.clone();
+    url.pathname = `${labPath(kind, parsed.id, name)}${rest}`;
+    return NextResponse.redirect(url, 308);
+  }
+  return NextResponse.next();
+}
+
+// A bare numeric player address (/mlb/players/592450) -> 308 to the named one (/mlb/players/aaron-judge-592450), keeping any ?query. The player page is cached (it reads no cookies or search params), and inside a cached
+// page a redirect goes out as a 200 with a meta refresh, not an HTTP 308, so the permanent redirect for the old bare address lives here. The matcher below only lets all-digit addresses through to this function.
+// If the name cannot be looked up in time, the page still works (it redirects itself with a meta refresh).
+const PLAYER_BARE = /^\/mlb\/players\/(\d+)\/?$/;
+
+async function barePlayerRoute(request: NextRequest, id: number) {
+  const name = await lookupPlayerName(id);
+  if (!name) return NextResponse.next();
+  const url = request.nextUrl.clone();
+  url.pathname = playerPath(id, name);
+  return NextResponse.redirect(url, 308);
 }
 
 export async function proxy(request: NextRequest) {
@@ -58,10 +100,16 @@ export async function proxy(request: NextRequest) {
     });
   }
 
+  const bare = PLAYER_BARE.exec(pathname);
+  if (bare) return barePlayerRoute(request, Number(bare[1]));
+
   // --- Section gates: specific sections held behind the maintenance page ---
   // (list lives in lib/maintenance-gates.ts; the rest of the site stays live)
   if (!MAINTENANCE_MODE) {
-    if (!isMaintenanceGated(pathname)) return NextResponse.next();
+    if (!isMaintenanceGated(pathname)) {
+      const lab = LAB_PATH.exec(pathname);
+      return lab ? labPlayerRoute(request, lab) : NextResponse.next();
+    }
     if (hasPreviewBypass(request)) return NextResponse.next();
     return maintenanceRewrite(request, pathname);
   }
@@ -83,10 +131,10 @@ export async function proxy(request: NextRequest) {
 
 // The proxy only does real work for /admin (basic auth) and the maintenance-gated sections; every other path just continued, yet ran this
 // function on ~87% of requests (every page view, navigation and prefetch). So the matcher lists only those paths.
-// Must mirror MAINTENANCE_GATED_PREFIXES plus /admin (src/lib/proxy-matcher.test.ts fails if they drift). If you add a gated prefix, add '<prefix>/:path*' here too.
+// Must mirror MAINTENANCE_GATED_PREFIXES plus /admin, the two player labs (named addresses, see labPlayerRoute above) and all-digit /mlb/players/<id> addresses (barePlayerRoute above); src/lib/proxy-matcher.test.ts fails if they drift. If you add a gated prefix, add '<prefix>/:path*' here too.
 // If MAINTENANCE_MODE is ever set to true, restore the broad matcher:
 //   '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)'
 // (':path*' matches zero or more segments, so '/admin' and '/nhl' themselves are covered.)
 export const config = {
-  matcher: ['/admin/:path*', '/nhl/:path*', '/preview/nhl/:path*'],
+  matcher: ['/admin/:path*', '/nhl/:path*', '/preview/nhl/:path*', '/mlb/lab/pitching-lab/:path*', '/mlb/lab/batting-lab/:path*', '/mlb/players/:id(\\d+)'],
 };

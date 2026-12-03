@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { STAT_CATALOG, getStatLeaderboard, PITCH_TYPES, type PitchTypeCode } from '@/lib/stats-search'
+import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 1800
 
@@ -28,5 +29,5 @@ export async function GET(req: NextRequest) {
   }
 
   const rows = await getStatLeaderboard(entry, limit, pitchType)
-  return NextResponse.json({ rows })
+  return publicJson({ rows }, 3600)
 }

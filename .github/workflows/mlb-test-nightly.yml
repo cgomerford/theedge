@@ -1,0 +1,41 @@
+name: mlb-test-nightly
+
+# Keeps The MLB test (/mlb/lab/mlb-test) current. Three steps in order, because each reads what the one before wrote:
+#   1. scripts/build_games.py           the last 10 days of games at every level (the level of each plate appearance comes from the games table). It is the only writer of `games`;
+#                                       no separate workflow exists for it yet, so it runs here.
+#   2. scripts/build_milb_pa.py         every minor-league plate appearance this season at Triple-A, Double-A, High-A, Single-A and the Florida State League (sole writer of milb_pa).
+#   3. scripts/build_player_mlb_outcome.py   each player's major-league record and group, so a call-up moves a player the next morning (sole writer of player_mlb_outcome).
+# Depends on the MLB Stats API only (free, no auth). 12:00 UTC daily, after the overnight minor-league games are final. Python crons live only in GitHub Actions, so there is no vercel.json entry.
+# Expected runtime in season: about 20 to 30 minutes. Outside the season step 2 finds no games and exits quickly.
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+jobs:
+  mlb-test-nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install requests python-dotenv
+      - name: Games, last 10 days
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/build_games.py --days 10 --wait 0
+      - name: Minor-league plate appearances, this season
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/build_milb_pa.py --levels aaa,aa,higha,a,fsl --write --wait 0
+      - name: Major-league outcomes
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python scripts/build_player_mlb_outcome.py --write --wait 0

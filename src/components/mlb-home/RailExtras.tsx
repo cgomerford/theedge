@@ -1,3 +1,4 @@
+import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import { TeamMark, Headshot } from '@/components/home/Logo'
 import { MLB_TEAMS } from '@/lib/teams'
@@ -31,7 +32,7 @@ export function PostseasonLeadersRail({ groups, year }: { groups: PostLeaderGrou
               <li key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 0' }}>
                 <span style={{ width: 14, color: MUTED }}>{i + 1}</span>
                 {teamId(r.team) && <TeamMark id={teamId(r.team)!} abbr={r.team} size={16} />}
-                <Link href={`/mlb/players/${r.id}`} style={{ color: '#1A1A1A', fontWeight: 700, textDecoration: 'none' }}>{r.name}</Link>
+                <Link href={playerPath(r.id, r.name)} style={{ color: '#1A1A1A', fontWeight: 700, textDecoration: 'none' }}>{r.name}</Link>
                 <span style={{ marginLeft: 'auto', fontWeight: 800 }}>{r.value}</span>
                 <span style={{ color: MUTED, fontSize: 12 }}>{r.games} G</span>
               </li>
@@ -60,12 +61,12 @@ export function StatOfTheDayRail({ stat }: { stat: StatOfDay | null }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 }}>
           <Headshot id={hardest.batterId} name={hardest.batter} size={28} />
           {tid && <TeamMark id={tid} abbr={hardest.team} size={18} />}
-          <Link href={`/mlb/players/${hardest.batterId}`} style={{ color: '#1A1A1A', fontWeight: 800, textDecoration: 'none' }}>{hardest.batter}</Link>
+          <Link href={playerPath(hardest.batterId, hardest.batter)} style={{ color: '#1A1A1A', fontWeight: 800, textDecoration: 'none' }}>{hardest.batter}</Link>
           <span style={{ color: MUTED }}>{hardest.event}{hardest.feet != null ? `, ${Math.round(hardest.feet)} ft` : ''}</span>
         </div>
         {longestHr && (
           <div style={{ marginTop: 8, fontSize: 14 }}>
-            Longest home run: <b style={{ fontVariantNumeric: 'tabular-nums' }}>{Math.round(longestHr.feet)} ft</b>, <Link href={`/mlb/players/${longestHr.batterId}`} style={{ color: '#1A1A1A', fontWeight: 700 }}>{longestHr.batter}</Link> ({longestHr.team})
+            Longest home run: <b style={{ fontVariantNumeric: 'tabular-nums' }}>{Math.round(longestHr.feet)} ft</b>, <Link href={playerPath(longestHr.batterId, longestHr.batter)} style={{ color: '#1A1A1A', fontWeight: 700 }}>{longestHr.batter}</Link> ({longestHr.team})
           </div>
         )}
         <div style={{ marginTop: 6, fontSize: 12, color: MUTED }}>Across {stat.games} finished game{stat.games === 1 ? '' : 's'}, n = {stat.n.toLocaleString('en-US')} tracked batted balls. Tracking data from the league&apos;s play-by-play.</div>

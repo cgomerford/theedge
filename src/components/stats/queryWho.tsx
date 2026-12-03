@@ -132,3 +132,40 @@ export async function resolveMatchup(text: string): Promise<ResolvedMatchup | nu
   }
   return null
 }
+
+/**
+ * A player named in the text with no club: "zack wheeler HR's 2026" → { who: { playerId, playerRole: 'pitch' } } and "Gerrit Cole vs Bryce Harper" → the pitcher with the hitter as the other side.
+ * Names are looked up as runs of two or three words and only a result containing every typed word counts, so nothing is guessed; null when no real player is found (the text then runs as an ordinary search).
+ */
+export async function resolvePlayers(text: string): Promise<ResolvedMatchup | null> {
+  const words = (seg: string) => seg.split(/\s+/).filter(Boolean).filter(w => !FILLER.has(w.toLowerCase()))
+  const find = async (seg: string): Promise<{ hit: Hit; name: string } | null> => {
+    const ws = words(seg)
+    for (const n of [3, 2]) {
+      for (let i = 0; i + n <= ws.length; i++) {
+        const name = ws.slice(i, i + n).join(' ').replace(/['’]s\b/gi, '')
+        if (/\d/.test(name)) continue
+        const hit = await findPlayer(name)
+        if (hit) return { hit, name }
+      }
+    }
+    return null
+  }
+  const strip = (t: string, name: string) => t.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ').replace(/\s+/g, ' ').trim()
+  const vs = text.match(/^(.*?)\b(?:vs\.?|versus|against|facing|off|v)\b\s+(.+)$/i)
+  if (vs) {
+    const a = await find(vs[1]), b = await find(vs[2])
+    if (a && b && a.hit.id !== b.hit.id) {
+      const aPitch = a.hit.pos === 'P', bPitch = b.hit.pos === 'P'
+      if (aPitch !== bPitch) {
+        // the pitcher is the player and the hitter the other side, or the reverse
+        const rest = strip(strip(text, a.name), b.name).replace(/\b(vs\.?|versus|against|facing|off|v)\b/i, ' ').replace(/\s+/g, ' ').trim()
+        return { rest, who: { playerId: a.hit.id, playerName: a.hit.name, playerRole: aPitch ? 'pitch' : 'bat', opponentId: b.hit.id }, notes: [] }
+      }
+    }
+  }
+  const one = await find(text)
+  if (!one) return null
+  const pitcher = one.hit.pos === 'P'
+  return { rest: strip(text, one.name), who: { playerId: one.hit.id, playerName: one.hit.name, playerRole: pitcher ? 'pitch' : 'bat' }, notes: [] }
+}

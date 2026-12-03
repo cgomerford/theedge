@@ -68,7 +68,7 @@ export default function MaintenanceContent() {
           marginBottom: '28px',
         }}
       >
-        ⊕ Currently Improving
+        Currently Improving
       </div>
 
       <h1

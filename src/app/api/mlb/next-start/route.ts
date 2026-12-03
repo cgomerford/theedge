@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getNextStart, getStartOpponentLineup } from '@/lib/pitcher-next-start'
 import { requireDeepLook } from '@/lib/deep-look'
+import { publicJson } from '@/lib/cache-headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,5 +19,5 @@ export async function GET(req: NextRequest) {
   }
 
   const { lineup, asOfDate, source } = await getStartOpponentLineup(nextStart)
-  return NextResponse.json({ nextStart, lineup, lineupAsOf: asOfDate, lineupSource: source })
+  return publicJson({ nextStart, lineup, lineupAsOf: asOfDate, lineupSource: source }, 300)
 }

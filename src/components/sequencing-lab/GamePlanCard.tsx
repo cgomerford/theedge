@@ -43,7 +43,7 @@ export default function GamePlanCard({ card, others }: { card: Card; others: { p
   const tonight = (
     <div style={{ display: 'grid', gap: 14 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>⊕ The lineup, one line each</h2>
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>The lineup, one line each</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12, alignItems: 'center' }}>
           <span><b>{lineupNote}</b> · vs {card.batting.name}</span>
           {[['Most damage', LEVEL[2]], ['Some damage', LEVEL[1]], ['Little damage', LEVEL[0]]].map(([t, c]) => <span key={t}><span aria-hidden style={{ display: 'inline-block', width: 11, height: 11, borderRadius: 2, background: c, border: '1px solid #1A1A1A', marginRight: 5, verticalAlign: -1 }} />{t}</span>)}
@@ -52,7 +52,7 @@ export default function GamePlanCard({ card, others }: { card: Card; others: { p
       </div>
       <LineupTable hitters={card.hitters} hand={hand} cols={ALL_COLS} />
       <p style={{ fontSize: 12, color: '#5b5347', margin: 0, lineHeight: 1.55 }}>Hitter lines use hitters like him (grouped by chase, whiff and damage by pitch type) unless his own sample reaches the threshold. Opener and two-strike figures are this pitcher&apos;s pitch shapes against the league; two-strike n is swings. Damage is xwOBA on contact against {hand === 'R' ? 'right' : 'left'}-handers by the league tertiles in the same zone. Zones are from the catcher&apos;s view. Pitches before {card.pitches_before} only.</p>
-      <div style={{ ...kick, marginTop: 6 }}>⊕ Wristband view</div>
+      <div style={{ ...kick, marginTop: 6 }}>Wristband view</div>
       <Wristband card={card} hitters={card.hitters} />
     </div>
   )

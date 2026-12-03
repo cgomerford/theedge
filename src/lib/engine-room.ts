@@ -107,7 +107,7 @@ export async function getEngineRoom(teamId: number, season: number): Promise<Eng
   const players: EngineRoomPlayer[] = []
   for (const r of roster) {
     const p = r.person
-    const headshot = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${p.id}/headshot/67/current`
+    const headshot = `https://img.mlbstatic.com/mlb-images/image/upload/w_120,q_auto:best/v1/people/${p.id}/headshot/67/current`
     const role = roleByPerson.get(p.id) ?? 'regular'
     const hit = p.stats?.find(s => s.group?.displayName === 'hitting')?.splits?.[0]?.stat
     const pit = p.stats?.find(s => s.group?.displayName === 'pitching')?.splits?.[0]?.stat

@@ -12,6 +12,7 @@
 // MLB doesn't publish it). Below the grids, a "Roster makeup" block breaks the active
 // roster down by handedness, hitter type (power / balanced / small ball), age, origin.
 
+import BaseTrot from '@/components/BaseTrot'
 import { Suspense } from 'react'
 import { getClubStatus, type AvailStatus, type ClubPlayer, type ClubStatus } from '@/lib/scout/club-status'
 import { getAffiliateStatus, MINOR_LEVELS, type AffiliateStatus, type MinorPlayer } from '@/lib/scout/affiliates'
@@ -253,7 +254,7 @@ async function MinorLevelTab({ ctx, sportId, label, on40 }: { ctx: ScoutContext;
 }
 
 function TabSkeleton() {
-  return <div className="animate-pulse grid gap-6 lg:grid-cols-2" aria-busy="true">{[0, 1].map((i) => <div key={i} className="h-48 rounded-xl bg-stone-50" />)}</div>
+  return <BaseTrot what="the club status" />
 }
 
 export default async function ClubStatusSection({ ctx }: { ctx: ScoutContext }) {

@@ -43,7 +43,7 @@ export default function HeatLegend({ compact = false, metric = 'whiff', def, sca
         {m.explain} {rule === 'number' ? 'Red is the higher number and blue the lower number, whatever the measure, so where lower is better for the pitcher (wOBA, average, slugging) red is where hitters did more damage.' : 'Red is better for the pitcher and blue is worse, whatever the measure.'}{' '}
         {scaled ? <>The colours are stretched across the range this pitch actually covers (the middle 90% of {m.per}-weighted values, {m.fmt(m.lo)} to {m.fmt(m.hi)}, pale at about {m.fmt(mid)}), so the differences show. Switch to the fixed scale to compare one pitch with another. </>
           : <>{whiff ? 'The pale middle is about 15% of swings missed, and the colour turns red early: it is already warm at 20% and darkest from 26%. ' : ''}This fixed scale is the same on every map, so a colour always means the same number; a pitch that misses far more or less than a fastball will land near one end. </>}
-        A box under its minimum ({m.min.toLocaleString('en-US')} {m.per}) is left blank, never coloured.
+        A box under its minimum ({m.min.toLocaleString('en-US')} {m.per}) {m.source === 'cells' ? 'first widens its window (up to 3 in either side) and is' : 'is'} left blank{m.source === 'cells' ? ' only if it is still short' : ''}, never coloured.
       </div>
     </div>
   )

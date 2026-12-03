@@ -125,7 +125,7 @@ export function LiveTrackerBoard() {
   return (
     <div className="lt-wrap">
       <div className="lt-header">
-        <div className="lt-title"><span className="lt-glyph">⊕</span> LIVE TRACKER</div>
+        <div className="lt-title">LIVE TRACKER</div>
         <div className="lt-actions">
           {!notifsEnabled && <button className="lt-btn" onClick={enableNotifications}>Enable notifications</button>}
           {notifsEnabled && <span className="lt-badge-on">on</span>}
