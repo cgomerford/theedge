@@ -31,11 +31,12 @@ export const maxDuration = 800
 
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const validSecrets = [process.env.CRON_SECRET, process.env.EDGE_CRON_AUTH].filter(Boolean)
+  if (!validSecrets.some(secret => authHeader === `Bearer ${secret}`)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
   const supa = createAdminClient()
 
   let games: Awaited<ReturnType<typeof getScheduleForDate>> = []
@@ -44,6 +45,10 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     log.error('series-top3-snapshot', 'series-top3-snapshot cron: schedule fetch failed', e)
     return NextResponse.json({ error: 'schedule fetch failed' }, { status: 500 })
+  }
+
+  if (games.length === 0) {
+    return NextResponse.json({ skipped: true, reason: 'no_games', date: today })
   }
 
   let written = 0

@@ -15,14 +15,21 @@ import { noindex } from '@/lib/seo'
 
 type Props = { params: Promise<{ gamePk: string }> }
 
+export const revalidate = 86400
+export async function generateStaticParams() { return [] }
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const g = await getMilbGame(Number((await params).gamePk))
+  const { gamePk } = await params
+  if (!/^\d{5,7}$/.test(gamePk)) return { title: 'Game not found', ...noindex() }
+  const g = await getMilbGame(Number(gamePk))
   if (!g) return { title: 'Game not found', ...noindex() }
   return { title: `${g.away.name} at ${g.home.name}, ${g.date}`, ...noindex() }
 }
 
 export default async function MilbGamePage({ params }: Props) {
-  const g = await getMilbGame(Number((await params).gamePk))
+  const { gamePk } = await params
+  if (!/^\d{5,7}$/.test(gamePk)) notFound()
+  const g = await getMilbGame(Number(gamePk))
   if (!g) notFound()
   if (g.isMlb) redirect(`/mlb/${slugifyGame({ gamePk: g.gamePk, gameDate: g.date, officialDate: g.date, status: { detailedState: '', abstractGameState: '' }, teams: { away: { team: { id: g.away.id, name: g.away.name } }, home: { team: { id: g.home.id, name: g.home.name } } }, venue: { name: '' } })}`)
   return (

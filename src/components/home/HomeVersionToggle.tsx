@@ -18,14 +18,16 @@ export default function HomeVersionToggle({
   v3,
   storageKey = 'x9.home.version',
   pageName = 'homepage',
+  defaultVersion = 'v2',
 }: {
   v1: ReactNode
   v2: ReactNode
   v3?: ReactNode
   storageKey?: string
   pageName?: string
+  defaultVersion?: LayoutVersion
 }) {
-  const [version, setVersion] = useState<LayoutVersion>('v1')
+  const [version, setVersion] = useState<LayoutVersion>(defaultVersion)
   const [audience, setAudience] = useState<PreviewAudience>('auto')
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export default function HomeVersionToggle({
       const saved = localStorage.getItem(storageKey)
       if (saved === 'v3' && v3) setVersion('v3')
       else if (saved === 'v2') setVersion('v2')
+      else if (saved === 'v1') setVersion('v1')
     } catch {
       // ignore storage errors in private browsing
     }
@@ -68,20 +71,21 @@ export default function HomeVersionToggle({
     }
   }
 
-  const labelText =
+  const isV2 = version === 'v2'
+  const statusText =
     version === 'v3'
-      ? `Previewing ${pageName} V3 (Studio Concept)`
-      : version === 'v2'
-        ? `Previewing ${pageName} V2`
+      ? `Viewing ${pageName} V3`
+      : isV2
+        ? `Viewing V2 ${pageName} redesign`
         : `Viewing current ${pageName}`
 
   return (
     <AudienceCtx.Provider value={audience}>
       <style>{`
         .hm-vbar {
-          background: #FFFFFF;
-          color: #1A1A1A;
-          border-bottom: 1px solid #E7E2D8;
+          background: #EFECE6;
+          color: #181715;
+          border-bottom: 1px solid #DFDCD4;
           font-family: ${FONT};
         }
         .hm-vbar-in {
@@ -91,127 +95,141 @@ export default function HomeVersionToggle({
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px 18px;
+          gap: 10px 20px;
           flex-wrap: wrap;
         }
         .hm-vbar-label {
-          font-size: 12.5px;
+          font-size: 13px;
           font-weight: 700;
-          color: #5B5347;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-        }
-        .hm-vbar-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #FF5722;
-          display: inline-block;
+          color: #45423C;
         }
         .hm-vcontrols {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 14px;
           flex-wrap: wrap;
         }
-        .hm-vseg {
-          display: inline-flex;
-          gap: 2px;
-          padding: 2px;
-          background: #FAF8F3;
-          border: 1px solid #E7E2D8;
+        .hm-vslider {
+          position: relative;
+          display: inline-grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+          padding: 3px;
+          background: #FFFFFF;
+          border: 1px solid #D4CFC6;
           border-radius: 6px;
+          min-width: 204px;
         }
-        .hm-vbtn {
+        .hm-vslider-thumb {
+          position: absolute;
+          top: 3px;
+          bottom: 3px;
+          left: 3px;
+          width: calc(50% - 3px);
+          background: #181715;
+          border-radius: 4px;
+          transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+          pointer-events: none;
+        }
+        .hm-vslider-thumb[data-pos="v2"] {
+          transform: translateX(100%);
+          background: #FF5722;
+        }
+        .hm-vslider-opt {
+          position: relative;
+          z-index: 1;
           appearance: none;
           border: 0;
-          border-radius: 4px;
-          padding: 5px 11px;
-          font-family: ${FONT};
-          font-size: 12px;
-          font-weight: 800;
-          cursor: pointer;
           background: transparent;
-          color: #5B5347;
-          transition: background .15s, color .15s;
+          padding: 5px 12px;
+          font-family: ${FONT};
+          font-size: 13px;
+          font-weight: 800;
+          color: #57534E;
+          cursor: pointer;
+          text-align: center;
           white-space: nowrap;
+          transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .hm-vbtn:hover { color: #1A1A1A; }
-        .hm-vbtn[aria-pressed="true"] {
-          background: #FF5722;
+        .hm-vslider-opt[aria-checked="true"] {
           color: #FFFFFF;
         }
-        .hm-vbtn-sub[aria-pressed="true"] {
-          background: #FFF0EB;
-          color: #FF5722;
-          box-shadow: inset 0 0 0 1px #FF5722;
+        .hm-vaud {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 13px;
+          color: #57534E;
+          font-weight: 700;
+        }
+        .hm-vaud-select {
+          appearance: auto;
+          background: #FFFFFF;
+          border: 1px solid #D4CFC6;
+          border-radius: 6px;
+          padding: 5px 10px;
+          font-family: ${FONT};
+          font-size: 13px;
+          font-weight: 700;
+          color: #181715;
+          cursor: pointer;
         }
         @media (min-width: 1024px) {
           .hm-vbar-in { padding: 8px 32px; }
         }
+        @media (prefers-reduced-motion: reduce) {
+          .hm-vslider-thumb, .hm-vslider-opt { transition: none; }
+        }
       `}</style>
-      <div className="hm-vbar" role="region" aria-label="Layout version switcher">
+      <div className="hm-vbar" role="region" aria-label="Homepage version comparison">
         <div className="hm-vbar-in">
-          <span className="hm-vbar-label">
-            <span className="hm-vbar-dot" aria-hidden="true" />
-            {labelText}
-          </span>
+          <span className="hm-vbar-label">{statusText}</span>
           <div className="hm-vcontrols">
-            {(version === 'v2' || version === 'v3') && (
-              <div className="hm-vseg" role="group" aria-label="Preview account state">
-                {(
-                  [
-                    { id: 'auto', label: 'Auto' },
-                    { id: 'out', label: 'Signed out' },
-                    { id: 'free', label: 'Free' },
-                    { id: 'pro', label: 'Pro GM' },
-                  ] as const
-                ).map(opt => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className="hm-vbtn hm-vbtn-sub"
-                    aria-pressed={audience === opt.id}
-                    onClick={() => setAudience(opt.id)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+            {isV2 && (
+              <label className="hm-vaud">
+                <span>View as</span>
+                <select
+                  className="hm-vaud-select"
+                  value={audience}
+                  onChange={e => setAudience(e.target.value as PreviewAudience)}
+                  aria-label="Preview account state"
+                >
+                  <option value="auto">Your account (Auto)</option>
+                  <option value="out">Signed out visitor</option>
+                  <option value="free">Free member</option>
+                  <option value="pro">Pro member</option>
+                </select>
+              </label>
             )}
-            <div className="hm-vseg" role="group" aria-label="Switch layout version">
+            <div className="hm-vslider" role="radiogroup" aria-label="Compare current homepage and V2 redesign">
+              <span
+                aria-hidden="true"
+                className="hm-vslider-thumb"
+                data-pos={isV2 ? 'v2' : 'v1'}
+              />
               <button
                 type="button"
-                className="hm-vbtn"
-                aria-pressed={version === 'v1'}
+                role="radio"
+                aria-checked={!isV2}
+                className="hm-vslider-opt"
                 onClick={() => choose('v1')}
               >
                 Current
               </button>
               <button
                 type="button"
-                className="hm-vbtn"
-                aria-pressed={version === 'v2'}
+                role="radio"
+                aria-checked={isV2}
+                className="hm-vslider-opt"
                 onClick={() => choose('v2')}
               >
-                V2
+                V2 redesign
               </button>
-              {v3 && (
-                <button
-                  type="button"
-                  className="hm-vbtn"
-                  aria-pressed={version === 'v3'}
-                  onClick={() => choose('v3')}
-                >
-                  V3
-                </button>
-              )}
             </div>
           </div>
         </div>
       </div>
-      {version === 'v3' && v3 ? v3 : version === 'v2' ? v2 : v1}
+      {version === 'v3' && v3 ? v3 : isV2 ? v2 : v1}
     </AudienceCtx.Provider>
   )
 }

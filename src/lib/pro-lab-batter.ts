@@ -1,4 +1,5 @@
 import { log } from '@/lib/log'
+import { withSavantCache } from '@/lib/savant-cache'
 // src/lib/pro-lab-batter.ts
 //
 // Pro Lab — batter advanced tab, tier 1. Mirrors pro-lab-pitcher.ts.
@@ -35,7 +36,7 @@ export async function getBatterDayNightSplit(
   try {
     const logRes = await fetch(
       `${MLB_API}/people/${batterId}/stats?stats=gameLog&group=hitting&season=${season}`,
-      { cache: 'no-store' }
+      { next: { revalidate: 3600 } }
     )
     if (!logRes.ok) {
       log.error('pro-lab', 'batter game log fetch failed', logRes.status)
@@ -54,7 +55,7 @@ export async function getBatterDayNightSplit(
       const chunk = gamePks.slice(i, i + CHUNK)
       const schedRes = await fetch(
         `${MLB_API}/schedule?gamePk=${chunk.join(',')}&sportId=1`,
-        { cache: 'no-store' }
+        { next: { revalidate: 3600 } }
       )
       if (!schedRes.ok) continue
       const schedJson = await schedRes.json()
@@ -174,37 +175,42 @@ async function fetchStatcastBatterRows(
     type: 'details',
   })
   const url = `https://baseballsavant.mlb.com/statcast_search/csv?${params.toString()}`
+  const KEEP_COLS = ['game_date', 'launch_speed', 'home_team', 'away_team', 'events', 'hit_distance_sc', 'launch_angle', 'pitcher_name', 'player_name', 'pitch_type', 'type', 'hc_x', 'hc_y'] as const
 
-  try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/csv,*/*',
-      },
-    })
-    if (!res.ok) {
-      log.error('pro-lab', 'statcast_search (batter) fetch failed', res.status)
+  return withSavantCache<Record<string, string>[] | null>(`pro-lab-batter:v1:${batterId}:${season}`, 6 * 3600, async () => {
+    try {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(30000),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/csv,*/*',
+        },
+      })
+      if (!res.ok) {
+        log.error('pro-lab', 'statcast_search (batter) fetch failed', res.status)
+        return null
+      }
+      const text = await res.text()
+      const lines = text.trim().split('\n')
+      if (lines.length < 2) return null
+
+      const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''))
+      const colIdx = KEEP_COLS.map(c => [c, headers.indexOf(c)] as const).filter(([, i]) => i >= 0)
+
+      const rows: Record<string, string>[] = []
+      for (let i = 1; i < lines.length; i++) {
+        const cells = lines[i].split(',').map(c => c.trim().replace(/"/g, ''))
+        const row: Record<string, string> = {}
+        for (const [col, idx] of colIdx) row[col] = cells[idx] ?? ''
+        rows.push(row)
+      }
+      return rows
+    } catch (err) {
+      log.error('pro-lab', 'fetchStatcastBatterRows failed', err)
       return null
     }
-    const text = await res.text()
-    const lines = text.trim().split('\n')
-    if (lines.length < 2) return null
-
-    const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''))
-
-    const rows: Record<string, string>[] = []
-    for (let i = 1; i < lines.length; i++) {
-      const cells = lines[i].split(',').map(c => c.trim().replace(/"/g, ''))
-      const row: Record<string, string> = {}
-      headers.forEach((h, idx) => { row[h] = cells[idx] ?? '' })
-      rows.push(row)
-    }
-    return rows
-  } catch (err) {
-    log.error('pro-lab', 'fetchStatcastBatterRows failed', err)
-    return null
-  }
+  })
 }
 
 export async function getBatterExitVeloLog(

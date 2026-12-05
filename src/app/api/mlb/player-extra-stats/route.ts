@@ -23,7 +23,6 @@ import { getBatterVsPitcher } from '@/lib/batter-stats'
 import { fetchHittingSplit, fetchPitchingSplit } from '@/lib/player-splits'
 import { publicJson } from '@/lib/cache-headers'
 
-export const dynamic = 'force-dynamic'
 
 function findVenueRow<T extends { venue: string }>(rows: T[], venueName: string): T | null {
   const needle = venueName.trim().toLowerCase()

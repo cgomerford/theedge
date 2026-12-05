@@ -13,17 +13,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/log'
 import { publicJson } from '@/lib/cache-headers'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
-
 const MLB_API = 'https://statsapi.mlb.com/api/v1'
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const subject = searchParams.get('subject') === 'pitcher' ? 'pitcher' : 'batter'
-    const playerId = Number(searchParams.get('playerId'))
-    if (!playerId) return NextResponse.json({ error: 'playerId required' }, { status: 400 })
+    const rawId = searchParams.get('playerId') ?? ''
+    if (!/^\d{5,7}$/.test(rawId)) return NextResponse.json({ error: 'valid playerId required' }, { status: 400 })
+    const playerId = Number(rawId)
 
     const group = subject === 'pitcher' ? 'pitching' : 'hitting'
     const res = await fetch(`${MLB_API}/people/${playerId}/stats?stats=yearByYear&group=${group}`, { next: { revalidate: 3600 } })

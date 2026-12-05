@@ -15,10 +15,12 @@ import SiteHeader from '@/components/SiteHeader'
 import FantasySubNav from '@/components/fantasy/FantasySubNav'
 import MinorLeagueTeamBoard from './MinorLeagueTeamBoard'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 86400
+export async function generateStaticParams() { return [] }
 
 export async function generateMetadata({ params }: { params: Promise<{ teamId: string }> }) {
   const { teamId } = await params
+  if (!/^\d{2,5}$/.test(teamId)) return { title: 'Minor League Team · x9Lab' }
   const team = await getMinorLeagueTeam(Number(teamId))
   if (!team) return { title: 'Minor League Team · x9Lab' }
   return {
@@ -33,6 +35,7 @@ export default async function MinorLeagueTeamPage({
   params: Promise<{ teamId: string }>
 }) {
   const { teamId: rawId } = await params
+  if (!/^\d{2,5}$/.test(rawId)) notFound()
   const teamId = Number(rawId)
   if (!Number.isFinite(teamId)) notFound()
 

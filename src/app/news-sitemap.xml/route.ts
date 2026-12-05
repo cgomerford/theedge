@@ -7,7 +7,7 @@ import { createAdminClient } from '@/lib/supabase'
 import { NEWS_SITEMAP_MAX, NEWS_WINDOW_HOURS, newsSitemapXml } from '@/lib/seo/news'
 import { log } from '@/lib/log'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300
 
 export async function GET() {
   const now = Date.now()

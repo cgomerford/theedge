@@ -28,7 +28,7 @@ import RecordView from '@/components/mlb-hub/RecordView'
 export default async function PlayerPageView({ param, level }: { param: string; level?: string }) {
   // The address is /mlb/players/<name>-<id> (src/lib/player-slug.ts); a bare id or a wrong or old name is accepted and sent, permanently, to the right one so search engines keep one address per player.
   const parsed = parsePlayerParam(param)
-  if (!parsed) notFound()
+  if (!parsed || parsed.id < 100000 || parsed.id > 9999999) notFound()
   const playerId = parsed.id
 
   const data = await getPlayerPageData(playerId, { strict: true })   // throws PlayerDataUnavailable (a server error) when MLB's API cannot be reached; null is a real 404

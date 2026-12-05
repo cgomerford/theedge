@@ -263,7 +263,7 @@ function SeasonProgressionCard({ playerId, playerName, teamAbbr, subject, color,
     let cancelled = false
     setSeasonsLoading(true)
     setSeasonsError(null)
-    fetch(`/api/stats/seasons?subject=${subject}&playerId=${playerId}`, { cache: 'no-store' })
+    fetch(`/api/stats/seasons?subject=${subject}&playerId=${playerId}`)
       .then(r => r.json())
       .then(json => { if (cancelled) return; setAvailableSeasons(json.seasons ?? []); if (json.error) setSeasonsError(json.error) })
       .catch(err => { if (cancelled) return; setAvailableSeasons([]); setSeasonsError(err instanceof Error ? err.message : 'Failed to reach /api/stats/seasons') })
@@ -287,7 +287,7 @@ function SeasonProgressionCard({ playerId, playerName, teamAbbr, subject, color,
       setLoadingSeasons(prev => new Set(prev).add(season))
       try {
         const params = new URLSearchParams({ subject, playerId: String(playerId), season: String(season) })
-        const res = await fetch(`/api/stats/gamelog?${params}`, { cache: 'no-store' })
+        const res = await fetch(`/api/stats/gamelog?${params}`)
         const json = await res.json()
         setSeasonGames(prev => ({ ...prev, [season]: json.games ?? [] }))
       } catch { setSeasonGames(prev => ({ ...prev, [season]: [] })) }
@@ -681,7 +681,7 @@ const [statcastRanks, setStatcastRanks] = useState<Record<string, number | null>
     let cancelled = false
     setSigLoading(true)
     const type = identity.isPitcher ? 'pitcher' : 'batter'
-    fetch(`/api/player/statcast-full/${identity.id}?type=${type}`, { cache: 'no-store' })
+    fetch(`/api/player/statcast-full/${identity.id}?type=${type}`)
       .then(r => r.json())
       .then((d: BatterStatcastFull | PitcherStatcastFull) => {
         if (cancelled) return

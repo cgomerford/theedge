@@ -11,18 +11,55 @@ export type Account =
   | { state: 'signed-out' }
   | { state: 'free' | 'pro'; initials: string; label: string }
 
+const ACCT_STORAGE_KEY = 'x9.account.v1'
+const ACCT_TTL_MS = 10 * 60_000
+
 let cached: Account | null = null
 let inflight: Promise<Account> | null = null
 
+function readSessionAccount(): Account | null {
+  try {
+    const raw = sessionStorage.getItem(ACCT_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { at?: number; acct?: Account }
+    if (typeof parsed.at === 'number' && Date.now() - parsed.at < ACCT_TTL_MS && parsed.acct && parsed.acct.state !== 'loading') {
+      return parsed.acct
+    }
+  } catch { /* private browsing */ }
+  return null
+}
+
+function writeSessionAccount(acct: Account) {
+  if (acct.state === 'loading') return
+  try {
+    sessionStorage.setItem(ACCT_STORAGE_KEY, JSON.stringify({ at: Date.now(), acct }))
+  } catch { /* private browsing */ }
+}
+
 function load(): Promise<Account> {
   if (cached) return Promise.resolve(cached)
+  // Automated headless browsers/crawlers have no user session — never invoke /api/auth/status for them.
+  if (typeof navigator !== 'undefined' && navigator.webdriver) {
+    cached = { state: 'signed-out' }
+    return Promise.resolve(cached)
+  }
+  const fromSession = readSessionAccount()
+  if (fromSession) {
+    cached = fromSession
+    return Promise.resolve(fromSession)
+  }
   inflight ??= fetch('/api/auth/status', { cache: 'no-store' })
     .then(r => r.json() as Promise<{ authenticated?: boolean; is_pro?: boolean; initials?: string; label?: string }>)
     .then((j): Account => (j.authenticated
       ? { state: j.is_pro ? 'pro' : 'free', initials: j.initials ?? '?', label: j.label ?? '' }
       : { state: 'signed-out' }))
     .catch((): Account => ({ state: 'signed-out' }))
-    .then(a => { cached = a; return a })
+    .then(a => {
+      cached = a
+      writeSessionAccount(a)
+      inflight = null
+      return a
+    })
   return inflight
 }
 
@@ -77,7 +114,10 @@ export function resetAccount() {
   inflight = null
   notifMem = null
   notifInflight = null
-  try { sessionStorage.removeItem(NOTIF_STORAGE_KEY) } catch { /* ignore */ }
+  try {
+    sessionStorage.removeItem(ACCT_STORAGE_KEY)
+    sessionStorage.removeItem(NOTIF_STORAGE_KEY)
+  } catch { /* ignore */ }
 }
 
 export function useAccount(): Account {

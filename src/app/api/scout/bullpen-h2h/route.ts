@@ -5,8 +5,8 @@
 // At most 12 arms and 12 hitters per call, fetched 8 at a time.
 import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/log'
+import { publicJson } from '@/lib/cache-headers'
 
-export const dynamic = 'force-dynamic'
 const MLB = 'https://statsapi.mlb.com/api/v1'
 export type H2HCell = { arm: number; hitter: number; pa: number; ab: number; h: number; hr: number; bb: number; k: number; avg: number | null; ops: number | null }
 
@@ -31,5 +31,5 @@ export async function GET(req: NextRequest) {
   const pairs = arms.flatMap(a => hitters.map(h => [a, h] as const))
   const cells: H2HCell[] = []
   for (let i = 0; i < pairs.length; i += 8) cells.push(...await Promise.all(pairs.slice(i, i + 8).map(([a, h]) => one(a, h))))
-  return NextResponse.json({ cells })
+  return publicJson({ cells }, 21600)
 }

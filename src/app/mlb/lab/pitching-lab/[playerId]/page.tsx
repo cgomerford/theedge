@@ -4,7 +4,7 @@
 // the Follow button is a client island in the layout. ?level=<key> is rewritten to /at/<key> in next.config.ts.
 import PitchingLabOverviewView from './OverviewView'
 
-export const revalidate = 3600
+export const revalidate = 86400
 export async function generateStaticParams() { return [] }
 
 export default async function PitchingLabOverview({ params }: { params: Promise<{ playerId: string }> }) {

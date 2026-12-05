@@ -5,7 +5,6 @@ import { getArticleBySlug, getArticlesByTeam, getLatestArticles } from '@/lib/ar
 import ArticleView from '@/components/article/ArticleView';
 import Comments from '@/components/article/Comments';
 import { getComments } from '@/lib/comments';
-import { getCurrentSubscriber } from '@/lib/auth';
 import { ARTICLE_CSS } from '@/components/article/article-css';
 import SiteHeader from '@/components/SiteHeader';
 import { TEAM_CODE_TO_SLUG, teamCodeToId, teamCodeToName } from '@/lib/team-codes';
@@ -24,8 +23,16 @@ import { SITE_HOST, SITE_URL, X_HANDLE, X_URL } from '@/lib/site';
 import { authorFor } from '@/lib/authors';
 import { articleUrl, authorUrl, buildNewsArticleJsonLd, descriptionOf, iso, sectionLabel, shareImage } from '@/lib/seo/news';
 
+export const revalidate = 3600;
+export async function generateStaticParams() { return []; }
+
+const VALID_ARTICLE_SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/;
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  if (!VALID_ARTICLE_SLUG.test(slug)) {
+    return { title: 'Article not found', robots: { index: false, follow: true } };
+  }
   const article = await getArticleBySlug(slug);
 
   if (!article) {
@@ -68,6 +75,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ArticlePage({ params }: PageProps) {
   const { slug } = await params;
+  if (!VALID_ARTICLE_SLUG.test(slug)) {
+    notFound();
+  }
   const article = await getArticleBySlug(slug);
 
   if (!article) {
@@ -115,7 +125,7 @@ export default async function ArticlePage({ params }: PageProps) {
   const primaryTeam = article.team_tags[0];
   const primaryTeamSlug = primaryTeam ? TEAM_CODE_TO_SLUG[primaryTeam] : undefined;
 
-  const [comments, viewer] = await Promise.all([getComments(article.id), getCurrentSubscriber()]);
+  const comments = await getComments(article.id);
 
   const jsonLd = buildNewsArticleJsonLd(article);
 
@@ -143,7 +153,7 @@ export default async function ArticlePage({ params }: PageProps) {
 
             <ArticleView article={article} dateLabel={dateLabel} />
 
-            <Comments articleId={article.id} initial={comments} signedIn={viewer !== null} />
+            <Comments articleId={article.id} initial={comments} />
 
             <footer
               style={{

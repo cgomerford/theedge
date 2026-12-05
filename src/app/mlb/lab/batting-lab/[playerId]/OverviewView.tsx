@@ -12,8 +12,8 @@ import BatSpeedPanel from '@/components/batting-lab/BatSpeedPanel'
 import { LatestGame, OverviewBody, LevelSwitcher } from '@/components/player-page/PlayerOverviewView'
 
 export default async function BattingLabOverviewView({ playerId: rawId, level }: { playerId: string; level?: string }) {
+  if (!/^\d{5,7}$/.test(rawId)) notFound()
   const playerId = Number(rawId)
-  if (!playerId) notFound()
   const data = await getPlayerPageData(playerId)
   if (!data) notFound()
   const o = await getPlayerOverview(data, level)

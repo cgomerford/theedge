@@ -17,7 +17,11 @@ export async function GET(req: NextRequest) {
       const st = gameState(g)
       return { gamePk: g.gamePk, group: st.group, state: st.state, awayScore: g.teams.away.score ?? null, homeScore: g.teams.home.score ?? null, startUtc: g.gameDate }
     })
-    return NextResponse.json({ games }, { headers: { 'Cache-Control': 'no-store' } })
+    const hasLive = games.some(g => g.group === 'live')
+    const cacheControl = hasLive
+      ? 'public, s-maxage=15, stale-while-revalidate=30'
+      : 'public, s-maxage=300, stale-while-revalidate=600'
+    return NextResponse.json({ games }, { headers: { 'Cache-Control': cacheControl } })
   } catch (e) {
     log.error('api/mlb/live', 'failed', e instanceof Error ? e.message : e)
     return NextResponse.json({ error: 'Could not reach the MLB Stats API' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })

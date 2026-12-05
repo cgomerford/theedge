@@ -16,11 +16,15 @@ import { SITE_URL } from '@/lib/site'
 import type { Article } from '@/lib/articles'
 import { log } from '@/lib/log'
 
-export const revalidate = 300
+export const revalidate = 3600
+export async function generateStaticParams() { return [] }
+
+const VALID_AUTHOR_SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/
 
 type Row = Pick<Article, 'id' | 'title' | 'slug' | 'excerpt' | 'seo_description' | 'body' | 'author' | 'published_at' | 'sport'>
 
 async function articlesBy(slug: string): Promise<Row[]> {
+  if (!VALID_AUTHOR_SLUG.test(slug)) return []
   const { data, error } = await createAdminClient()
     .from('articles')
     .select('id, title, slug, excerpt, seo_description, body, author, published_at, sport')

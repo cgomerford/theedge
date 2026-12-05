@@ -30,11 +30,23 @@ function maintenanceRewrite(request: NextRequest, pathname: string) {
 //   a named address                          -> rewritten (the browser keeps the named address) to the bare-id route; a wrong or old name is redirected to the right one first
 // If the name cannot be looked up in time the bare address is simply let through (it still works).
 const LAB_PATH = /^\/mlb\/lab\/(pitching|batting)-lab\/([^/]+)(\/.*)?$/;
+const BOT_UA = /bot|crawler|spider|slurp|scraper|curl|wget|python-requests|go-http-client|headless|bytespider|gptbot|claudebot|ccbot|ahrefs|semrush|mj12|dotbot|petalbot|amazonbot|facebookexternalhit|twitterbot|bingpreview|applebot|yandex|baidu/i;
+
+function isValidMlbPlayerId(id: number): boolean {
+  return Number.isInteger(id) && id >= 100000 && id <= 9999999;
+}
+
+function isBotRequest(request: NextRequest): boolean {
+  const ua = request.headers.get('user-agent') ?? '';
+  return !ua || BOT_UA.test(ua);
+}
 
 async function labPlayerRoute(request: NextRequest, m: RegExpExecArray) {
   const kind = m[1] as 'pitching' | 'batting';
   const parsed = parsePlayerParam(m[2]);
-  if (!parsed) return NextResponse.next();
+  if (!parsed || !isValidMlbPlayerId(parsed.id)) {
+    return new NextResponse(null, { status: 404 });
+  }
   const rest = m[3] ?? '';
   // Already has a named slug (/mlb/lab/pitching-lab/tarik-skubal-669373): rewrite directly without
   // blocking on an external MLB Stats API lookup on every cold edge/serverless isolate.
@@ -43,6 +55,8 @@ async function labPlayerRoute(request: NextRequest, m: RegExpExecArray) {
     url.pathname = `/mlb/lab/${kind}-lab/${parsed.id}${rest}`;
     return NextResponse.rewrite(url);
   }
+  // Never hit external statsapi.mlb.com from proxy on bot traffic; let the cached page handle it.
+  if (isBotRequest(request)) return NextResponse.next();
   const name = await lookupPlayerName(parsed.id);
   if (name) {
     const url = request.nextUrl.clone();
@@ -58,6 +72,11 @@ async function labPlayerRoute(request: NextRequest, m: RegExpExecArray) {
 const PLAYER_BARE = /^\/mlb\/players\/(\d+)\/?$/;
 
 async function barePlayerRoute(request: NextRequest, id: number) {
+  if (!isValidMlbPlayerId(id)) {
+    return new NextResponse(null, { status: 404 });
+  }
+  // Never hit external statsapi.mlb.com from proxy on bot traffic.
+  if (isBotRequest(request)) return NextResponse.next();
   const name = await lookupPlayerName(id);
   if (!name) return NextResponse.next();
   const url = request.nextUrl.clone();

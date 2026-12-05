@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase'
 import { getBatterYearStats, getMetricPercentile, getCurrentTeamId, LEADER_METRICS, type YearMode } from '@/lib/lab'
 import { getBatterStatcast } from '@/lib/batter-stats'
 import { BATTER_STAT_GROUPS } from '@/lib/player-stats'
+import { publicJson } from '@/lib/cache-headers'
 
 const PERCENTILE_KEYS = BATTER_STAT_GROUPS
   .flatMap(g => g.stats)
@@ -55,14 +56,14 @@ export async function GET(req: NextRequest) {
   getCurrentTeamId(playerId),
 ])
 
-return NextResponse.json({
+return publicJson({
   season: [...seasonRows, ...statcastRows],
   percentiles,
   percentilesAvailable: mode === 'single',
   statcastAvailable: mode === 'single',
   formSignal: formRes.error ? null : formRes.data,
   teamId,
-})
+}, 3600)
   } catch (e) {
     return NextResponse.json(
       { error: 'Failed to load batter card', detail: e instanceof Error ? e.message : String(e) },

@@ -20,6 +20,7 @@ import RecordView from '@/components/mlb-hub/RecordView'
 
 export async function generateMetadata({ params }: { params: Promise<{ playerId: string }> }): Promise<Metadata> {
   const { playerId } = await params
+  if (!/^\d{5,7}$/.test(playerId)) notFound()
   const person = await getMlbPerson(Number(playerId))
   if (!person) notFound()
   return pageMeta({
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ playerId:
 
 export default async function PitchingLabGate({ children, params }: { children: React.ReactNode; params: Promise<{ playerId: string }> }) {
   const { playerId } = await params
+  if (!/^\d{5,7}$/.test(playerId)) notFound()
   const person = await getMlbPerson(Number(playerId))
   if (!person) notFound()
   const scope = await getLabScope(Number(playerId))

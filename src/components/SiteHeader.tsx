@@ -81,7 +81,7 @@ function ClubGrid() {
   )
 }
 
-function AccountArea() {
+function AccountArea({ editorial = false }: { editorial?: boolean }) {
   const acct = useAccount()
   const pathname = usePathname()
   const [menu, setMenu] = useState(false)
@@ -104,13 +104,19 @@ function AccountArea() {
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
   }, [menu])
 
+  const inkColor = editorial ? '#181715' : INK
+  const mutedColor = editorial ? '#57534E' : MUTED
+  const lineColor = editorial ? '#DFDCD4' : LINE
+  const btnBg = editorial ? '#181715' : '#FF5722'
+  const proAccent = editorial ? '#FF5722' : '#FF5722'
+
   if (acct.state === 'loading' || acct.state === 'signed-out') {
     const hide: React.CSSProperties = acct.state === 'loading' ? { visibility: 'hidden' } : {}
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, ...hide }} aria-hidden={acct.state === 'loading' || undefined}>
-        <Link href="/login" className="x9h-dsk" style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: INK, textDecoration: 'none' }}>Sign in</Link>
+        <Link href="/login" className="x9h-dsk" style={{ fontFamily: FONT, fontWeight: 700, fontSize: 14, color: inkColor, textDecoration: 'none' }}>Sign in</Link>
         <Link href={signupHref('header')} className="x9h-signup"
-          style={{ display: 'inline-flex', alignItems: 'center', fontFamily: FONT, fontWeight: 800, fontSize: 13, color: '#FFFFFF', background: '#FF5722', border: 0, borderRadius: 6, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+          style={{ display: 'inline-flex', alignItems: 'center', fontFamily: FONT, fontWeight: 800, fontSize: 13.5, color: '#FFFFFF', background: btnBg, border: 0, borderRadius: 6, textDecoration: 'none', whiteSpace: 'nowrap' }}>
           {SIGNUP_BUTTON}
         </Link>
       </div>
@@ -119,19 +125,19 @@ function AccountArea() {
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-      <Link href="/me" className="x9h-dsk" style={{ fontFamily: FONT, fontSize: 13, color: MUTED, textDecoration: 'none' }}>Following</Link>
-      {acct.state === 'pro' && <span style={{ fontFamily: FONT, fontWeight: 800, fontSize: 10, letterSpacing: '.1em', color: '#FF5722', border: '1px solid #FF5722', padding: '1px 5px', borderRadius: 2, lineHeight: 1.3 }}>PRO</span>}
+      <Link href="/me" className="x9h-dsk" style={{ fontFamily: FONT, fontSize: 13.5, fontWeight: 700, color: mutedColor, textDecoration: 'none' }}>Following</Link>
+      {acct.state === 'pro' && <span style={{ fontFamily: FONT, fontWeight: 800, fontSize: 10, letterSpacing: '.1em', color: proAccent, border: `1px solid ${proAccent}`, padding: '1px 5px', borderRadius: 3, lineHeight: 1.3 }}>PRO</span>}
       <HeaderNotificationBell acct={acct} />
       <button type="button" onClick={() => setMenu(m => !m)} aria-haspopup="menu" aria-expanded={menu} aria-label="Account menu"
         className="x9h-avatar"
-        style={{ width: 38, height: 38, borderRadius: '50%', background: INK, color: '#fff', border: 0, fontFamily: FONT, fontWeight: 700, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
+        style={{ width: 38, height: 38, borderRadius: '50%', background: editorial ? '#181715' : INK, color: '#fff', border: 0, fontFamily: FONT, fontWeight: 700, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
         {acct.initials}
       </button>
       {menu && (
-        <div role="menu" style={{ position: 'absolute', top: 44, right: 0, minWidth: 180, background: '#fff', border: `1px solid ${LINE}`, borderRadius: 6, boxShadow: '0 10px 28px rgba(0,0,0,0.12)', zIndex: 60, padding: '4px 0' }}>
-          <Link role="menuitem" href="/me" onClick={() => setMenu(false)} style={{ display: 'block', padding: '11px 14px', fontFamily: FONT, fontSize: 14, fontWeight: 600, color: INK, textDecoration: 'none' }}>My x9Lab</Link>
+        <div role="menu" style={{ position: 'absolute', top: 44, right: 0, minWidth: 180, background: '#fff', border: `1px solid ${lineColor}`, borderRadius: 6, boxShadow: '0 10px 28px rgba(15,23,42,0.12)', zIndex: 60, padding: '4px 0' }}>
+          <Link role="menuitem" href="/me" onClick={() => setMenu(false)} style={{ display: 'block', padding: '11px 14px', fontFamily: FONT, fontSize: 14, fontWeight: 600, color: inkColor, textDecoration: 'none' }}>My x9Lab</Link>
           <form action="/api/auth/logout" method="POST">
-            <button role="menuitem" type="submit" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 14px', fontFamily: FONT, fontSize: 14, fontWeight: 600, color: INK, background: 'none', border: 0, borderTop: `1px solid ${LINE}`, cursor: 'pointer' }}>Sign out</button>
+            <button role="menuitem" type="submit" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 14px', fontFamily: FONT, fontSize: 14, fontWeight: 600, color: inkColor, background: 'none', border: 0, borderTop: `1px solid ${lineColor}`, cursor: 'pointer' }}>Sign out</button>
           </form>
         </div>
       )}
@@ -221,10 +227,11 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
   )
 }
 
-type Props = { variant?: 'home' | 'page' }
+type Props = { variant?: 'home' | 'page'; theme?: 'default' | 'editorial' }
 
-export default function SiteHeader({ variant = 'page' }: Props) {
+export default function SiteHeader({ variant = 'page', theme = 'default' }: Props) {
   void variant
+  const editorial = theme === 'editorial'
   const pathname = usePathname()
   const acct = useAccount()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -255,19 +262,28 @@ export default function SiteHeader({ variant = 'page' }: Props) {
     <>
       <style>{`
         .x9h{position:sticky;top:0;z-index:50;background:#FAF8F3;border-bottom:1px solid ${LINE}}
+        .x9h-ed{background:#FFFFFF;border-top:3px solid #FF5722;border-bottom:1px solid #DFDCD4;box-shadow:0 1px 0 rgba(24,23,21,0.03)}
         .x9h-row{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;max-width:1800px;margin:0 auto}
+        .x9h-ed .x9h-row{height:60px}
         .x9h-wm{display:flex;align-items:center;flex-shrink:0;text-decoration:none;color:${INK}}
+        .x9h-ed .x9h-wm{color:#181715}
         .x9h-name{display:none;margin-left:8px;font-family:${FONT};font-weight:800;font-size:20px;letter-spacing:-0.03em;line-height:1}
+        .x9h-ed .x9h-name{font-size:23px;letter-spacing:-0.04em;color:#181715}
         .x9h-sports,.x9h-search{display:none}
+        .x9h-ed .x9h-search input{background:#F7F6F3 !important;border-color:#D4CFC6 !important}
         .x9h-right{margin-left:auto;display:flex;align-items:center;gap:6px}
         .x9h-ico{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;cursor:pointer;padding:0;border-radius:6px}
         .x9h-sub{display:block;padding:0 16px 10px}
-        .x9h-link,.x9h-tab{display:inline-flex;align-items:center;height:100%;padding:0;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;cursor:pointer;font-family:${FONT};font-weight:700;font-size:15px;text-decoration:none;color:${MUTED}}
+        .x9h-link,.x9h-tab{display:inline-flex;align-items:center;height:100%;padding:0;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;cursor:pointer;font-family:${FONT};font-weight:700;font-size:15px;text-decoration:none;color:${MUTED};transition:color 160ms cubic-bezier(0.22,1,0.36,1),border-color 160ms cubic-bezier(0.22,1,0.36,1)}
+        .x9h-ed .x9h-link,.x9h-ed .x9h-tab{color:#45423C}
         .x9h-link:hover,.x9h-tab:hover{color:${INK}}
+        .x9h-ed .x9h-link:hover,.x9h-ed .x9h-tab:hover{color:#181715}
         .x9h-link[aria-current="page"],.x9h-tab[aria-current="page"]{color:${INK};border-bottom-color:#FF5722}
+        .x9h-ed .x9h-link[aria-current="page"],.x9h-ed .x9h-tab[aria-current="page"]{color:#181715;border-bottom-color:#FF5722}
         .x9h-signup{padding:9px 13px;min-height:40px}
         .x9h-dsk{display:none}
         .x9h-sports{gap:18px;align-items:stretch}
+        .x9h-ed .x9h-sports{gap:24px}
         .x9h-item{display:flex;align-items:center;height:100%}
         .x9h-caret{display:inline-block;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:7px}
         .x9h-club img + span{display:none !important}
@@ -286,6 +302,7 @@ export default function SiteHeader({ variant = 'page' }: Props) {
         }
         @media (min-width:1024px){
           .x9h-row{height:60px;gap:22px;padding:0 32px}
+          .x9h-ed .x9h-row{height:66px;gap:28px;padding:0 32px}
           .x9h-sports{display:flex;align-self:stretch}
           .x9h-search{max-width:360px}
           .x9h-right{gap:14px}
@@ -294,7 +311,7 @@ export default function SiteHeader({ variant = 'page' }: Props) {
           .x9h-signup{padding:9px 16px;font-size:14px;min-height:38px}
         }
       `}</style>
-      <header className="x9h">
+      <header className={editorial ? 'x9h x9h-ed' : 'x9h'}>
         <div className="x9h-row">
           <Link href="/" aria-label="x9Lab home" className="x9h-wm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -318,7 +335,7 @@ export default function SiteHeader({ variant = 'page' }: Props) {
             <button type="button" className="x9h-ico x9h-search-ico" aria-label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen(o => !o)}>
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" stroke={INK} strokeWidth="2" /><path d="M13 13l5 5" stroke={INK} strokeWidth="2" strokeLinecap="round" /></svg>
             </button>
-            <AccountArea />
+            <AccountArea editorial={editorial} />
             <button type="button" className="x9h-ico" aria-label={drawerOpen ? 'Close menu' : 'Open menu'} aria-expanded={drawerOpen} onClick={() => setDrawerOpen(o => !o)}>
               <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                 {drawerOpen ? <path d="M4 4l12 12M16 4L4 16" stroke={INK} strokeWidth="2" strokeLinecap="round" /> : <path d="M3 5h14M3 10h14M3 15h14" stroke={INK} strokeWidth="2" strokeLinecap="round" />}

@@ -12,7 +12,6 @@ import { getBatterPitchesFromGames } from '@/lib/series-pitches'
 import { log } from '@/lib/log'
 import { publicJson } from '@/lib/cache-headers'
 
-export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)

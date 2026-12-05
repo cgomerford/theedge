@@ -12,7 +12,7 @@ import { fitDescription } from '@/lib/game-slug'
 import { parsePlayerParam, playerPath } from '@/lib/player-slug'
 import PlayerPageView from './PlayerPageView'
 
-export const revalidate = 3600
+export const revalidate = 86400
 // Empty list = build none up front; each player's page is generated on its first request, then cached (this is what lets a [id] page be cached at all).
 export async function generateStaticParams() { return [] }
 
@@ -23,7 +23,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id: param } = await params
   const parsed = parsePlayerParam(param)
-  if (!parsed) return { title: 'Player not found', ...noindex() }
+  if (!parsed || parsed.id < 100000 || parsed.id > 9999999) return { title: 'Player not found', ...noindex() }
   let data
   try { data = await getPlayerPageData(parsed.id, { strict: true }) }
   catch { return { title: 'Player page' } }   // MLB's data is unreachable: a plain title, and never "not found" or noindex for a page that exists

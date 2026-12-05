@@ -7,6 +7,7 @@
 // predictions: every figure describes balls already hit, with its sample beside it. Read-only; nothing is stored.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { C } from '@/components/team/ui'
 import { Tip } from '@/components/pitch-shape/InfoTip'
 import ContactMap, { type MapMode } from './ContactMap'
@@ -43,12 +44,15 @@ const leagueSummary = (sm: Record<string, Summary>, s: Season): Profile | null =
   return { n, avgEv: w(x => x.avgEv), maxEv: null, avgLa: null, hardHit: w(x => x.hardHit), sweetSpot: w(x => x.sweetSpot), barrel: w(x => x.barrel), xwoba: w(x => x.xwoba), xwobaN: n, hitRate: w(x => x.hitRate), gb: null, ld: null, fb: null, pu: null }
 }
 
-export default function ContactShapeLab({ initial }: { initial: InitialView }) {
+export default function ContactShapeLab({ initial = {} }: { initial?: InitialView }) {
+  const sp = useSearchParams()
+  const spInt = (k: string): number | undefined => { const n = Number(sp.get(k)); return Number.isInteger(n) && n > 0 ? n : undefined }
+  const spS = sp.get('s'), spM = sp.get('m')
   const [data, setData] = useState<Data | null | undefined>(undefined)
-  const [season, setSeason] = useState<Season>(initial.s ?? '2026')
-  const [aId, setAId] = useState<number | null>(initial.h ?? null)
-  const [bId, setBId] = useState<number | null>(initial.c ?? null)
-  const [mode, setMode] = useState<MapMode>(initial.m ?? 'dots')
+  const [season, setSeason] = useState<Season>(initial.s ?? (spS === '2025' || spS === 'both' ? spS : '2026'))
+  const [aId, setAId] = useState<number | null>(initial.h ?? spInt('h') ?? null)
+  const [bId, setBId] = useState<number | null>(initial.c ?? spInt('c') ?? null)
+  const [mode, setMode] = useState<MapMode>(initial.m ?? (spM === 'density' || spM === 'diff' ? spM : 'dots'))
   const [cell, setCell] = useState<{ e: number; a: number } | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)

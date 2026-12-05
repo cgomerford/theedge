@@ -106,7 +106,8 @@ async function deleteLoggedPair(gamePk: number, teamId: number, date: string) {
 
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const validSecrets = [process.env.CRON_SECRET, process.env.EDGE_CRON_AUTH].filter(Boolean)
+  if (!validSecrets.some(secret => authHeader === `Bearer ${secret}`)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

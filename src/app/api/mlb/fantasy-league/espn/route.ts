@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { importEspnLeague } from '@/lib/fantasy-league'
-
-export const dynamic = 'force-dynamic'
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const leagueId = Number(new URL(req.url).searchParams.get('leagueId'))
@@ -12,5 +11,5 @@ export async function GET(req: NextRequest) {
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status })
   }
-  return NextResponse.json(result)
+  return publicJson(result, 300)
 }

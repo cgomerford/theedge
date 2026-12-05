@@ -106,6 +106,21 @@ export async function GET(request: Request) {
   }
 
   try {
+    // Offseason / off-day fast-exit: skip 30-team + reliever fetches when no games were played yesterday or scheduled today.
+    const force = new URL(request.url).searchParams.get('force') === '1'
+    if (!force) {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+      const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+      const schedRes = await fetch(`${MLB_API}/schedule?sportId=1&startDate=${yesterday}&endDate=${today}&fields=dates,totalGames`, { signal: AbortSignal.timeout(8000) })
+      if (schedRes.ok) {
+        const sched = await schedRes.json()
+        const totalGames = (sched.dates ?? []).reduce((sum: number, d: { totalGames?: number }) => sum + (d.totalGames ?? 0), 0)
+        if (totalGames === 0) {
+          return NextResponse.json({ skipped: true, reason: 'no_games', window: `${yesterday}..${today}` })
+        }
+      }
+    }
+
     const teamsRes = await fetch(`${MLB_API}/teams?sportId=1&season=${SEASON}`)
     const teamsData = await teamsRes.json()
     const teams = (teamsData.teams ?? []).filter((t: any) => t.active && t.sport?.id === 1)

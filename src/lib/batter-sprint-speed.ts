@@ -1,4 +1,5 @@
 import { log } from '@/lib/log'
+import { withSavantCache } from '@/lib/savant-cache'
 // Sprint Speed — confirmed real endpoint, header row verified earlier this
 // session: "player_id","team_id","team","position","age",
 // "competitive_runs","bolts","hp_to_1b","sprint_speed". Never wired into
@@ -18,34 +19,42 @@ function parseCSVLine(line: string): string[] {
   return cells
 }
 
-export async function getBatterSprintSpeed(playerId: number, season: number): Promise<number | null> {
-  const url = `https://baseballsavant.mlb.com/leaderboard/sprint_speed?year=${season}&position=&team=&csv=true`
-  try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/csv,*/*',
-      },
-    })
-    if (!res.ok) return null
-    const text = await res.text()
-    const lines = text.trim().split('\n')
-    if (lines.length < 2) return null
-    const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/"/g, ''))
-    const idIdx = headers.indexOf('player_id')
-    const speedIdx = headers.indexOf('sprint_speed')
-    if (idIdx === -1 || speedIdx === -1) return null
-    for (let i = 1; i < lines.length; i++) {
-      const cells = parseCSVLine(lines[i]).map(c => c.replace(/"/g, ''))
-      if (Number(cells[idIdx]) === playerId) {
+async function getLeagueSprintSpeed(season: number): Promise<Record<string, number>> {
+  return withSavantCache<Record<string, number>>(`sprint_speed_league:v1:${season}`, 12 * 3600, async () => {
+    const url = `https://baseballsavant.mlb.com/leaderboard/sprint_speed?year=${season}&position=&team=&csv=true`
+    try {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/csv,*/*',
+        },
+      })
+      if (!res.ok) return {}
+      const text = await res.text()
+      const lines = text.trim().split('\n')
+      if (lines.length < 2) return {}
+      const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/"/g, ''))
+      const idIdx = headers.indexOf('player_id')
+      const speedIdx = headers.indexOf('sprint_speed')
+      if (idIdx === -1 || speedIdx === -1) return {}
+      const map: Record<string, number> = {}
+      for (let i = 1; i < lines.length; i++) {
+        const cells = parseCSVLine(lines[i]).map(c => c.replace(/"/g, ''))
+        const pid = Number(cells[idIdx])
         const v = parseFloat(cells[speedIdx])
-        return isNaN(v) ? null : v
+        if (Number.isFinite(pid) && !isNaN(v)) map[String(pid)] = v
       }
+      return map
+    } catch (err) {
+      log.error('batter-sprint-speed', 'fetch failed', err)
+      return {}
     }
-    return null
-  } catch (err) {
-    log.error('batter-sprint-speed', 'fetch failed', err)
-    return null
-  }
+  })
+}
+
+export async function getBatterSprintSpeed(playerId: number, season: number): Promise<number | null> {
+  const league = await getLeagueSprintSpeed(season)
+  return league[String(playerId)] ?? null
 }

@@ -6,6 +6,7 @@
 // and the right line (create account / open your free look / look used). Nothing here defaults to Pro: until the answer arrives, and if it fails, the shell is shown.
 // `isPro` is not a prop on this island because it is never known here before the answer; HitterTrends / PitcherTrends take only data and color.
 import { useCallback, useEffect, useState } from 'react'
+import { useAccount } from '@/components/header/useAccount'
 import HitterTrends from '@/components/player/trends/HitterTrends'
 import PitcherTrends from '@/components/player/trends/PitcherTrends'
 import { ProGateRow, FREE_LOOK_NOTE } from '@/components/pro/ProGateView'
@@ -20,6 +21,7 @@ export default function ZonesGateIsland({ playerId, subject, teamId, color, seas
   /** labels only (no numbers): shown while loading, and to anyone locked out */
   shell: React.ReactNode
 }) {
+  const acct = useAccount()
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -31,7 +33,15 @@ export default function ZonesGateIsland({ playerId, subject, teamId, color, seas
       .then((j: Answer) => { setAnswer(j); setFailed(false) })
       .catch(() => setFailed(true))
   }, [playerId, subject, season, teamId])
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (acct.state === 'loading') return
+    if (acct.state === 'signed-out') {
+      setAnswer({ state: 'signed_out' })
+      setFailed(false)
+      return
+    }
+    load()
+  }, [acct.state, load])
 
   if (failed) return <div><div>{shell}</div><p style={{ margin: '10px 0 0', fontSize: 13, color: C.faint, fontFamily: SANS }}>The zones could not be loaded just now. Reload to try again.</p></div>
   if (!answer) return <div aria-busy="true">{shell}</div>

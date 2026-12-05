@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPlayerLevelStats } from '@/lib/player-levels'
 import { publicJson } from '@/lib/cache-headers'
 
-export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)

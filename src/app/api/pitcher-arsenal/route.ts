@@ -6,7 +6,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { log } from '@/lib/log'
 import { publicJson } from '@/lib/cache-headers'
 
-export const dynamic = 'force-dynamic'
 
 function parseCSVLine(line: string): string[] {
   const cells: string[] = []

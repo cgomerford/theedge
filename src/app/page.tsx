@@ -9,6 +9,8 @@ import { formatOps } from '@/components/mlb-home/FarmBoard'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import { HomeLead, type PreviewPlayer } from '@/components/home/LabPreviews'
 import HomeV2 from '@/components/home/HomeV2'
+import HomeRedesign from '@/components/home/HomeRedesign'
+import HomeVersionToggle from '@/components/home/HomeVersionToggle'
 import HubViewerProvider from '@/components/mlb-hub/HubViewerProvider'
 import { getHubSnapshot } from '@/lib/mlb-hub/snapshot'
 import {
@@ -74,6 +76,9 @@ export default async function HomePage() {
   const kLeader: PreviewPlayer | null = so[0]?.personId
     ? { id: so[0].personId, name: so[0].name, team: so[0].teamAbbr }
     : null
+  const hrLeader: PreviewPlayer | null = hr[0]?.personId
+    ? { id: hr[0].personId, name: hr[0].name, team: hr[0].teamAbbr }
+    : null
 
   const doors = [
     leaderDoor('HOME RUNS', hr, 'batting', `/mlb/stats?tab=batting&season=${year}`),
@@ -102,19 +107,39 @@ export default async function HomePage() {
   return (
     <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }]} />
-      <SiteHeader variant="home" />
       <HubViewerProvider>
-        <HomeV2
-          year={year}
-          reportHref={reportHref}
-          reportLabel={reportLabel}
-          kLeader={kLeader}
-          doors={doors}
-          shapeSpotlight={hubSnap?.featured?.shapeSpotlight ?? null}
-          gamesBand={gamesBand}
-          finalsBand={finalsBand}
-          leadSlot={leadSlot}
-          railFeedSlot={<HomeRail articleCount={4} />}
+        <HomeVersionToggle
+          defaultVersion="v2"
+          v1={
+            <>
+              <SiteHeader variant="home" />
+              <HomeV2
+                year={year}
+                reportHref={reportHref}
+                reportLabel={reportLabel}
+                kLeader={kLeader}
+                doors={doors}
+                shapeSpotlight={hubSnap?.featured?.shapeSpotlight ?? null}
+                gamesBand={gamesBand}
+                finalsBand={finalsBand}
+                leadSlot={leadSlot}
+                railFeedSlot={<HomeRail articleCount={4} />}
+              />
+            </>
+          }
+          v2={
+            <>
+              <SiteHeader variant="home" theme="editorial" />
+              <HomeRedesign
+                year={year}
+                doors={doors}
+                strip={strip}
+                hubSnap={hubSnap}
+                kLeader={kLeader}
+                hrLeader={hrLeader}
+              />
+            </>
+          }
         />
       </HubViewerProvider>
     </main>

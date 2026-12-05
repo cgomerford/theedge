@@ -5,35 +5,28 @@ import {
   getBatterStatcast,
   getBatterVsPitcher,
 } from '@/lib/batter-stats'
-
-export const dynamic = 'force-dynamic' // ← add this
+import { publicJson } from '@/lib/cache-headers'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
-  const playerId  = parseInt(searchParams.get('playerId') ?? '0')
+  const rawPlayerId = searchParams.get('playerId') ?? ''
+  const playerId  = /^\d{5,7}$/.test(rawPlayerId) ? Number(rawPlayerId) : 0
   const type      = searchParams.get('type')
-  const pitcherId = parseInt(searchParams.get('pitcherId') ?? '0')
+  const rawPitcherId = searchParams.get('pitcherId') ?? ''
+  const pitcherId = /^\d{5,7}$/.test(rawPitcherId) ? Number(rawPitcherId) : 0
 
   if (!playerId) return NextResponse.json(null, { status: 400 })
 
   switch (type) {
     case 'season':
-      return NextResponse.json(await getBatterSeasonStats(playerId), {
-        headers: { 'Cache-Control': 'no-store' }  // ← add this
-      })
+      return publicJson(await getBatterSeasonStats(playerId), 3600)
     case 'splits':
-      return NextResponse.json(await getBatterSplits(playerId), {
-        headers: { 'Cache-Control': 'no-store' }
-      })
+      return publicJson(await getBatterSplits(playerId), 3600)
     case 'statcast':
-      return NextResponse.json(await getBatterStatcast(playerId), {
-        headers: { 'Cache-Control': 'no-store' }
-      })
+      return publicJson(await getBatterStatcast(playerId), 3600)
     case 'vs':
       if (!pitcherId) return NextResponse.json(null)
-      return NextResponse.json(await getBatterVsPitcher(playerId, pitcherId), {
-        headers: { 'Cache-Control': 'no-store' }
-      })
+      return publicJson(await getBatterVsPitcher(playerId, pitcherId), 3600)
     default:
       return NextResponse.json(null, { status: 400 })
   }

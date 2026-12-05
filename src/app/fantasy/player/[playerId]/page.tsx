@@ -5,19 +5,22 @@
 // place to answer "what's going on with this guy" — trend chart, radar,
 // splits, plate discipline, and a plain-English "why".
 
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { getPlayerSignalContext } from '@/lib/fantasy-player'
 import { buildPlayerNarrative } from '@/lib/fantasy-narrative'
 import { getOwnershipByMlbIds, getOwnershipTrend } from '@/lib/fantasy-ownership'
 import SiteHeader from '@/components/SiteHeader'
 import FantasySubNav from '@/components/fantasy/FantasySubNav'
+import FantasyPlayerNav from './FantasyPlayerNav'
 import PlayerDeepDive from './PlayerDeepDive'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 86400
+export async function generateStaticParams() { return [] }
 
 export async function generateMetadata({ params }: { params: Promise<{ playerId: string }> }) {
   const { playerId } = await params
+  if (!/^\d{5,7}$/.test(playerId)) return { title: 'Player · x9Lab Fantasy Desk' }
   const ctx = await getPlayerSignalContext(Number(playerId))
   if (!ctx) return { title: 'Player · x9Lab Fantasy Desk' }
   return {
@@ -28,12 +31,11 @@ export async function generateMetadata({ params }: { params: Promise<{ playerId:
 
 export default async function PlayerPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ playerId: string }>
-  searchParams: Promise<{ from?: string }>
 }) {
-  const [{ playerId: rawId }, { from }] = await Promise.all([params, searchParams])
+  const { playerId: rawId } = await params
+  if (!/^\d{5,7}$/.test(rawId)) notFound()
   const playerId = Number(rawId)
   if (!Number.isFinite(playerId)) notFound()
 
@@ -58,13 +60,9 @@ export default async function PlayerPage({
   return (
     <main className="min-h-screen bg-[#FAF8F3] text-[#1A1A1A]">
       <SiteHeader variant="page" />
-      <FantasySubNav active={fromToNav(from)} isPro={true} />
-
-      {/* Back link — keeps the user oriented when they've deep-linked in
-          from a specific board vs. a bookmark. */}
-      <div className="max-w-4xl mx-auto px-4 md:px-6 pt-6">
-        <BackLink from={from} />
-      </div>
+      <Suspense fallback={<FantasySubNav active={undefined} isPro={true} />}>
+        <FantasyPlayerNav />
+      </Suspense>
 
       <PlayerDeepDive
         ctx={ctx}
@@ -73,38 +71,5 @@ export default async function PlayerPage({
         ownershipMove={ownershipMove}
       />
     </main>
-  )
-}
-
-function fromToNav(from: string | undefined):
-  'trending' | 'prospects' | 'start-sit' | 'trade-desk' | 'yesterday' | undefined {
-  switch (from) {
-    case 'trending':
-    case 'prospects':
-    case 'start-sit':
-    case 'trade-desk':
-    case 'yesterday':
-      return from
-    default:
-      return undefined
-  }
-}
-
-function BackLink({ from }: { from: string | undefined }) {
-  const links: Record<string, { href: string; label: string }> = {
-    trending: { href: '/fantasy/trending', label: '← Back to Trending' },
-    prospects: { href: '/fantasy/prospects', label: '← Back to Prospect Watch' },
-    'start-sit': { href: '/fantasy/start-sit', label: '← Back to Start/Sit' },
-    'trade-desk': { href: '/fantasy/trade-desk', label: '← Back to Trade Desk' },
-    yesterday: { href: '/fantasy/yesterday', label: '← Back to Last Night' },
-  }
-  const { href, label } = links[from ?? ''] ?? { href: '/fantasy', label: '← Back to Fantasy Desk' }
-  return (
-    <Link
-      href={href}
-      className="font-mono text-[10px] uppercase tracking-widest text-stone-400 hover:text-[#FF5722] transition"
-    >
-      {label}
-    </Link>
   )
 }

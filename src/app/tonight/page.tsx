@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation'
 import { getActiveSport, SPORT_HUB_PATH } from '@/lib/active-sport'
 
 // Must re-evaluate per request — the season changes underneath us.
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
 
 export default function TonightRedirect() {
   const { primary } = getActiveSport()

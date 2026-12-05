@@ -96,7 +96,7 @@ export default function LiveSituations({ isPro, signedIn }: { isPro: boolean; si
     } catch (e) { setLiveErr((e as Error).message) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
-  useVisibleInterval(refresh, 30_000, auto)
+  useVisibleInterval(refresh, 30_000, auto && (live?.games.length ?? 0) > 0)
 
   const game: LiveGame | null = useMemo(() => live?.games.find(g => g.gamePk === picked) ?? null, [live, picked])
 

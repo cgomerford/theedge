@@ -32,6 +32,21 @@ if (!isValid) {
 }
 
   try {
+    // Offseason / off-day fast-exit: skip ~1,000 pitcher MLB API calls if no games were played yesterday or scheduled today.
+    const force = new URL(request.url).searchParams.get('force') === '1'
+    if (!force) {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+      const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+      const schedRes = await fetch(`${MLB_API}/schedule?sportId=1&startDate=${yesterday}&endDate=${today}&fields=dates,totalGames`, { signal: AbortSignal.timeout(8000) })
+      if (schedRes.ok) {
+        const sched = await schedRes.json()
+        const totalGames = (sched.dates ?? []).reduce((sum: number, d: { totalGames?: number }) => sum + (d.totalGames ?? 0), 0)
+        if (totalGames === 0) {
+          return NextResponse.json({ skipped: true, reason: 'no_games', window: `${yesterday}..${today}` })
+        }
+      }
+    }
+
     // Step 1: Get EVERY active player for the season, filter for Pitchers
     log.debug('refresh-pitcher-stats', `Fetching all active players for season ${SEASON}...`)
     const playersUrl = `${MLB_API}/sports/1/players?season=${SEASON}`

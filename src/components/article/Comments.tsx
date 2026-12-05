@@ -7,12 +7,15 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { C, SANS } from '@/components/team/ui'
+import { useAccount } from '@/components/header/useAccount'
 import type { Comment } from '@/lib/comments'
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
 const MAX = 1000
 
-export default function Comments({ articleId, initial, signedIn }: { articleId: string; initial: Comment[]; signedIn: boolean }) {
+export default function Comments({ articleId, initial, signedIn: initialSignedIn }: { articleId: string; initial: Comment[]; signedIn?: boolean }) {
+  const acct = useAccount()
+  const signedIn = initialSignedIn ?? (acct.state === 'free' || acct.state === 'pro')
   const [list, setList] = useState(initial)
   const [name, setName] = useState(() => { try { return localStorage.getItem('x9_comment_name') ?? '' } catch { return '' } })
   const [body, setBody] = useState('')

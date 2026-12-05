@@ -1,4 +1,5 @@
 import { log } from '@/lib/log'
+import { withSavantCache } from '@/lib/savant-cache'
 // src/lib/player-statcast-full.ts
 //
 // Extended Savant fetchers. Pulls the RAW-value leaderboards (not just the
@@ -36,23 +37,26 @@ function parseCsvLine(line: string): string[] {
   return out
 }
 
-async function fetchCsv(url: string): Promise<{ headers: string[]; rows: string[][] } | null> {
-  try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: { 'User-Agent': UA, Accept: 'text/csv,*/*' },
-    })
-    if (!res.ok) return null
-    const text = await res.text()
-    const lines = text.trim().split('\n')
-    if (lines.length < 2) return null
-    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase())
-    const rows = lines.slice(1).map(parseCsvLine)
-    return { headers, rows }
-  } catch (err) {
-    log.error('fetchCsv', 'failed', [url, err].join(' '))
-    return null
-  }
+async function fetchCsv(url: string, cacheKey: string): Promise<{ headers: string[]; rows: string[][] } | null> {
+  return withSavantCache<{ headers: string[]; rows: string[][] } | null>(cacheKey, 12 * 3600, async () => {
+    try {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20000),
+        headers: { 'User-Agent': UA, Accept: 'text/csv,*/*' },
+      })
+      if (!res.ok) return null
+      const text = await res.text()
+      const lines = text.trim().split('\n')
+      if (lines.length < 2) return null
+      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase())
+      const rows = lines.slice(1).map(parseCsvLine)
+      return { headers, rows }
+    } catch (err) {
+      log.error('fetchCsv', 'failed', [url, err].join(' '))
+      return null
+    }
+  })
 }
 
 function findRowByPlayerId(
@@ -149,11 +153,21 @@ export async function getBatterStatcastFull(playerId: number, season = SEASON): 
       `&selections=xba,xslg,xwoba,xbabip,k_percent,bb_percent,whiff_percent,chase_percent,` +
       `groundballs_percent,flyballs_percent,linedrives_percent,popups_percent,` +
       `pull_percent,straightaway_percent,opposite_percent` +
-      `&chart=false&sort=xwoba&sortDir=desc&csv=true`
+      `&chart=false&sort=xwoba&sortDir=desc&csv=true`,
+      `statcast-full:batter-custom:${season}`,
     ),
-    fetchCsv(`https://baseballsavant.mlb.com/leaderboard/statcast?type=batter&year=${season}&min=1&csv=true`),
-    fetchCsv(`https://baseballsavant.mlb.com/sprint_speed_leaderboard?season=${season}&position=&team=&min=10&csv=true`),
-    fetchCsv(`https://baseballsavant.mlb.com/leaderboard/percentile-rankings?type=batter&year=${season}&csv=true`),
+    fetchCsv(
+      `https://baseballsavant.mlb.com/leaderboard/statcast?type=batter&year=${season}&min=1&csv=true`,
+      `statcast-full:batter-statcast:${season}`,
+    ),
+    fetchCsv(
+      `https://baseballsavant.mlb.com/sprint_speed_leaderboard?season=${season}&position=&team=&min=10&csv=true`,
+      `statcast-full:batter-sprint:${season}`,
+    ),
+    fetchCsv(
+      `https://baseballsavant.mlb.com/leaderboard/percentile-rankings?type=batter&year=${season}&csv=true`,
+      `statcast-full:batter-ranks:${season}`,
+    ),
   ])
 
   const out: BatterStatcastFull = { ...EMPTY_BATTER, ranks: { ...EMPTY_BATTER.ranks } }
@@ -297,11 +311,21 @@ export async function getPitcherStatcastFull(playerId: number, season = SEASON):
       `https://baseballsavant.mlb.com/leaderboard/custom?year=${season}&type=pitcher&filter=&min=1` +
       `&selections=xera,xba,xslg,xwoba,k_percent,bb_percent,whiff_percent,` +
       `groundballs_percent,flyballs_percent,hard_hit_percent,fastball_avg_speed` +
-      `&chart=false&sort=xera&sortDir=asc&csv=true`
+      `&chart=false&sort=xera&sortDir=asc&csv=true`,
+      `statcast-full:pitcher-custom:${season}`,
     ),
-    fetchCsv(`https://baseballsavant.mlb.com/leaderboard/statcast?type=pitcher&year=${season}&min=1&csv=true`),
-    fetchCsv(`https://baseballsavant.mlb.com/leaderboard/pitch-arsenal-stats?type=pitcher&pitchType=&year=${season}&min=10&csv=true`),
-    fetchCsv(`https://baseballsavant.mlb.com/leaderboard/percentile-rankings?type=pitcher&year=${season}&csv=true`),
+    fetchCsv(
+      `https://baseballsavant.mlb.com/leaderboard/statcast?type=pitcher&year=${season}&min=1&csv=true`,
+      `statcast-full:pitcher-statcast:${season}`,
+    ),
+    fetchCsv(
+      `https://baseballsavant.mlb.com/leaderboard/pitch-arsenal-stats?type=pitcher&pitchType=&year=${season}&min=10&csv=true`,
+      `statcast-full:pitcher-arsenal:${season}`,
+    ),
+    fetchCsv(
+      `https://baseballsavant.mlb.com/leaderboard/percentile-rankings?type=pitcher&year=${season}&csv=true`,
+      `statcast-full:pitcher-ranks:${season}`,
+    ),
   ])
 
   const out: PitcherStatcastFull = { ...EMPTY_PITCHER, arsenal: [], ranks: { ...EMPTY_PITCHER.ranks } }

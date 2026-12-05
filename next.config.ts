@@ -13,6 +13,7 @@ const teamSlugRedirects = MLB_TEAMS.filter(t => longTeamSlug(t.name) !== t.slug)
 const nextConfig: NextConfig = {
   // All images use plain <img> tags; keep Next image optimization disabled so future additions never trigger Vercel Image Optimization billing.
   images: { unoptimized: true },
+  output: 'standalone',
   // the X-graphic route reads its font files at request time; make sure the deploy bundles them
   outputFileTracingIncludes: { '/api/postgame-card/[gamePk]': ['./src/lib/postgame/cards/fonts/**/*'] },
   // Labs moved under /mlb/lab/ — permanent (308) so old bookmarks, emails and share-card
@@ -45,9 +46,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
-        { source: '/mlb/lab/batting-lab/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>[a-z]+)' }], destination: '/mlb/lab/batting-lab/:id/at/:lv' },
-        { source: '/mlb/lab/pitching-lab/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>[a-z]+)' }], destination: '/mlb/lab/pitching-lab/:id/at/:lv' },
-        { source: '/mlb/players/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>[a-z]+)' }], destination: '/mlb/players/:id/at/:lv' },
+        { source: '/mlb/lab/batting-lab/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>mlb|aaa|aa|higha|a|rk|winter)' }], destination: '/mlb/lab/batting-lab/:id/at/:lv' },
+        { source: '/mlb/lab/pitching-lab/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>mlb|aaa|aa|higha|a|rk|winter)' }], destination: '/mlb/lab/pitching-lab/:id/at/:lv' },
+        { source: '/mlb/players/:id', has: [{ type: 'query' as const, key: 'level', value: '(?<lv>mlb|aaa|aa|higha|a|rk|winter)' }], destination: '/mlb/players/:id/at/:lv' },
       ],
     }
   },
