@@ -1,9 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { createAdminClient } from '@/lib/supabase'
 
 export type EdgePrediction = {
   edge_score: number
@@ -36,7 +31,7 @@ export type EdgePrediction = {
 }
 
 export async function getPredictionsForDate(date: string): Promise<Map<number, EdgePrediction>> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('game_pk, edge_score, predicted_winner, confidence_tier, components, components_raw, lineups_confirmed, updated_at, home_stories, away_stories, contrarian, pro_takeaways, summary, story_lead, narrative, narrative_pro, streak_data')
     .eq('game_date', date)
@@ -54,7 +49,7 @@ export async function getPredictionsForDate(date: string): Promise<Map<number, E
  * Returns null if no prediction has been logged yet.
  */
 export async function getEdgePrediction(gamePk: number): Promise<EdgePrediction | null> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('edge_score, predicted_winner, confidence_tier, components, lineups_confirmed, updated_at, home_stories, away_stories, contrarian, pro_takeaways, summary, story_lead, narrative, narrative_pro, components_raw, fantasy_cards')
     .eq('game_pk', gamePk)
@@ -70,7 +65,7 @@ export async function getEdgePrediction(gamePk: number): Promise<EdgePrediction 
  */
 export async function getEdgePredictionsByGamePks(gamePks: number[]): Promise<Map<number, EdgePrediction>> {
   if (gamePks.length === 0) return new Map()
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('game_pk, edge_score, predicted_winner, confidence_tier, components, lineups_confirmed, updated_at, home_stories, away_stories, contrarian, pro_takeaways, summary, story_lead, narrative, narrative_pro, components_raw, fantasy_cards')
     .in('game_pk', gamePks)

@@ -7,13 +7,8 @@
 // Pattern matches src/lib/bullpen.ts: typed return, null on no-data,
 // caught errors never throw to the calling page.
 
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase'
 import { log } from '@/lib/log'
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 export type RegressionDirection = 'rise' | 'drop'
 export type RegressionPlayerType = 'pitcher' | 'batter'
@@ -40,7 +35,7 @@ export async function getRegressionWatch(
   gameDate: string // 'YYYY-MM-DD'
 ): Promise<RegressionWatchData | null> {
   try {
-    const { data, error } = await supa
+    const { data, error } = await createAdminClient()
       .from('regression_watch')
       .select('*')
       .eq('game_date', gameDate)

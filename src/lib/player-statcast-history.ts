@@ -22,14 +22,9 @@ import { log, logOnce } from '@/lib/log'
   // season (is_final = false) gets re-pulled on each cache-miss check, since
   // that season's totals grow as games are played.
 
-  import { createClient } from '@supabase/supabase-js'
+  import { createAdminClient } from '@/lib/supabase'
 
   const STATCAST_ERA_START = 2015
-
-  const supa = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
 
   export type SeasonStatcastRow = {
     season: number
@@ -120,7 +115,7 @@ import { log, logOnce } from '@/lib/log'
     }
   }
   async function upsertSeasonRow(playerId: number, row: SeasonStatcastRow) {
-    const { error } = await supa.from('player_statcast_history').upsert({
+    const { error } = await createAdminClient().from('player_statcast_history').upsert({
       player_id: playerId,
       season: row.season,
       pitches_seen: row.pitchesSeen,
@@ -155,7 +150,7 @@ import { log, logOnce } from '@/lib/log'
       (_, i) => STATCAST_ERA_START + i
     )
 
-    const { data: cached } = await supa
+    const { data: cached } = await createAdminClient()
       .from('player_statcast_history')
       .select('*')
       .eq('player_id', playerId)

@@ -17,8 +17,6 @@
 
 import { createAdminClient } from '@/lib/supabase'
 
-const supa = createAdminClient()
-
 const MIN_SAMPLE_SIZE = 100
 
 const COMPONENT_KEYS = [
@@ -131,7 +129,7 @@ function analyzeFactors(components: Record<string, any>): {
 // Split games (equal factors each way) are excluded — there's no lean to check.
 
 export async function getOverallStats(): Promise<OverallStats> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('components, actual_winner, game_date')
     .not('graded_at', 'is', null)
@@ -194,7 +192,7 @@ export async function getInlineCalibration(
 
   if (!['strong', 'moderate', 'slight'].includes(tier)) return empty
 
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('was_correct')
     .eq('confidence_tier', tier)
@@ -229,7 +227,7 @@ export async function getInlineCalibration(
 // how often does the outcome follow?"
 
 export async function getFactorBracketStats(): Promise<FactorBracketStats[]> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('components, actual_winner')
     .not('graded_at', 'is', null)
@@ -277,7 +275,7 @@ export async function getFactorBracketStats(): Promise<FactorBracketStats[]> {
 // Ties go to both components (a game can count for multiple leaders).
 
 export async function getLeadingFactorStats(): Promise<LeadingFactorStats[]> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('components, actual_winner')
     .not('graded_at', 'is', null)
@@ -327,7 +325,7 @@ export async function getLeadingFactorStats(): Promise<LeadingFactorStats[]> {
 // API or a teams lookup. Adjust the select() accordingly.
 
 export async function getRecentReads(limit = 20): Promise<RecentRead[]> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select(
       'game_pk, game_date, home_team, away_team, components, actual_winner, home_score, away_score',

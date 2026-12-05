@@ -11,13 +11,8 @@
 // components_raw (confirmed against src/app/mlb/[slug]/page.tsx's existing
 // read pattern — same nested paths, not a separate team_stats call).
 
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase'
 import { log } from '@/lib/log'
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 export type BullpenFatigue = 'fresh' | 'used' | 'taxed' | 'gassed' | 'unknown'
 
@@ -82,7 +77,7 @@ function getTopDriver(components: Record<string, number> | null): string | null 
 
 export async function getBoardSlate(gameDate: string): Promise<BoardGame[]> {
   try {
-    const { data, error } = await supa
+    const { data, error } = await createAdminClient()
       .from('edge_predictions')
       .select('game_pk, game_date, home_team, away_team, edge_score, predicted_winner, confidence_tier, components, components_raw, lineups_confirmed')
       .eq('game_date', gameDate)

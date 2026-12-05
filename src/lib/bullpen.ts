@@ -4,15 +4,10 @@
 // Called from the game slug page (server component).
 // Returns typed BullpenData for home and away teams.
 
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase'
 import { cache } from 'react'
 import type { BullpenArm, BullpenData, PitchDay } from '@/components/BullpenPanel'
 import { log } from '@/lib/log'
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 export const getBullpenData = cache(async (
   homeTeamId: number,
@@ -20,7 +15,7 @@ export const getBullpenData = cache(async (
   gameDate: string   // 'YYYY-MM-DD'
 ): Promise<{ home: BullpenData | null; away: BullpenData | null }> => {
   try {
-    const { data, error } = await supa
+    const { data, error } = await createAdminClient()
       .from('bullpen_availability')
       .select('*')
       .eq('game_date', gameDate)
@@ -89,7 +84,7 @@ export const getBullpenData = cache(async (
 // getBullpenData does for the game page's BullpenPanel.
 export async function getBullpenPitches3dTotals(gameDate: string): Promise<Map<number, number>> {
   try {
-    const { data, error } = await supa
+    const { data, error } = await createAdminClient()
       .from('bullpen_availability')
       .select('team_id, pitches_3d')
       .eq('game_date', gameDate)

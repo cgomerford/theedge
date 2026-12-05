@@ -1,11 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase'
 import { getParkFactor, parkLeansHitter, parkLeansPitcher } from './parks'
 import type { ComponentsRaw } from './matchup-tilt';
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 // ============================================================
 // SHARED: percentage normalizer
 // Some pitcher_stats/team_stats columns store percentages as
@@ -1022,7 +1017,7 @@ function computeRestEdge(home: any, away: any): number {
 // DATA FETCHERS
 // ============================================================
 async function fetchPitcher(pitcherId: number) {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('pitcher_stats')
     .select('*')
     .eq('player_id', pitcherId)
@@ -1031,7 +1026,7 @@ async function fetchPitcher(pitcherId: number) {
 }
 
 async function fetchTeam(teamId: number) {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('team_stats')
     .select('*')
     .eq('team_id', teamId)
@@ -1041,7 +1036,7 @@ async function fetchTeam(teamId: number) {
 
 async function fetchPlatoon(teamId: number) {
   const season = new Date().getFullYear()
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('team_platoon_splits')
     .select('vs_lhp_ops, vs_rhp_ops, vs_lhp_obp, vs_rhp_obp, vs_lhp_slg, vs_rhp_slg, pull_pct_lhb, pull_pct_rhb')
     .eq('team_id', teamId)
@@ -1052,7 +1047,7 @@ async function fetchPlatoon(teamId: number) {
 
 async function fetchPitcherArsenal(pitcherId: number) {
   const season = new Date().getFullYear()
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('pitch_arsenals')
     .select('pitch_type, percentage, whiff_percent, hard_hit_percent, est_woba, put_away_percent, ba_against')
     .eq('player_id', pitcherId)
@@ -1062,7 +1057,7 @@ async function fetchPitcherArsenal(pitcherId: number) {
 }
 
 async function fetchPitcherH2H(pitcherId: number, opposingTeamId: number) {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('pitcher_h2h')
     .select('games, era, innings_pitched, strikeouts, walks, hits, wins, losses')
     .eq('player_id', pitcherId)
@@ -1126,5 +1121,5 @@ export async function logPrediction(
   if (streakData !== null) row.streak_data  = streakData
   if (fantasy_cards !== null) row.fantasy_cards = fantasy_cards
 
-  await supa.from('edge_predictions').upsert(row, { onConflict: 'game_pk' })
+  await createAdminClient().from('edge_predictions').upsert(row, { onConflict: 'game_pk' })
 }

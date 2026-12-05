@@ -20,8 +20,6 @@ import { createAdminClient } from '@/lib/supabase'
 import { getFactorBracketStats } from '@/lib/track-record'
 import { SITE_HOST } from '@/lib/site'
 
-const supa = createAdminClient()
-
 // 8-factor keys + labels — mirror track-record.ts so labels stay in sync.
 const COMPONENT_KEYS = [
   'starting_pitcher', 'bullpen', 'offense', 'matchup',
@@ -130,7 +128,7 @@ export async function getDailyPerformance(date = etDate(-1)): Promise<DailyPerfo
     strong_hit: 0, strong_total: 0, avg_factors_on_wins: null, best: null, worst: null,
   }
 
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('home_team, away_team, predicted_winner, confidence_tier, components, was_correct, actual_winner, home_score, away_score')
     .eq('game_date', date)
@@ -184,7 +182,7 @@ export async function getDailyPerformance(date = etDate(-1)): Promise<DailyPerfo
 // ─── 2. Today's reads (ranked by lean strength) ────────────────────────────────
 
 export async function getTodaysReads(date = etDate(0)): Promise<TodaysRead[]> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select('game_pk, home_team, away_team, edge_score, predicted_winner, confidence_tier, components, lineups_confirmed, story_lead, summary')
     .eq('game_date', date)

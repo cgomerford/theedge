@@ -137,8 +137,9 @@ export function derivePlateAppearances(pitches: Record<string, string>[]): PaRow
 const SAVANT = 'https://baseballsavant.mlb.com/statcast_search/csv?all=true&hfGT=R%7CF%7CD%7CL%7CW%7C&hfSea={y}%7C&player_type=batter&game_date_gt={d}&game_date_lt={d}&type=details'
 // v2: rows now also carry launch angle, hit distance and trajectory (older cached days lack them and are re-pulled).
 const CACHE_DIR = path.join(os.tmpdir(), 'edge-savant-pa-v2')
+const MAX_DISK_FILES = 25
 const DAYS = new Map<string, { at: number; rows: PaRow[] }>()
-const MAX_DAYS_IN_MEMORY = 420
+const MAX_DAYS_IN_MEMORY = 40
 const FRESH_MS = 30 * 60_000                      // today / yesterday may still be changing
 const todayIso = () => new Date().toISOString().slice(0, 10)
 const isSettled = (day: string) => day < new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10)
@@ -147,7 +148,24 @@ function readDisk(day: string): PaRow[] | null {
   try { return JSON.parse(fs.readFileSync(path.join(CACHE_DIR, `${day}.json`), 'utf8')) as PaRow[] } catch { return null }
 }
 function writeDisk(day: string, rows: PaRow[]) {
-  try { fs.mkdirSync(CACHE_DIR, { recursive: true }); fs.writeFileSync(path.join(CACHE_DIR, `${day}.json`), JSON.stringify(rows)) } catch { /* disk cache is best effort */ }
+  try {
+    fs.mkdirSync(CACHE_DIR, { recursive: true })
+    fs.writeFileSync(path.join(CACHE_DIR, `${day}.json`), JSON.stringify(rows))
+    // Cap /tmp tmpfs usage on Cloud Run (1 GiB RAM limit): evict oldest cached day files beyond MAX_DISK_FILES.
+    const entries = fs.readdirSync(CACHE_DIR)
+      .filter(f => f.endsWith('.json'))
+      .map(name => {
+        const full = path.join(CACHE_DIR, name)
+        try { return { full, mtimeMs: fs.statSync(full).mtimeMs } } catch { return null }
+      })
+      .filter((e): e is { full: string; mtimeMs: number } => e !== null)
+    if (entries.length > MAX_DISK_FILES) {
+      entries.sort((a, b) => a.mtimeMs - b.mtimeMs)
+      for (const stale of entries.slice(0, entries.length - MAX_DISK_FILES)) {
+        try { fs.unlinkSync(stale.full) } catch { /* ignore */ }
+      }
+    }
+  } catch { /* disk cache is best effort */ }
 }
 
 /** Cached rows for a day, or null when it still has to be fetched. */

@@ -19,7 +19,6 @@ import { notFound } from 'next/navigation'
 import { PostgameDigest } from '@/components/postgame/PostgameDigest'
 import type { PostgameReport } from '@/types/postgame'
 import { PrintButton } from './PrintButton'
-const supa = createAdminClient()
 
 export default async function PrintPage({
   params,
@@ -28,7 +27,7 @@ export default async function PrintPage({
 }) {
   const { slug } = await params
 
-  const { data } = await supa
+  const { data } = await createAdminClient()
     .from('game_postgame_reports')
     .select('report_data')
     .eq('slug', slug)

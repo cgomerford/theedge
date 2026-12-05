@@ -51,8 +51,6 @@ import { getYesterdaysPerformers, type BatterPerformance, type PitcherPerformanc
 import type { StatCardSourceData } from '@/app/admin/cards/StatCardPanel'
 import { log } from '@/lib/log'
 
-const supa = createAdminClient()
-
 // ── Team abbreviation lookup ─────────────────────────────────────────────
 const TEAM_ABBR: Record<number, string> = {
   108: 'LAA', 109: 'ARI', 110: 'BAL', 111: 'BOS', 112: 'CHC',
@@ -162,7 +160,7 @@ export async function getTodaysStatCardData(date: string): Promise<StatCardSourc
     graded_performers: [],
   }
 
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('edge_predictions')
     .select(
       'game_pk, home_team_id, away_team_id, home_pitcher_id, away_pitcher_id, ' +

@@ -1,14 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase'
 import { findTeamByName } from '@/lib/teams'
 import { log } from '@/lib/log'
 
 const MLB_API = 'https://statsapi.mlb.com/api/v1'
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -44,6 +39,7 @@ async function writeLineup(
   teamAbbr: string,
   players: MlbLineupPlayer[],
 ): Promise<{ error: string | null }> {
+  const supa = createAdminClient()
   const { error: deleteError } = await supa
     .from('game_lineups')
     .delete()
@@ -122,7 +118,7 @@ export async function GET(request: Request) {
           Array.isArray(awayLineup) && awayLineup.length >= 9
 
         // Update the prediction record with lineup status (existing behaviour, unchanged)
-        const { error } = await supa
+        const { error } = await createAdminClient()
           .from('edge_predictions')
           .update({
             lineups_confirmed: lineupsConfirmed,

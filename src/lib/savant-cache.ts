@@ -15,7 +15,7 @@ import { log } from '@/lib/log'
 
 // In-process LRU/TTL memory cache + inflight promise deduplication so warm Vercel instances
 // and concurrent sections on the same request never re-read ~65 KB JSONB rows from Supabase.
-const MEM_MAX = 200
+const MEM_MAX = 50
 const MEM_CACHE = new Map<string, { payload: unknown; expiresAt: number }>()
 const INFLIGHT = new Map<string, Promise<unknown>>()
 

@@ -47,8 +47,6 @@ import type { Top3StatsPayload } from '@/types/live-tracker'
 
 export const dynamic = 'force-dynamic'
 
-const supa = createAdminClient()
-
 function yesterdayDate(): string {
   const d = new Date()
   d.setUTCDate(d.getUTCDate() - 1)
@@ -92,7 +90,7 @@ async function buildReportsForLevel(
   const slate = await getGamesForDateAndLevel(date, sportId)
   const finalGames = slate.filter(g => g.status === 'Final')
 
-  const { data: cached } = await supa
+  const { data: cached } = await createAdminClient()
     .from('game_postgame_reports')
     .select('game_pk, report_data')
     .eq('game_date', date)

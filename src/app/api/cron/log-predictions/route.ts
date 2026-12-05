@@ -1,7 +1,7 @@
 export const maxDuration = 800
 
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase'
 import { calculateEdgeScore, logPrediction } from '@/lib/edge'
 import { generateNarrative } from '@/lib/narrative'
 import { aggregateGameStreaks } from '@/lib/streaks'
@@ -13,11 +13,6 @@ import { getGameWeather } from '@/lib/mlb'
 import { log } from '@/lib/log'
 
 const MLB_API = 'https://statsapi.mlb.com/api/v1'
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 const NARRATIVE_REGEN_THRESHOLD = 15
 // Paused for now — set PAUSE_FANTASY_CARDS=false in env to bring back.
@@ -148,6 +143,7 @@ export async function GET(request: Request) {
           Array.isArray(homeLineup) && homeLineup.length >= 9 &&
           Array.isArray(awayLineup) && awayLineup.length >= 9
 
+        const supa = createAdminClient()
         const { data: existing } = await supa
           .from('edge_predictions')
           .select('edge_score, summary, story_lead, narrative, narrative_pro, lineups_confirmed, home_stories, away_stories, contrarian, pro_takeaways, fantasy_cards')

@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase'
 import { log } from '@/lib/log'
 
 
 const MLB_API = 'https://statsapi.mlb.com/api/v1'
 const SEASON = 2026
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -134,7 +129,7 @@ export async function GET(request: Request) {
     }
 
     if (rows.length > 0) {
-      const { error } = await supa
+      const { error } = await createAdminClient()
         .from('team_stats')
         .upsert(rows, { onConflict: 'team_id' })
 
@@ -483,7 +478,7 @@ async function fetchDefenseData(teamId: number): Promise<{
   oaa_cf: number | null
   oaa_rf: number | null
 }> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('team_defense')
     .select('oaa, infield_oaa, outfield_oaa, oaa_lf, oaa_cf, oaa_rf')
     .eq('team_id', teamId)

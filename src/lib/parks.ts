@@ -1,9 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
-
-const supa = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { createAdminClient } from '@/lib/supabase'
 
 export type ParkFactor = {
   venue_name: string
@@ -20,7 +15,7 @@ export type ParkFactor = {
  * Get park factors for a specific venue. Returns neutral factors (1.0) if not found.
  */
 export async function getParkFactor(venueName: string, season: number = 2026): Promise<ParkFactor> {
-  const { data, error } = await supa
+  const { data, error } = await createAdminClient()
     .from('park_factors')
     .select('*')
     .eq('venue_name', venueName)
