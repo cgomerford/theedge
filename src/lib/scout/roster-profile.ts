@@ -21,6 +21,7 @@
 // One batched MLB Stats API call per club; cached six hours.
 
 import { createAdminClient } from '@/lib/supabase'
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { log } from '@/lib/log'
 
 const MLB = 'https://statsapi.mlb.com/api/v1'
@@ -72,6 +73,24 @@ function archetypeOf(h: PlayerProfile['hit']): Archetype | null {
 }
 
 async function getContracts(ids: number[]): Promise<Map<number, number> | null> {
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const { rows } = await pool.query(
+        'SELECT player_id, expires_after_season FROM public.player_contracts WHERE player_id = ANY($1::int[])',
+        [ids],
+      )
+      if (rows.length === 0) return null
+      return new Map(
+        (rows as { player_id: number | string; expires_after_season: number | string | null }[])
+          .filter((r) => r.expires_after_season != null)
+          .map((r) => [Number(r.player_id), Number(r.expires_after_season)]),
+      )
+    } catch (err) {
+      log.error('getContracts', 'Cloud SQL error', err instanceof Error ? err.message : err)
+      return null
+    }
+  }
   const { data, error } = await createAdminClient().from('player_contracts').select('player_id, expires_after_season').in('player_id', ids)
   if (error) {
     if (error.code !== 'PGRST205') log.error('getContracts', 'Supabase error', error.message)
