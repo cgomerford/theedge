@@ -1,9 +1,8 @@
 // src/app/about/page.tsx
 //
 // About x9Lab: Front-office product positioning, George's Citizens Bank Park
-// origin story, MLB Data Warehouse partnership, operating standards, and audience.
+// origin story, data standards, operating principles, and audience.
 
-import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
 import { AboutFreeCta, AboutHeader } from '@/components/about/AboutSuiteChrome'
 import { PUBLIC_CONTACT_EMAIL } from '@/lib/site'
@@ -14,7 +13,7 @@ import { C, SANS, DISPLAY } from '@/components/team/ui'
 export const metadata = pageMeta({
   title: 'About x9Lab',
   description:
-    'Front-office baseball analytics built by a UK data scientist in partnership with MLB Data Warehouse — turning public Statcast, MLB, and MiLB data into clean, sample-anchored tools.',
+    'Front-office baseball analytics built by a UK data scientist, turning public Statcast, MLB, and MiLB data into clean, sample-anchored tools.',
   path: '/about',
 })
 
@@ -176,74 +175,7 @@ export default function AboutPage() {
             </div>
           </section>
 
-          {/* MLB Data Warehouse Partnership Spotlight */}
-          <section
-            className="ab-panel"
-            style={{
-              background: `linear-gradient(108deg, ${C.surface} 0%, ${C.cream} 100%)`,
-              borderColor: C.orangeBorder,
-            }}
-          >
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-              <div style={{ maxWidth: 760 }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <span style={{ padding: '3px 9px', borderRadius: 5, background: NAVY, color: '#FFFFFF', fontSize: 10.5, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                    Official Data Partnership
-                  </span>
-                  <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: C.orangeText }}>
-                    x9Lab × MLB Data Warehouse
-                  </span>
-                </div>
-                <h2 style={{ margin: '2px 0 8px', fontFamily: DISPLAY, fontSize: 23, fontWeight: 900, letterSpacing: '-0.02em', color: C.ink }}>
-                  Partnering with MLB Data Warehouse for deeper baseball analysis
-                </h2>
-                <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: C.body }}>
-                  x9Lab partners with <b style={{ color: C.ink }}>MLB Data Warehouse</b> to combine front-office research methodology, deep historical baseball data, and clean interactive tooling. Together we focus on making process-driven metrics — pitch shape, batted-ball quality, situational leverage, and prospect translation — transparent, verifiable, and immediately usable for serious baseball readers.
-                </p>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 210 }}>
-                <Link
-                  href="/how-it-works"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: 40,
-                    padding: '0 16px',
-                    borderRadius: 7,
-                    background: NAVY,
-                    color: '#FFFFFF',
-                    fontSize: 13,
-                    fontWeight: 800,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Inspect data pipeline →
-                </Link>
-                <Link
-                  href="/why-edge"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: 40,
-                    padding: '0 16px',
-                    borderRadius: 7,
-                    background: C.surface,
-                    border: `1px solid ${C.lineStrong}`,
-                    color: C.ink,
-                    fontSize: 13,
-                    fontWeight: 800,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Explore full platform
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          {/* 5 Operating Standards */}
+          {/* Operating Standards */}
           <section className="ab-panel">
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: C.orangeText }}>
               Analytical Standards

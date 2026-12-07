@@ -1336,11 +1336,7 @@ export default function HomeDeskClient(props: HomeDeskClientProps) {
           }}
         >
           <div>
-            Data: MLB Stats API, Baseball Savant Statcast, and our data partnership with{' '}
-            <Link href="/about" style={{ color: C.ink, fontWeight: 700, textDecoration: 'none' }}>
-              MLB Data Warehouse
-            </Link>
-            . Every rate displays its pitch or plate-appearance sample.
+            Data: MLB Stats API and Baseball Savant Statcast. Every rate displays its pitch or plate-appearance sample.
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontWeight: 700 }}>
             <Link href="/mlb/glossary" style={{ color: C.body, textDecoration: 'none' }}>Glossary</Link>

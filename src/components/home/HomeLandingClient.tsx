@@ -9,7 +9,7 @@
 // - Live 4-card MLB & AAA leader strip with inline + Follow
 // - 3 equal-height product pillars explaining baseball stats with live data
 // - Editorial breakdowns + Ask the Stats & Stat Glossary on-ramp
-// - Light-surface closing band with MLB Data Warehouse partnership
+// - Light-surface closing band with free account CTA
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -328,7 +328,7 @@ export default function HomeLandingClient(props: HomeLandingClientProps) {
                   MLB &amp; MiLB Statcast · {year}
                 </span>
                 <span style={{ fontSize: 12, color: C.mute, fontWeight: 600 }}>
-                  5 tracked pro levels · MLB Data Warehouse partner
+                  5 tracked pro levels · MLB &amp; Statcast data
                 </span>
               </div>
 
@@ -1043,13 +1043,13 @@ export default function HomeLandingClient(props: HomeLandingClientProps) {
           >
             <div style={{ maxWidth: 640 }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.orangeText, marginBottom: 4 }}>
-                Free Account · Powered by MLB Data Warehouse
+                Free Account · MLB &amp; Statcast Analytics
               </div>
               <h2 style={{ margin: '0 0 6px', fontFamily: DISPLAY, fontSize: 21, fontWeight: 900, letterSpacing: '-0.02em', color: C.ink }}>
                 Follow players, unlock full leaderboards, and save your club desk.
               </h2>
               <p style={{ margin: 0, fontSize: 13.5, color: C.body, lineHeight: 1.5 }}>
-                Built with official MLB Stats API, Baseball Savant Statcast, and our data partnership with MLB Data Warehouse.
+                Built with official MLB Stats API and Baseball Savant Statcast pitch-tracking feeds.
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

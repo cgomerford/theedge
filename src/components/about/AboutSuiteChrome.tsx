@@ -240,7 +240,7 @@ export function DataPipelineDiagram() {
       num: '01',
       title: 'Public & Partner Feeds',
       accent: NAVY,
-      items: ['MLB Stats API (live schedules, 40-man, MiLB)', 'Baseball Savant (Statcast pitch tracking)', 'MLB Data Warehouse (research partnership)', 'FanGraphs RosterResource (verified payrolls)'],
+      items: ['MLB Stats API (live schedules, 40-man, MiLB)', 'Baseball Savant (Statcast pitch tracking)', 'FanGraphs RosterResource (verified payrolls)'],
     },
     {
       num: '02',

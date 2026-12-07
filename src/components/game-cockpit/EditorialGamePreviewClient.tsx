@@ -1650,7 +1650,7 @@ export default function EditorialGamePreviewClient({ data }: { data: EditorialGa
         }}
       >
         <div>
-          <b style={{ color: C.ink }}>Data cut-off:</b> {data.dataThrough ?? data.dateLabel} · Sources: MLB Stats API, Baseball Savant Statcast, and MLB Data Warehouse.
+          <b style={{ color: C.ink }}>Data cut-off:</b> {data.dataThrough ?? data.dateLabel} · Sources: MLB Stats API and Baseball Savant Statcast.
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontWeight: 800 }}>
           <Link href={`/mlb/${data.slug}/scout-report#pitching`} style={{ color: C.orangeText, textDecoration: 'none' }}>

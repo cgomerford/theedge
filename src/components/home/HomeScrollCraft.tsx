@@ -11,7 +11,7 @@
 //   Act 3 — Asymmetric League & Tools Bento: 30-Club Quick-Jump Strip + Farm
 //           Prospects alongside clickable Ask-the-Stats queries & Leaderboards
 //   Act 4 — Latest Editorial Breakdowns (Magazine Lead + 3 Stories)
-//   Act 5 — Navy Front-Office Close (MLB Data Warehouse partnership + Free CTA)
+//   Act 5 - Navy Front-Office Close (Free CTA)
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -427,7 +427,7 @@ export default function HomeScrollCraft(props: HomeScrollCraftProps) {
             <div className="hsc-enter">
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ padding: '3px 9px', borderRadius: 5, background: NAVY, color: '#FFFFFF', fontSize: 10.5, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  x9Lab × MLB Data Warehouse
+                  x9Lab Baseball Analytics
                 </span>
                 <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: C.orangeText }}>
                   5 Tracked Pro Levels
@@ -1017,7 +1017,7 @@ export default function HomeScrollCraft(props: HomeScrollCraftProps) {
           >
             <div style={{ maxWidth: 640 }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#FFD4C2' }}>
-                Built in partnership with MLB Data Warehouse
+                Built on official MLB &amp; Statcast tracking data
               </div>
               <h2 style={{ margin: '6px 0 10px', fontFamily: DISPLAY, fontSize: 'clamp(24px, 3vw, 34px)', fontWeight: 900, letterSpacing: '-0.025em', lineHeight: 1.1, color: '#FFFFFF' }}>
                 Every pitch, club, and prospect on one clean desk.
@@ -1069,7 +1069,7 @@ export default function HomeScrollCraft(props: HomeScrollCraftProps) {
           </div>
 
           <footer style={{ marginTop: 24, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '8px 20px', fontSize: 12.5, color: C.mute }}>
-            <span>Data: Baseball Savant, MLB Stats API &amp; MLB Data Warehouse. Independent, not affiliated with MLB.</span>
+            <span>Data: Baseball Savant &amp; MLB Stats API. Independent, not affiliated with MLB.</span>
             <span style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
               <Link href="/about" style={{ color: C.ink, fontWeight: 700, textDecoration: 'none' }}>About</Link>
               <Link href="/why-edge" style={{ color: C.ink, fontWeight: 700, textDecoration: 'none' }}>Why x9Lab</Link>

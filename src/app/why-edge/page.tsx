@@ -35,8 +35,8 @@ const BELIEFS: { title: string; body: string }[] = [
     body: 'x9Lab reports what players, staffs, and clubs have actually produced. No fabricated salaries, no synthetic estimates, and no hype.',
   },
   {
-    title: 'Built with MLB Data Warehouse & public feeds',
-    body: 'Powered by Baseball Savant, the MLB Stats API, verified FanGraphs RosterResource payrolls, and our research partnership with MLB Data Warehouse.',
+    title: 'Built on official MLB & Statcast public feeds',
+    body: 'Powered by Baseball Savant, the MLB Stats API, and verified FanGraphs RosterResource payrolls, with every sample size shown alongside the number.',
   },
 ]
 
