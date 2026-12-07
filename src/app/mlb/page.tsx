@@ -3,6 +3,7 @@
 // /mlb: Holistic MLB League Command Center mirroring /mlb/teams/[slug].
 // Cached 5 minutes (ISR): nothing in this file reads cookies, headers, or viewer state.
 // Viewer-scoped panels hydrate client-side via HubViewerProvider (/api/me/hub) only for signed-in accounts.
+import { Suspense } from 'react'
 import SiteHeader from '@/components/SiteHeader'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import HubViewerProvider from '@/components/mlb-hub/HubViewerProvider'
@@ -32,7 +33,9 @@ export default async function MLBPage() {
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }]} />
       <SiteHeader variant="page" />
       <HubViewerProvider>
-        <MlbLeagueCommandCenter snap={snap} leaguePulse={leaguePulse} />
+        <Suspense fallback={null}>
+          <MlbLeagueCommandCenter snap={snap} leaguePulse={leaguePulse} />
+        </Suspense>
       </HubViewerProvider>
     </main>
   )
