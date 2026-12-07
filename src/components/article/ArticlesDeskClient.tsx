@@ -308,27 +308,18 @@ export default function ArticlesDeskClient({
               )}
 
               <div style={{ padding: '4px 6px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-                  <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '3px 8px', borderRadius: 5, background: C.orange, color: '#FFFFFF' }}>
-                    Latest Breakdown
-                  </span>
-                  {featured.team_tags.map(t => (
-                    <span
-                      key={t}
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 800,
-                        letterSpacing: '0.06em',
-                        padding: '2px 7px',
-                        borderRadius: 5,
-                        background: C.cream,
-                        border: `1px solid ${C.lineStrong}`,
-                        color: NAVY,
-                      }}
-                    >
-                      {t}
-                    </span>
-                  ))}
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 10, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                  <span style={{ color: C.orange }}>Latest Breakdown</span>
+                  {featured.team_tags.length > 0 && (
+                    <>
+                      <span style={{ color: C.lineStrong }}>·</span>
+                      <span style={{ color: NAVY }}>
+                        {featured.team_tags.length >= 8
+                          ? 'MLB League-Wide'
+                          : featured.team_tags.slice(0, 4).join(' · ')}
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 <h2
@@ -377,24 +368,10 @@ export default function ArticlesDeskClient({
 
                   <div style={{ padding: '16px 18px 16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
                     {a.team_tags.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 9 }}>
-                        {a.team_tags.map(t => (
-                          <span
-                            key={t}
-                            style={{
-                              fontSize: 10,
-                              fontWeight: 800,
-                              letterSpacing: '0.06em',
-                              padding: '2px 7px',
-                              borderRadius: 4,
-                              background: C.cream,
-                              border: `1px solid ${C.line}`,
-                              color: NAVY,
-                            }}
-                          >
-                            {t}
-                          </span>
-                        ))}
+                      <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: NAVY, marginBottom: 8 }}>
+                        {a.team_tags.length >= 8
+                          ? 'MLB · League-Wide'
+                          : a.team_tags.slice(0, 4).join(' · ')}
                       </div>
                     )}
 
