@@ -23,7 +23,7 @@ import { SITE_HOST, SITE_URL, X_HANDLE, X_URL } from '@/lib/site';
 import { authorFor } from '@/lib/authors';
 import { articleUrl, authorUrl, buildNewsArticleJsonLd, descriptionOf, iso, sectionLabel, shareImage } from '@/lib/seo/news';
 
-export const revalidate = 3600;
+export const revalidate = 300;
 export async function generateStaticParams() { return []; }
 
 const VALID_ARTICLE_SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/;

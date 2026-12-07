@@ -13,6 +13,7 @@ import { isAdminRequest } from '@/lib/admin-auth';
 import { lintProse } from '@/lib/banned-words';
 import { docText } from '@/lib/article-doc';
 import { authorFor } from '@/lib/authors';
+import { SITE_URL } from '@/lib/site';
 import {
   createArticle,
   updateArticle,
@@ -142,9 +143,20 @@ export async function POST(req: NextRequest) {
       if (!published) {
         return NextResponse.json({ error: 'Saved as draft, but the publish step failed. Try publishing again.' }, { status: 500 });
       }
-      // Publishing should show on the live site at once: the Articles index, the homepage list, the article, its author page and the sitemap are all cached for minutes.
-      for (const path of ['/articles', '/', `/articles/${published.slug}`, `/authors/${published.author ? authorFor(published.author).slug : 'george'}`, '/sitemap.xml']) {
+      // Publishing should show on the live site at once: the Articles index, the homepage list, the article, its author page and the sitemaps are all cached.
+      for (const path of ['/articles', '/', `/articles/${published.slug}`, `/authors/${published.author ? authorFor(published.author).slug : 'george'}`, '/sitemap.xml', '/news-sitemap.xml']) {
         try { revalidatePath(path); } catch (e) { log.error('POST /api/admin/articles', 'revalidate failed for', [path, e instanceof Error ? e.message : e].join(' ')); }
+      }
+      // When publishing from local dev, also trigger live revalidation so the published article appears immediately on production.
+      if (process.env.NODE_ENV === 'development' && process.env.ADMIN_USER && process.env.ADMIN_PASSWORD) {
+        const auth = Buffer.from(`${process.env.ADMIN_USER}:${process.env.ADMIN_PASSWORD}`).toString('base64');
+        fetch(`${SITE_URL}/api/revalidate-articles`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Basic ${auth}` },
+          body: JSON.stringify({ slug: published.slug, author: published.author }),
+        }).catch(err => {
+          log.error('POST /api/admin/articles', 'remote live revalidate failed', err instanceof Error ? err.message : err);
+        });
       }
       return NextResponse.json(published, { status: 200 });
     }

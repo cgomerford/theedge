@@ -4,6 +4,7 @@
 // (supabase/migrations/20261105100000_content_plan.sql). Articles are only read. Until the migration is run every call reports `missing`.
 
 import { createAdminClient } from '@/lib/supabase'
+import { getAllArticlesForAdmin } from '@/lib/articles'
 import { log } from '@/lib/log'
 import { DEFAULT_TARGETS, MAX_ASSETS, addDays, cleanTargets, type ArticleRef, type Asset, type NewItem, type PlanItem, type Source, type Targets } from '@/lib/content-plan-core'
 
@@ -27,17 +28,19 @@ export async function listPlan(from: string, to: string): Promise<{ items: PlanI
 
 /** Articles published (or scheduled) between two days, for showing on the calendar. */
 export async function listPublishedArticles(from: string, to: string): Promise<ArticleRef[]> {
-  const { data, error } = await createAdminClient().from('articles').select('id, title, slug, status, published_at, updated_at').eq('status', 'published')
-    .gte('published_at', `${addDays(from, -1)}T00:00:00Z`).lte('published_at', `${addDays(to, 2)}T00:00:00Z`).order('published_at').limit(500)
-  if (error) { log.error('listPublishedArticles', 'Supabase error', error.message); return [] }
-  return (data ?? []) as ArticleRef[]
+  const startMs = Date.parse(`${addDays(from, -1)}T00:00:00Z`)
+  const endMs = Date.parse(`${addDays(to, 2)}T00:00:00Z`)
+  const all = await getAllArticlesForAdmin()
+  return all
+    .filter(a => a.status === 'published' && a.published_at && Date.parse(a.published_at) >= startMs && Date.parse(a.published_at) <= endMs)
+    .sort((a, b) => Date.parse(a.published_at ?? '') - Date.parse(b.published_at ?? ''))
+    .slice(0, 500)
 }
 
 /** The most recently edited articles, drafts included, for linking a plan item to one. */
 export async function listLinkableArticles(): Promise<ArticleRef[]> {
-  const { data, error } = await createAdminClient().from('articles').select('id, title, slug, status, published_at, updated_at').order('updated_at', { ascending: false }).limit(60)
-  if (error) { log.error('listLinkableArticles', 'Supabase error', error.message); return [] }
-  return (data ?? []) as ArticleRef[]
+  const all = await getAllArticlesForAdmin()
+  return all.slice(0, 60)
 }
 
 export async function getTargets(): Promise<Targets> {

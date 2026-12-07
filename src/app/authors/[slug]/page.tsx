@@ -8,15 +8,13 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import SiteHeader from '@/components/SiteHeader'
 import { BreadcrumbSchema } from '@/components/StructuredData'
-import { createAdminClient } from '@/lib/supabase'
 import { authorFor, authorSlug, getAuthorBySlug } from '@/lib/authors'
 import { excerptOf, iso, sectionLabel } from '@/lib/seo/news'
 import { pageMeta } from '@/lib/seo'
 import { SITE_URL } from '@/lib/site'
-import type { Article } from '@/lib/articles'
-import { log } from '@/lib/log'
+import { getPublishedArticlesWithBody, type Article } from '@/lib/articles'
 
-export const revalidate = 3600
+export const revalidate = 300
 export async function generateStaticParams() { return [] }
 
 const VALID_AUTHOR_SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/
@@ -25,15 +23,8 @@ type Row = Pick<Article, 'id' | 'title' | 'slug' | 'excerpt' | 'seo_description'
 
 async function articlesBy(slug: string): Promise<Row[]> {
   if (!VALID_AUTHOR_SLUG.test(slug)) return []
-  const { data, error } = await createAdminClient()
-    .from('articles')
-    .select('id, title, slug, excerpt, seo_description, body, author, published_at, sport')
-    .eq('status', 'published')
-    .lte('published_at', new Date().toISOString())
-    .order('published_at', { ascending: false })
-    .limit(500)
-  if (error) { log.error('authors/[slug', '] Supabase error', error.message); return [] }
-  return ((data ?? []) as unknown as Row[]).filter(r => authorSlug(r.author) === slug)
+  const data = await getPublishedArticlesWithBody(500)
+  return data.filter(r => authorSlug(r.author) === slug)
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

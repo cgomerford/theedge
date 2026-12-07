@@ -7,37 +7,31 @@
 import SiteHeader from '@/components/SiteHeader'
 import ArticlesDeskClient, { type ArticleListItem } from '@/components/article/ArticlesDeskClient'
 import { AboutFreeCta } from '@/components/about/AboutSuiteChrome'
-import { createAdminClient } from '@/lib/supabase'
+import { getAllPublishedArticles } from '@/lib/articles'
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
-import { log } from '@/lib/log'
 
 export const metadata = pageMeta({
   title: 'Articles & Breakdowns',
   description:
-    'Analysis and breakdowns from x9Lab: pitch-level reads, club trends, and player studies — each written around the numbers and the sample behind them.',
+    'Analysis and breakdowns from x9Lab: pitch-level reads, club trends, and player studies, each written around the numbers and the sample behind them.',
   path: '/articles',
 })
 
-export const revalidate = 1800
+export const revalidate = 60
 
-async function getAllPublishedArticles(): Promise<ArticleListItem[]> {
-  const supabase = createAdminClient()
-
-  const { data, error } = await supabase
-    .from('articles')
-    .select('id, title, slug, excerpt, hero_image, team_tags, author, published_at')
-    .eq('status', 'published')
-    .lte('published_at', new Date().toISOString())
-    .order('published_at', { ascending: false })
-    .limit(50)
-
-  if (error) {
-    log.error('getAllPublishedArticles', 'Supabase error', error.message)
-    return []
-  }
-
-  return data ?? []
+async function loadPublishedArticles(): Promise<ArticleListItem[]> {
+  const rows = await getAllPublishedArticles(50)
+  return rows.map(r => ({
+    id: r.id,
+    title: r.title,
+    slug: r.slug,
+    excerpt: r.excerpt,
+    hero_image: r.hero_image,
+    team_tags: r.team_tags,
+    author: r.author,
+    published_at: r.published_at,
+  }))
 }
 
 export default async function ArticlesIndexPage({
@@ -47,7 +41,7 @@ export default async function ArticlesIndexPage({
 }) {
   const [{ team }, articles] = await Promise.all([
     searchParams,
-    getAllPublishedArticles(),
+    loadPublishedArticles(),
   ])
 
   return (

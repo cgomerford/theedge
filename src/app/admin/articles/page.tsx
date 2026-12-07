@@ -1,34 +1,9 @@
 // app/admin/articles/page.tsx
 
 import Link from 'next/link';
-import { createAdminClient } from '@/lib/supabase';
-import { log } from '@/lib/log'
+import { getAllArticlesForAdmin } from '@/lib/articles';
 
-interface ArticleListRow {
-  id: string;
-  title: string;
-  slug: string;
-  status: 'draft' | 'published';
-  team_tags: string[];
-  published_at: string | null;
-  updated_at: string;
-}
-
-async function getAllArticlesForAdmin(): Promise<ArticleListRow[]> {
-  const supabase = createAdminClient();
-
-  const { data, error } = await supabase
-    .from('articles')
-    .select('id, title, slug, status, team_tags, published_at, updated_at')
-    .order('updated_at', { ascending: false });
-
-  if (error) {
-    log.error('getAllArticlesForAdmin', 'Supabase error', error.message);
-    return [];
-  }
-
-  return data ?? [];
-}
+export const dynamic = 'force-dynamic';
 
 export default async function ArticlesListPage() {
   const articles = await getAllArticlesForAdmin();

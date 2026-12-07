@@ -4,6 +4,7 @@
 // (supabase/migrations/20261101100000_article_comments.sql). Signed-in readers only; plain text; no links.
 
 import { createAdminClient } from '@/lib/supabase'
+import { getArticleById } from '@/lib/articles'
 import { log } from '@/lib/log'
 
 export const MAX_BODY = 1000
@@ -46,8 +47,10 @@ export async function addComment(articleId: string, subscriberId: string, nameIn
   if (!checked.ok) return checked
   const supa = createAdminClient()
 
-  const { data: art } = await supa.from('articles').select('id').eq('id', articleId).not('published_at', 'is', null).lte('published_at', new Date().toISOString()).maybeSingle()
-  if (!art) return { ok: false, error: 'This article is not open for comments.' }
+  const art = await getArticleById(articleId)
+  if (!art || art.status !== 'published' || !art.published_at || new Date(art.published_at) > new Date()) {
+    return { ok: false, error: 'This article is not open for comments.' }
+  }
 
   const since = new Date(Date.now() - 3600_000).toISOString()
   const { count, error: cErr } = await supa.from('article_comments').select('id', { count: 'exact', head: true }).eq('subscriber_id', subscriberId).gte('created_at', since)
