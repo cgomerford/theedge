@@ -14,9 +14,17 @@ import XLabArticles from './XLabArticles'
 import ViewerFarm from './ViewerFarm'
 import LeagueNews from './LeagueNews'
 import LeadersBox from './LeadersBox'
+import LeaguePulseLab from './LeaguePulseLab'
 import type { HubSnapshot } from '@/lib/mlb-hub/types'
+import type { LeaguePulseData } from '@/lib/mlb-hub/league-pulse'
 
-export default function MlbHubV2({ snap }: { snap: HubSnapshot }) {
+export default function MlbHubV2({
+  snap,
+  leaguePulse = null,
+}: {
+  snap: HubSnapshot
+  leaguePulse?: LeaguePulseData | null
+}) {
   const inSeason = snap.season_phase === 'regular' || snap.season_phase === 'postseason'
   const hasStrip = snap.games.some(g => !g.final)
 
@@ -94,6 +102,8 @@ export default function MlbHubV2({ snap }: { snap: HubSnapshot }) {
       </section>
 
       <V3InteractiveStage shapeSpotlightSlot={shapeSlot} tone="editorial" />
+
+      {leaguePulse && <LeaguePulseLab data={leaguePulse} />}
 
       {gamesCard}
 
@@ -294,10 +304,16 @@ export default function MlbHubV2({ snap }: { snap: HubSnapshot }) {
       <V2AudienceShell
         signedOutMain={signedOutMain}
         signedOutRail={signedOutRail}
-        freeMainExtra={gamesCard}
+        freeMainExtra={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {leaguePulse && <LeaguePulseLab data={leaguePulse} />}
+            {gamesCard}
+          </div>
+        }
         freeRailBase={freeRailBase}
         proMainExtra={
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {leaguePulse && <LeaguePulseLab data={leaguePulse} />}
             {gamesCard}
             {farmCard}
           </div>

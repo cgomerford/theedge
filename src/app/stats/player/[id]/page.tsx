@@ -21,6 +21,7 @@ import PlayerShareBuilder from '@/components/stats/PlayerShareBuilder'
 import { getCurrentSubscriber } from '@/lib/auth'
 import { getPlayerSeasonStats } from '@/lib/lab'
 import { SITE_URL } from '@/lib/site'
+import { noindex } from '@/lib/seo'
 
 type PageProps = {
   params: Promise<{ id: string }>
@@ -55,6 +56,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   return {
     title,
     description,
+    ...noindex(),
     alternates: { canonical },
     openGraph: { title, description, url: canonical, type: 'profile' },
     twitter: { card: 'summary_large_image', title, description },

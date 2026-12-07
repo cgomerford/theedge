@@ -11,9 +11,14 @@ import type { HubLeaders } from '@/lib/mlb-hub/types'
 export default function LeadersBox({ leaders }: { leaders: HubLeaders }) {
   const has = !!leaders && leaders.groups.some(g => g.rows.length > 0)
   return (
-    <section aria-labelledby="hub-leaders-h" style={{ background: '#fff', border: '1px solid #e7e2d8', borderRadius: 6, padding: '16px 18px' }}>
+    <section aria-labelledby="hub-leaders-h" style={{ background: '#fff', border: '1px solid #e7e2d8', borderRadius: 12, padding: '16px 18px', boxShadow: '0 6px 22px rgba(92, 68, 42, 0.04)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <h2 id="hub-leaders-h" style={sideTitle}>Leaders</h2>
+        <div>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#C83B0E' }}>
+            MLB Leaderboards
+          </div>
+          <h2 id="hub-leaders-h" style={{ ...sideTitle, marginTop: 2 }}>League Leaders</h2>
+        </div>
         <Link href="/mlb/stats" style={link}>Full boards →</Link>
       </div>
       {has && leaders ? (

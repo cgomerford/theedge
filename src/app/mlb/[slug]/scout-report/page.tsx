@@ -65,7 +65,7 @@ function ScoutStrip({ game, slug, isFinal, awayAbbr, homeAbbr, gameDate }: { gam
         <span className="x9-strip-d">MLB / {series ?? 'Regular season'} / {gameNo ? `Game ${gameNo} / ` : ''}<b>Scout report</b> <span style={{ color: '#B5AFA2' }}>·</span> {awayAbbr} at {homeAbbr}, {day}, {timeEt}{venue ? `, ${venue}` : ''}</span>
         <span className="x9-strip-m"><b>{awayAbbr} at {homeAbbr}</b> <span style={{ color: '#B5AFA2' }}>·</span> {series ? `${ROUND_SHORT[series] ?? series}${gameNo ? ` G${gameNo}` : ''} · ` : ''}{day}, {timeEt}</span>
       </>}
-      right={<span className="x9-strip-d">Also: <a href={`/mlb/${slug}`}>Preview</a>{isFinal ? <> · <a href={`/mlb/${slug}/postgame`}>Postgame</a></> : ' · Postgame after the game'}</span>}
+      right={<span className="x9-strip-d">Also: <a href={`/mlb/${slug}/game-preview`}>Game Preview</a>{isFinal ? <> · <a href={`/mlb/${slug}/postgame`}>Postgame</a></> : ' · Postgame after the game'}</span>}
     />
   )
 }

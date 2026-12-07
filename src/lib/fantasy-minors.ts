@@ -23,6 +23,8 @@
  * concurrency cap) instead of trying to get everything in one call.
  */
 
+import { mlb } from '@/lib/mlb-cockpit.server-fetch-allowed'
+
 const MLB_STATS_BASE = 'https://statsapi.mlb.com/api/v1'
 
 export const MILB_SPORT_IDS = [11, 12, 13, 14, 16] as const
@@ -118,6 +120,8 @@ export type MinorLeaguerMeta = {
   height: string | null
   weight: number | null
   birthCountry: string | null
+  draftYear: number | null
+  mlbDebutYear: number | null
 }
 
 export type MinorLeaguerSeasonLine = {
@@ -125,15 +129,40 @@ export type MinorLeaguerSeasonLine = {
   // Hitters
   ops: number | null
   avg: number | null
+  obp: number | null
+  slg: number | null
   hr: number | null
   rbi: number | null
   sb: number | null
+  cs: number | null
+  bb: number | null
+  so: number | null
+  pa: number | null
   atBats: number | null
   // Pitchers
   era: number | null
   whip: number | null
   strikeOuts: number | null
+  walks: number | null
   inningsPitched: string | null
+  gamesPlayed: number | null
+  gamesStarted: number | null
+  saves: number | null
+  battersFaced: number | null
+}
+
+export type MilbSeasonRecord = {
+  w: number
+  l: number
+  games: number
+  rs: number
+  ra: number
+  diff: number
+  lastTen: string
+  home: string
+  road: string
+  timeline: { g: number; over500: number; date: string }[]
+  monthly: { month: string; w: number; l: number }[]
 }
 
 // ─── Concurrency helper ─────────────────────────────────────────────────────
@@ -227,6 +256,8 @@ export async function getMinorLeagueRoster(
       height: p.height ?? null,
       weight: p.weight ?? null,
       birthCountry: p.birthCountry ?? null,
+      draftYear: typeof p.draftYear === 'number' ? p.draftYear : p.draftYear ? Number(p.draftYear) || null : null,
+      mlbDebutYear: typeof p.mlbDebutDate === 'string' && p.mlbDebutDate.length >= 4 ? Number(p.mlbDebutDate.slice(0, 4)) || null : null,
     }
   }).filter((m: MinorLeaguerMeta) => Number.isFinite(m.playerId))
 }
@@ -239,8 +270,10 @@ export async function getMinorLeagueRoster(
 function emptyLine(playerId: number): MinorLeaguerSeasonLine {
   return {
     playerId,
-    ops: null, avg: null, hr: null, rbi: null, sb: null, atBats: null,
-    era: null, whip: null, strikeOuts: null, inningsPitched: null,
+    ops: null, avg: null, obp: null, slg: null, hr: null, rbi: null, sb: null, cs: null,
+    bb: null, so: null, pa: null, atBats: null,
+    era: null, whip: null, strikeOuts: null, walks: null, inningsPitched: null,
+    gamesPlayed: null, gamesStarted: null, saves: null, battersFaced: null,
   }
 }
 
@@ -262,17 +295,116 @@ async function fetchPlayerSeasonLine(
       playerId,
       ops: group === 'hitting' ? num(stat.ops) : null,
       avg: group === 'hitting' ? num(stat.avg) : null,
+      obp: group === 'hitting' ? num(stat.obp) : null,
+      slg: group === 'hitting' ? num(stat.slg) : null,
       hr: group === 'hitting' ? num(stat.homeRuns) : null,
       rbi: group === 'hitting' ? num(stat.rbi) : null,
       sb: group === 'hitting' ? num(stat.stolenBases) : null,
+      cs: group === 'hitting' ? num(stat.caughtStealing) : null,
+      bb: group === 'hitting' ? num(stat.baseOnBalls) : null,
+      so: group === 'hitting' ? num(stat.strikeOuts) : null,
+      pa: group === 'hitting' ? num(stat.plateAppearances) : null,
       atBats: group === 'hitting' ? num(stat.atBats) : null,
       era: group === 'pitching' ? num(stat.era) : null,
       whip: group === 'pitching' ? num(stat.whip) : null,
       strikeOuts: group === 'pitching' ? num(stat.strikeOuts) : null,
+      walks: group === 'pitching' ? num(stat.baseOnBalls) : null,
       inningsPitched: group === 'pitching' ? (stat.inningsPitched ?? null) : null,
+      gamesPlayed: num(stat.gamesPlayed),
+      gamesStarted: group === 'pitching' ? num(stat.gamesStarted) : null,
+      saves: group === 'pitching' ? num(stat.saves) : null,
+      battersFaced: group === 'pitching' ? num(stat.battersFaced) : null,
     }
   } catch {
     return emptyLine(playerId)
+  }
+}
+
+export async function getMinorLeagueSeasonRecord(
+  teamId: number,
+  sportId: number,
+  season: number = new Date().getUTCFullYear(),
+): Promise<MilbSeasonRecord | null> {
+  const data = await mlb<{
+    dates?: {
+      date?: string
+      games?: {
+        status?: { abstractGameState?: string }
+        teams?: {
+          away?: { team?: { id?: number }; score?: number }
+          home?: { team?: { id?: number }; score?: number }
+        }
+      }[]
+    }[]
+  }>(`/schedule?sportId=${sportId}&teamId=${teamId}&season=${season}&gameType=R`, 1800)
+
+  if (!data?.dates?.length) return null
+
+  let w = 0
+  let l = 0
+  let rs = 0
+  let ra = 0
+  let homeW = 0
+  let homeL = 0
+  let roadW = 0
+  let roadL = 0
+  const results: boolean[] = []
+  const timeline: { g: number; over500: number; date: string }[] = []
+  const monthMap = new Map<string, { w: number; l: number }>()
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+  for (const d of data.dates) {
+    const dateStr = d.date ?? ''
+    const mIdx = Number(dateStr.slice(5, 7)) - 1
+    const mLabel = MONTHS[mIdx] ?? dateStr.slice(5, 7)
+    for (const g of d.games ?? []) {
+      if (g.status?.abstractGameState !== 'Final') continue
+      const isHome = g.teams?.home?.team?.id === teamId
+      const isAway = g.teams?.away?.team?.id === teamId
+      if (!isHome && !isAway) continue
+      const myScore = isHome ? g.teams?.home?.score : g.teams?.away?.score
+      const oppScore = isHome ? g.teams?.away?.score : g.teams?.home?.score
+      if (myScore == null || oppScore == null || myScore === oppScore) continue
+
+      const won = myScore > oppScore
+      rs += myScore
+      ra += oppScore
+      if (won) {
+        w += 1
+        if (isHome) homeW += 1
+        else roadW += 1
+      } else {
+        l += 1
+        if (isHome) homeL += 1
+        else roadL += 1
+      }
+      results.push(won)
+      timeline.push({ g: w + l, over500: w - l, date: dateStr })
+
+      const mRow = monthMap.get(mLabel) ?? { w: 0, l: 0 }
+      if (won) mRow.w += 1
+      else mRow.l += 1
+      monthMap.set(mLabel, mRow)
+    }
+  }
+
+  if (w + l === 0) return null
+  const last10 = results.slice(-10)
+  const l10W = last10.filter(Boolean).length
+  const l10L = last10.length - l10W
+
+  return {
+    w,
+    l,
+    games: w + l,
+    rs,
+    ra,
+    diff: rs - ra,
+    lastTen: `${l10W}-${l10L}`,
+    home: `${homeW}-${homeL}`,
+    road: `${roadW}-${roadL}`,
+    timeline,
+    monthly: [...monthMap.entries()].map(([month, rec]) => ({ month, ...rec })),
   }
 }
 

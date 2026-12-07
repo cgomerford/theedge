@@ -8,6 +8,7 @@
 //      the roster page instead of dropping onto a broken MLB slug.
 //   3. Copy explains what the deep-dive gives you.
 
+import { milbTeamPath } from '@/lib/milb-teams'
 import Link from 'next/link'
 import type { FantasyPick } from '@/lib/fantasy'
 import FantasySectionLabel from '@/components/fantasy/FantasySectionLabel'
@@ -96,7 +97,7 @@ export default function ProspectsBoard({
               </div>
               {teamId ? (
                 <Link
-                  href={`/fantasy/minors/team/${teamId}`}
+                  href={milbTeamPath(teamId)}
                   className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-widest text-stone-500 hover:text-[#FF5722] transition"
                 >
                   Full {team} roster · levels, hot bats, MLB ETA →

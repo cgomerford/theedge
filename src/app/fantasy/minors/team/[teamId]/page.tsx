@@ -4,7 +4,8 @@
 // "Full farm system" link (now correctly pointing at MiLB team IDs) and
 // from the future /fantasy/minors hub.
 
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { findMilbTeamById } from '@/lib/milb-teams'
 import {
   getMinorLeagueTeam,
   getMinorLeagueRoster,
@@ -38,6 +39,9 @@ export default async function MinorLeagueTeamPage({
   if (!/^\d{2,5}$/.test(rawId)) notFound()
   const teamId = Number(rawId)
   if (!Number.isFinite(teamId)) notFound()
+
+  const known = findMilbTeamById(teamId)
+  if (known) permanentRedirect(`/milb/teams/${known.slug}`)
 
   const team = await getMinorLeagueTeam(teamId)
   if (!team) notFound()

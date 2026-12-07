@@ -1,61 +1,101 @@
 // src/components/team/SeasonSection.tsx
 //
-// § 01 "Where they are in the season": the game-by-game story (interactive
-// timeline), month-by-month, record splits, the division / wild-card
-// picture, and what is left on the schedule. All from real results
-// (lib/team-profile/season.ts + league.ts) — a descriptive record of what
-// happened, never a projection.
+// Condensed "Season in a Story" workspace designed to sit cleanly inside the
+// left main column beside the persistent team-page right rail:
+//   1. Compact Season Summary + inline Next-on-Calendar strip + 4-stat KPI row
+//   2. Interactive Season Calendar (team marks, Open postgame, Set up rules)
+//   3. Game-by-Game Season Arc (4 modes, month dividers, Peak/Low dots)
+//   4. Month-by-Month (dual-axes) + Record Splits
+//   5. The Race (Division & Wild Card) + What Is Left (Diverging strength chart)
+//   6. SeasonPro expand panel
 
-import type { Team } from '@/lib/teams'
-import type { TeamProfile, DivisionRow } from '@/lib/team-profile'
-import { Card, Empty, Foot, Section, Tile, C, MONO, SANS } from './ui'
-import { SeasonTimelineChart } from './charts'
+import Link from 'next/link'
+import { MLB_TEAMS, type Team } from '@/lib/teams'
+import { teamLogoUrl } from '@/lib/mlb'
+import type { MLBNextGame } from '@/lib/mlb-homepage'
+import { ordinal, type TeamProfile, type DivisionRow } from '@/lib/team-profile'
+import { Card, Empty, Foot, Tile, C, SANS, DISPLAY } from './ui'
+import { MonthlyRecordChart, SeasonTimelineChart, UpcomingStrengthChart } from './charts'
+import SeasonCalendar, { RulesActionButton } from './SeasonCalendar'
+import TeamXExportCard from './TeamXExportCard'
 import { SeasonPro } from './ProModules'
 
 const f3 = (v: number) => v.toFixed(3).replace(/^0/, '')
 
-function MonthBars({ p, color }: { p: TeamProfile; color: string }) {
-  const months = p.story?.monthly ?? []
-  if (months.length === 0) return <Empty>No games played yet.</Empty>
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))`, gap: 8, alignItems: 'end' }}>
-      {months.map(m => {
-        const pct = m.w + m.l > 0 ? m.w / (m.w + m.l) : 0
-        return (
-          <div key={m.key} style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: SANS, fontVariantNumeric: 'tabular-nums', fontSize: 10, fontWeight: 700, color: pct >= 0.5 ? C.good : C.bad }}>{f3(pct)}</div>
-            <div style={{ height: 110, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', position: 'relative', margin: '4px 0' }}>
-              <div style={{ position: 'absolute', left: 0, right: 0, bottom: '50%', borderTop: '1px dashed #cfc8b8' }} />
-              <div style={{ width: '62%', height: `${Math.max(pct * 100, 4)}%`, background: pct >= 0.5 ? color : '#cfc8b8', borderRadius: '5px 5px 0 0' }} />
-            </div>
-            <div style={{ fontFamily: SANS, fontVariantNumeric: 'tabular-nums', fontSize: 10, color: C.ink, fontWeight: 700 }}>{m.label}</div>
-            <div style={{ fontFamily: MONO, fontSize: 9, color: C.mute }}>{m.w}–{m.l}</div>
-            <div style={{ fontFamily: MONO, fontSize: 9, color: m.diff >= 0 ? C.good : C.bad }}>{m.diff > 0 ? '+' : ''}{m.diff} RD</div>
-          </div>
-        )
-      })}
-    </div>
-  )
+function formatDateTimeET(dateStr: string, timeUtc: string | null): string {
+  if (timeUtc) {
+    const d = new Date(timeUtc)
+    if (!Number.isNaN(d.getTime())) {
+      return (
+        d.toLocaleString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZone: 'America/New_York',
+        }) + ' ET'
+      )
+    }
+  }
+  return new Date(`${dateStr}T12:00:00`).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  })
 }
 
-function SplitBars({ p, color }: { p: TeamProfile; color: string }) {
+function SplitBars({ p }: { p: TeamProfile }) {
   if (p.splitBars.length === 0) return <Empty>Record splits unavailable.</Empty>
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ display: 'grid', gap: 9, fontVariantNumeric: 'tabular-nums' }}>
       {p.splitBars.map(s => {
         const pct = s.pct ?? 0
+        const barColor = pct >= 0.5 ? C.orange : C.blue
         return (
-          <div key={s.label} style={{ display: 'grid', gridTemplateColumns: '112px minmax(0,1fr) 62px', gap: 8, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#5b5347' }}>{s.label}</span>
-            <div style={{ position: 'relative', height: 9, background: C.soft, borderRadius: 5 }}>
-              <div style={{ width: `${pct * 100}%`, height: '100%', background: pct >= 0.5 ? color : '#cfc8b8', borderRadius: 5 }} />
-              <div style={{ position: 'absolute', left: '50%', top: -2, bottom: -2, width: 1, background: '#1A1A1A', opacity: 0.4 }} />
+          <div
+            key={s.label}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(102px, 122px) minmax(0, 1fr) 50px 42px',
+              gap: 8,
+              alignItems: 'center',
+            }}
+          >
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: C.body }}>{s.label}</span>
+            <div style={{ position: 'relative', height: 8, background: C.sand, borderRadius: 999 }}>
+              <div
+                style={{
+                  width: `${Math.max(pct * 100, 4)}%`,
+                  height: '100%',
+                  background: barColor,
+                  borderRadius: 999,
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: -2,
+                  bottom: -2,
+                  width: 1,
+                  background: C.ink,
+                  opacity: 0.3,
+                }}
+              />
             </div>
-            <span style={{ fontFamily: MONO, fontSize: 11, color: C.ink, textAlign: 'right' }}>{s.w}–{s.l}</span>
+            <span style={{ fontSize: 12.5, fontWeight: 800, color: C.ink, textAlign: 'right' }}>
+              {s.w}–{s.l}
+            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: pct >= 0.5 ? C.orangeText : C.blueText, textAlign: 'right' }}>
+              {f3(pct)}
+            </span>
           </div>
         )
       })}
-      <div style={{ fontFamily: MONO, fontSize: 9, color: C.faint }}>Bar = win % · line = .500</div>
+      <div style={{ fontSize: 11, color: C.mute, marginTop: 2 }}>
+        Orange ≥ .500 · Blue &lt; .500 · Center tick = .500
+      </div>
     </div>
   )
 }
@@ -63,102 +103,413 @@ function SplitBars({ p, color }: { p: TeamProfile; color: string }) {
 function StandingsTable({ rows, title, useWc }: { rows: DivisionRow[]; title: string; useWc?: boolean }) {
   return (
     <div>
-      <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: C.mute, marginBottom: 6 }}>{title}</div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: MONO, fontSize: 11 }}>
-        <thead>
-          <tr style={{ color: C.faint, textAlign: 'right', fontSize: 9, textTransform: 'uppercase', letterSpacing: '.08em' }}>
-            <th style={{ textAlign: 'left', fontWeight: 400, padding: '3px 0' }}>Club</th><th style={{ fontWeight: 400 }}>W–L</th><th style={{ fontWeight: 400 }}>Pct</th><th style={{ fontWeight: 400 }}>{useWc ? 'WC GB' : 'GB'}</th><th style={{ fontWeight: 400 }}>RD</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(r => (
-            <tr key={r.id} style={{ textAlign: 'right', background: r.isMe ? '#FFF3E0' : 'transparent', fontWeight: r.isMe ? 700 : 400, borderTop: `1px solid ${C.soft}` }}>
-              <td style={{ textAlign: 'left', padding: '6px 4px' }}>{r.abbr}</td>
-              <td>{r.w}–{r.l}</td><td>{f3(r.pct)}</td><td>{useWc ? r.wcgb : r.gb}</td>
-              <td style={{ color: r.diff >= 0 ? C.good : C.bad }}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
+      <div
+        style={{
+          fontSize: 11,
+          fontWeight: 800,
+          letterSpacing: '0.07em',
+          textTransform: 'uppercase',
+          color: C.mute,
+          marginBottom: 6,
+        }}
+      >
+        {title}
+      </div>
+      <div style={{ overflowX: 'auto' }}>
+        <table
+          style={{
+            width: '100%',
+            borderCollapse: 'collapse',
+            fontFamily: SANS,
+            fontSize: 13,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          <thead>
+            <tr
+              style={{
+                color: C.mute,
+                textAlign: 'right',
+                fontSize: 10.5,
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+              }}
+            >
+              <th style={{ textAlign: 'left', padding: '5px 6px' }}>Club</th>
+              <th style={{ padding: '5px 6px' }}>W–L</th>
+              <th style={{ padding: '5px 6px' }}>Pct</th>
+              <th style={{ padding: '5px 6px' }}>{useWc ? 'WC' : 'GB'}</th>
+              <th style={{ padding: '5px 6px' }}>RD</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr
+                key={r.id}
+                style={{
+                  textAlign: 'right',
+                  background: r.isMe ? C.orangeTint : 'transparent',
+                  fontWeight: r.isMe ? 800 : 600,
+                  borderTop: `1px solid ${C.line}`,
+                }}
+              >
+                <td style={{ textAlign: 'left', padding: '7px 6px', color: r.isMe ? C.orangeText : C.ink, fontWeight: 800 }}>
+                  {r.abbr}
+                </td>
+                <td style={{ padding: '7px 6px', color: C.ink }}>{r.w}–{r.l}</td>
+                <td style={{ padding: '7px 6px', color: C.body }}>{f3(r.pct)}</td>
+                <td style={{ padding: '7px 6px', color: C.mute }}>{useWc ? r.wcgb : r.gb}</td>
+                <td style={{ padding: '7px 6px', fontWeight: 800, color: r.diff >= 0 ? C.goodText : C.badText }}>
+                  {r.diff > 0 ? '+' : ''}{r.diff}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
 
-export default function SeasonSection({ team, profile: p, isPro }: { team: Team; profile: TeamProfile; isPro: boolean }) {
+export default function SeasonSection({
+  team,
+  profile: p,
+  isPro,
+  nextGame = null,
+}: {
+  team: Team
+  profile: TeamProfile
+  isPro: boolean
+  nextGame?: MLBNextGame | null
+}) {
   const s = p.row.st
   const story = p.story
   const rem = story?.remaining
   const luck = p.pythag?.luck ?? null
 
+  const totalScheduled = Math.max(s.gp + (rem?.games ?? 0), 162)
+  const progressPct = Math.min(100, Math.round((s.gp / totalScheduled) * 100))
+
+  const myDivRow = p.division.find(d => d.isMe) ?? null
+  const divPos = myDivRow ? p.division.findIndex(d => d.isMe) + 1 : null
+  const homeSplit = p.splitBars.find(b => b.label === 'Home')
+  const roadSplit = p.splitBars.find(b => b.label === 'Road')
+  const lastTen = p.splitBars.find(b => b.label === 'Last 10')
+
+  const rsPerG = (s.rs / Math.max(s.gp, 1)).toFixed(2)
+  const raPerG = (s.ra / Math.max(s.gp, 1)).toFixed(2)
+  const diffStr = `${s.diff > 0 ? '+' : ''}${s.diff}`
+
+  // Next game is ALWAYS the next game on the club's calendar.
+  const nextCal = story?.nextCalendarGame ?? null
+  const nextOppTeam = nextCal ? MLB_TEAMS.find(t => t.id === nextCal.oppId) ?? null : null
+  const nextSlug =
+    nextGame && (!nextCal || nextGame.gamePk === nextCal.gamePk)
+      ? nextGame.slug
+      : nextCal?.slug ?? nextGame?.slug ?? null
+  const finaleGame =
+    !nextCal && story && story.calendar.length > 0
+      ? story.calendar[story.calendar.length - 1]
+      : null
+
   return (
-    <Section
-      id="season" num="01" title="Where they are in the season"
-      sub="The whole year, game by game: how the record was built, the hot and cold stretches, and what is left to play."
-    >
-      <div className="tp-tiles">
-        <Tile label="Win %" value={f3(s.pct)} sub={`${s.w}–${s.l}`} />
-        <Tile label="Run differential" value={`${s.diff > 0 ? '+' : ''}${s.diff}`} tone={s.diff >= 0 ? 'good' : 'bad'} sub={`${(s.rs / Math.max(s.gp, 1)).toFixed(2)} RS/G · ${(s.ra / Math.max(s.gp, 1)).toFixed(2)} RA/G`} />
-        <Tile
-          label="vs run-diff record" value={luck == null ? '—' : `${luck > 0 ? '+' : ''}${luck.toFixed(1)} W`}
-          tone={luck == null ? null : luck >= 0 ? 'good' : 'bad'}
-          sub={luck == null ? undefined : luck >= 0 ? 'wins above what runs imply' : 'wins below what runs imply'}
-        />
-        <Tile label="Best 10 games" value={story?.bestStretch?.record ?? '—'} sub={story?.bestStretch ? `${story.bestStretch.from} – ${story.bestStretch.to}` : undefined} tone="good" />
-        <Tile label="Worst 10 games" value={story?.worstStretch?.record ?? '—'} sub={story?.worstStretch ? `${story.worstStretch.from} – ${story.worstStretch.to}` : undefined} tone="bad" />
-        <Tile label="Longest streaks" value={story ? `W${story.longestWin} · L${story.longestLoss}` : '—'} sub="this season" />
-      </div>
+    <section id="season" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 18, minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>
+      <style>{`
+        .tp-season-kpis {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+        @media (max-width: 720px) {
+          .tp-season-kpis {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+      `}</style>
 
-      <div className="tp-grid-2" style={{ marginTop: 16 }}>
-        <Card title="The season, game by game" note={story ? `${story.timeline.length} games` : undefined} style={{ gridColumn: 'span 2' }}>
-          {story ? <SeasonTimelineChart points={story.timeline} color={team.primary_color} /> : <Empty>Game log unavailable right now.</Empty>}
+      {/* Condensed Story Summary + Inline Next-on-Calendar Bar + 4-KPI Row */}
+      <Card style={{ padding: '18px 20px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '6px 14px' }}>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.orangeText }}>
+              Season story
+            </div>
+            <h2 style={{ margin: '2px 0 0', fontFamily: DISPLAY, fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em', color: C.ink }}>
+              The {team.short} at {s.w}–{s.l}
+            </h2>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, fontWeight: 700, color: C.mute }}>
+              <span>{s.gp} of {totalScheduled} played ({progressPct}%)</span>
+              <div style={{ width: 88, height: 7, borderRadius: 999, background: C.sand, overflow: 'hidden' }}>
+                <div style={{ width: `${progressPct}%`, height: '100%', background: C.orange, borderRadius: 999 }} />
+              </div>
+            </div>
+            <TeamXExportCard
+              buttonLabel="Export card"
+              payload={{
+                kind: 'season',
+                teamId: team.id,
+                teamName: team.name,
+                teamShort: team.short,
+                abbrev: team.abbrev,
+                season: p.season,
+                w: s.w,
+                l: s.l,
+                pct: s.pct,
+                games: s.gp,
+                diff: s.diff,
+                rsPerG,
+                raPerG,
+                divText: divPos != null ? `${ordinal(divPos)} ${team.league} ${team.division}` : `${team.league} ${team.division}`,
+                pythagDelta: luck,
+                homeRec: homeSplit ? `${homeSplit.w}–${homeSplit.l}` : null,
+                roadRec: roadSplit ? `${roadSplit.w}–${roadSplit.l}` : null,
+                lastTen: lastTen ? `${lastTen.w}–${lastTen.l}` : null,
+                streak: myDivRow?.streak ?? null,
+                bestTen: story?.bestStretch?.record ?? null,
+                worstTen: story?.worstStretch?.record ?? null,
+                longestWin: story?.longestWin ?? null,
+                longestLoss: story?.longestLoss ?? null,
+                timeline: (story?.timeline ?? []).map(t => ({ n: t.n, date: t.date, over500: t.over500 })),
+                monthly: (story?.monthly ?? []).map(m => ({ label: m.label, w: m.w, l: m.l, diff: m.diff })),
+              }}
+            />
+          </div>
+        </div>
+
+        <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.55, color: C.body, maxWidth: 880 }}>
+          <b style={{ color: C.ink }}>{team.name}</b> sit{' '}
+          {divPos != null ? (
+            <>
+              <b style={{ color: C.ink }}>{ordinal(divPos)} in the {team.league} {team.division}</b>
+              {myDivRow && myDivRow.gb !== '-' && myDivRow.gb !== '0' ? ` (${myDivRow.gb} GB)` : ''}
+            </>
+          ) : (
+            <b style={{ color: C.ink }}>{s.w}–{s.l}</b>
+          )}
+          , scoring <b style={{ color: C.ink }}>{rsPerG}</b> and allowing <b style={{ color: C.ink }}>{raPerG}</b> runs/game ({diffStr} RD).
+          {homeSplit && roadSplit ? (
+            <> Home {homeSplit.w}–{homeSplit.l}, road {roadSplit.w}–{roadSplit.l}.</>
+          ) : null}
+          {story ? (
+            <> Longest streaks: <b style={{ color: C.goodText }}>W{story.longestWin}</b> / <b style={{ color: C.badText }}>L{story.longestLoss}</b>.</>
+          ) : null}
+        </p>
+
+        {/* Inline Next-on-Calendar Callout Strip */}
+        <div
+          style={{
+            marginTop: 14,
+            padding: '10px 14px',
+            borderRadius: 9,
+            background: C.orangeTint,
+            border: `1px solid ${C.orangeBorder}`,
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px 14px',
+          }}
+        >
+          {nextCal ? (
+            <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 9 }}>
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: '0.07em',
+                    textTransform: 'uppercase',
+                    padding: '2px 7px',
+                    borderRadius: 4,
+                    background: C.orange,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  {nextCal.status === 'live' ? 'Live' : 'Next on calendar'}
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={teamLogoUrl(nextCal.oppId)}
+                  alt=""
+                  width={20}
+                  height={20}
+                  style={{ width: 20, height: 20, objectFit: 'contain', display: 'block' }}
+                />
+                <span style={{ fontSize: 14, fontWeight: 800, color: C.ink }}>
+                  {nextCal.isHome ? 'vs' : '@'} {nextCal.oppName}
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: C.body }}>
+                  {formatDateTimeET(nextCal.date, nextCal.gameTimeUtc)}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                {nextSlug ? (
+                  <Link
+                    href={`/mlb/${nextSlug}`}
+                    style={{ fontSize: 12.5, fontWeight: 800, color: C.orangeText, textDecoration: 'none' }}
+                  >
+                    Game preview →
+                  </Link>
+                ) : nextOppTeam ? (
+                  <Link
+                    href={`/mlb/teams/${nextOppTeam.slug}`}
+                    style={{ fontSize: 12.5, fontWeight: 800, color: C.orangeText, textDecoration: 'none' }}
+                  >
+                    Scout {nextOppTeam.short} →
+                  </Link>
+                ) : null}
+                <RulesActionButton label="Set up rules" />
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: C.body }}>
+                <b style={{ color: C.ink }}>Regular season complete</b>
+                {finaleGame ? ` · Finale ${finaleGame.isHome ? 'vs' : '@'} ${finaleGame.oppName} (${finaleGame.rs}–${finaleGame.ra} ${finaleGame.win ? 'W' : 'L'})` : ''}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {finaleGame && (
+                  <Link
+                    href={`/mlb/${finaleGame.slug}/postgame`}
+                    style={{ fontSize: 12.5, fontWeight: 800, color: C.orangeText, textDecoration: 'none' }}
+                  >
+                    Open finale postgame →
+                  </Link>
+                )}
+                <RulesActionButton label="Set up rules" />
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Inline 4-KPI Strip */}
+        <div className="tp-season-kpis" style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.line}` }}>
+          <div style={{ background: C.cream, border: `1px solid ${C.line}`, borderRadius: 8, padding: '10px 12px' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.mute }}>Win %</div>
+            <div style={{ fontSize: 21, fontWeight: 800, color: C.ink, marginTop: 2 }}>{f3(s.pct)}</div>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.mute }}>{s.w}–{s.l}</div>
+          </div>
+
+          <div style={{ background: C.cream, border: `1px solid ${C.line}`, borderRadius: 8, padding: '10px 12px' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.mute }}>Run diff</div>
+            <div style={{ fontSize: 21, fontWeight: 800, color: s.diff >= 0 ? C.goodText : C.badText, marginTop: 2 }}>{diffStr}</div>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.mute }}>{rsPerG} RS · {raPerG} RA</div>
+          </div>
+
+          <div style={{ background: C.cream, border: `1px solid ${C.line}`, borderRadius: 8, padding: '10px 12px' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.mute }}>vs run-diff pace</div>
+            <div style={{ fontSize: 21, fontWeight: 800, color: luck == null ? C.ink : luck >= 0 ? C.goodText : C.badText, marginTop: 2 }}>
+              {luck == null ? '—' : `${luck > 0 ? '+' : ''}${luck.toFixed(1)} W`}
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.mute }}>Pythagorean delta</div>
+          </div>
+
+          <div style={{ background: C.cream, border: `1px solid ${C.line}`, borderRadius: 8, padding: '10px 12px' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.mute }}>Last 10</div>
+            <div style={{ fontSize: 21, fontWeight: 800, color: lastTen ? (lastTen.w >= 6 ? C.goodText : lastTen.w <= 4 ? C.badText : C.ink) : C.ink, marginTop: 2 }}>
+              {lastTen ? `${lastTen.w}–${lastTen.l}` : '—'}
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.mute }}>
+              {myDivRow?.streak ? `Streak: ${myDivRow.streak}` : 'Recent form'}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Interactive Season Calendar */}
+      <div id="season-calendar" style={{ scrollMarginTop: 72 }}>
+        <Card
+          title="Season calendar"
+          note="Click any completed date to open its postgame report · highlighted date is next on the schedule"
+        >
+          {story && story.calendar.length > 0 ? (
+            <SeasonCalendar
+              calendar={story.calendar}
+              nextGamePk={nextCal?.gamePk ?? null}
+              nextGameSlug={nextSlug}
+              teamShort={team.short}
+            />
+          ) : (
+            <Empty>Season calendar unavailable right now.</Empty>
+          )}
         </Card>
       </div>
 
-      <div className="tp-grid-2" style={{ marginTop: 16 }}>
-        <Card title="Month by month" note="win % · run diff (RD)"><MonthBars p={p} color={team.primary_color} /></Card>
-        <Card title="How they win: record splits"><SplitBars p={p} color={team.primary_color} /></Card>
+      {/* Game-by-Game Season Arc */}
+      <Card title="The season, game by game" note={story ? `${story.timeline.length} games played` : undefined}>
+        {story ? (
+          <SeasonTimelineChart
+            points={story.timeline}
+            color={team.primary_color}
+            bestStretch={story.bestStretch}
+            worstStretch={story.worstStretch}
+            teamName={team.name}
+            teamSlug={team.slug}
+          />
+        ) : (
+          <Empty>Game log unavailable right now.</Empty>
+        )}
+      </Card>
+
+      {/* Monthly Chapters (Dual-Axes) & Record Splits */}
+      <div className="tp-grid-2">
+        <Card title="Month by month" note="Win % bars (left) · run diff trend (right)">
+          <MonthlyRecordChart months={story?.monthly ?? []} teamName={team.name} teamSlug={team.slug} />
+        </Card>
+        <Card title="Record splits" note="Home, road, one-run & opponent splits">
+          <SplitBars p={p} />
+        </Card>
       </div>
 
-      <div className="tp-grid-2" style={{ marginTop: 16 }}>
-        <Card title="The race">
-          <StandingsTable rows={p.division} title={`${team.league} ${team.division}`} />
-          <div style={{ height: 14 }} />
-          <StandingsTable rows={p.wildCard} title={`${team.league} — best of the rest (wild-card chase)`} useWc />
-          <Foot>Wild-card list = the six best non-division-leaders in the league by win %. Elimination and magic numbers come from MLB&apos;s standings.</Foot>
+      {/* Wild-Card Race & What Is Left */}
+      <div className="tp-grid-2">
+        <Card title="Wild-card chase" note={`${team.league} best of the rest`}>
+          <StandingsTable rows={p.wildCard} title={`${team.league} wild-card standings`} useWc />
+          <Foot>Division standings are in the right rail for quick reference across tabs.</Foot>
         </Card>
 
-        <Card title="What is left" note={rem ? `${rem.games} games` : undefined}>
+        <Card title="What is left" note={rem ? `${rem.games} games remaining` : undefined}>
           {rem && rem.games > 0 ? (
             <>
               <div className="tp-tiles-2">
                 <Tile label="Home / road" value={`${rem.home} / ${rem.away}`} />
                 <Tile label="vs division" value={String(rem.divisional)} sub={`of ${rem.games}`} />
-                <Tile label="vs .500+ clubs" value={String(rem.vsWinningClubs)} sub={`of ${rem.games}`} />
-                <Tile label="Avg opp win %" value={rem.avgOppPct != null ? f3(rem.avgOppPct) : '—'} sub="league avg .500" tone={rem.avgOppPct == null ? null : rem.avgOppPct > 0.5 ? 'bad' : 'good'} />
+                <Tile label="vs .500+" value={String(rem.vsWinningClubs)} sub={`of ${rem.games}`} />
+                <Tile
+                  label="Avg opp"
+                  value={rem.avgOppPct != null ? f3(rem.avgOppPct) : '—'}
+                  sub="avg .500"
+                  tone={rem.avgOppPct == null ? null : rem.avgOppPct > 0.5 ? 'bad' : 'good'}
+                />
               </div>
-              <div style={{ marginTop: 14, fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', textTransform: 'uppercase', color: C.mute }}>Next {rem.upcoming.length} opponents · height = opponent win %</div>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 92, marginTop: 6 }}>
-                {rem.upcoming.map((u, i) => (
-                  <div key={i} style={{ flex: 1, textAlign: 'center', minWidth: 0 }} title={`${u.date} ${u.isHome ? 'vs' : '@'} ${u.oppAbbr}${u.oppPct != null ? ` · ${f3(u.oppPct)}` : ''}`}>
-                    <div style={{ height: 60, display: 'flex', alignItems: 'flex-end' }}>
-                      <div style={{ width: '100%', height: `${u.oppPct != null ? Math.max(((u.oppPct - 0.3) / 0.4) * 100, 6) : 6}%`, background: u.oppPct != null && u.oppPct >= 0.5 ? '#D4533B' : '#cfc8b8', borderRadius: '4px 4px 0 0' }} />
-                    </div>
-                    <div style={{ fontFamily: MONO, fontSize: 8.5, color: C.ink, marginTop: 3 }}>{u.oppAbbr}</div>
-                    <div style={{ fontFamily: MONO, fontSize: 8, color: C.faint }}>{u.isHome ? 'vs' : '@'}</div>
-                  </div>
-                ))}
+              <div
+                style={{
+                  marginTop: 14,
+                  fontSize: 11,
+                  fontWeight: 800,
+                  letterSpacing: '0.07em',
+                  textTransform: 'uppercase',
+                  color: C.mute,
+                }}
+              >
+                Next {rem.upcoming.length} opponents · win % vs .500
               </div>
-              <Foot>Opponent win % is their record today. Above .500 (red) = a club currently winning more than it loses.</Foot>
+              <UpcomingStrengthChart upcoming={rem.upcoming} />
             </>
           ) : (
             <Empty>No regular-season games remain on the schedule.</Empty>
           )}
         </Card>
       </div>
-      <div style={{ marginTop: 16 }}><SeasonPro team={team} profile={p} isPro={isPro} /></div>
-      <p style={{ fontFamily: SANS, fontSize: 12, color: C.faint, margin: '12px 0 0', fontStyle: 'italic' }}>
-        The Pythagorean record is a descriptive comparison of wins with runs scored and allowed — it says how the record lines up with the run differential, not what will happen next.
-      </p>
-    </Section>
+
+      <SeasonPro team={team} profile={p} isPro={isPro} />
+
+      <Foot>
+        The Pythagorean comparison measures how the club&apos;s win-loss record lines up with runs scored and allowed — a description of what has happened so far.
+      </Foot>
+    </section>
   )
 }

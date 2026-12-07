@@ -1,0 +1,64 @@
+name: refresh-mlb-contracts
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'  # Every Monday at 07:00 UTC
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Starting season year (blank = current year)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Collect & validate CSV without importing to Cloud SQL'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  refresh-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: pip install python-dotenv
+
+      - name: Collect verified MLB contracts (30 clubs)
+        run: |
+          SEASON_ARG=""
+          if [ -n "${{ github.event.inputs.season }}" ]; then
+            SEASON_ARG="--season ${{ github.event.inputs.season }}"
+          fi
+          python scripts/fetch_mlb_contracts.py $SEASON_ARG --out /tmp/mlb_contracts.csv --dry-run
+
+      - name: Upload verified contracts CSV artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlb-contracts-csv-${{ github.run_id }}
+          path: /tmp/mlb_contracts.csv
+          retention-days: 30
+
+      - name: Authenticate to Google Cloud
+        if: ${{ !inputs.dry_run }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        if: ${{ !inputs.dry_run }}
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Upsert verified contracts into GCP Cloud SQL (x9lab-db)
+        if: ${{ !inputs.dry_run }}
+        env:
+          GCP_PROJECT: x9lab-prod
+          GCP_SQL_INSTANCE: x9lab-db
+          GCP_SQL_DATABASE: x9lab
+          GCP_SQL_BUCKET: x9lab-prod_cloudbuild
+        run: python scripts/load_contracts_csv.py /tmp/mlb_contracts.csv --gcp --no-delay

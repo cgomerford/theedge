@@ -28,7 +28,19 @@ export function SiteSchema() {
   return (
     <>
       <JsonLd data={buildOrganizationJsonLd()} />
-      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: SITE_URL }} />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: SITE_NAME,
+          url: SITE_URL,
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${SITE_URL}/ask?q={search_term_string}`,
+            'query-input': 'required name=search_term_string',
+          },
+        }}
+      />
     </>
   )
 }
@@ -50,7 +62,19 @@ export function BreadcrumbSchema({ items }: { items: { name: string; path: strin
   )
 }
 
-export function PersonSchema({ name, path, teamName }: { name: string; path: string; teamName?: string | null }) {
+export function PersonSchema({
+  name,
+  path,
+  teamName,
+  position,
+  mlbId,
+}: {
+  name: string
+  path: string
+  teamName?: string | null
+  position?: string | null
+  mlbId?: number | null
+}) {
   return (
     <JsonLd
       data={{
@@ -58,8 +82,9 @@ export function PersonSchema({ name, path, teamName }: { name: string; path: str
         '@type': 'Person',
         name,
         url: SITE_URL + path,
-        jobTitle: 'Baseball player',
+        jobTitle: position ? `MLB ${position}` : 'Baseball player',
         ...(teamName ? { affiliation: { '@type': 'SportsTeam', name: teamName } } : {}),
+        ...(mlbId ? { sameAs: [`https://www.mlb.com/player/${mlbId}`] } : {}),
       }}
     />
   )

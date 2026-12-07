@@ -5,11 +5,15 @@
 // group because it shares ONE look with Pitch Shape Lab (feature 'pitch_shape'). Overview is free. The tabs' data APIs check the
 // same look (lib/deep-look.ts). A route group: it adds no URL segment.
 
+import type { Metadata } from 'next'
 import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 import ProGate from '@/components/pro/ProGate'
 import DemoFrame from '@/components/pro/DemoFrame'
 import { isSignedIn } from '@/lib/require-signup'
+import { noindex } from '@/lib/seo'
 import LockedTab from '@/components/pro/LockedTab'
+
+export const metadata: Metadata = noindex()
 
 export default async function ProPitchingTabs({ children, params }: { children: React.ReactNode; params: Promise<{ playerId: string }> }) {
   const { playerId } = await params

@@ -35,7 +35,7 @@ const mlbHeadshot = (id: string | number) =>
 export default function PlayerSearch({
   sport = 'ALL',
   rounded = false,
-  labLinks = false,
+  labLinks = true,
   header = false,
   placeholder,
   autoFocus = false,

@@ -24,7 +24,7 @@
 //     serves a generic silhouette automatically. That's more reliable than
 //     a client-side onError fallback, so headshotUrl() doesn't need one.
 
-import { snapHeadshotWidth } from '@/lib/headshot-width'
+import { HEADSHOT_FALLBACK_WIDTHS, snapHeadshotWidth } from '@/lib/headshot-width'
 
 export const MLB_TEAMS: Record<number, { abbr: string; name: string }> = {
   108: { abbr: 'LAA', name: 'Los Angeles Angels' },
@@ -80,16 +80,22 @@ export function headshotCutoutUrl(playerId: number, widthPx = 640): string {
 }
 
 /**
- * Headshot URLs to try, best first, with NO generic default image: a player with no photo at one address is a 404 there, so a page can fall through to the next address instead of showing MLB's
- * grey silhouette as if it were his picture. The standard photo (mlb-images host) covers MLB players and some minor leaguers; the MiLB photo (older mlb-photos host) covers more minor leaguers.
- * The old transparent "silo" and the `d_` default-image trick no longer work (all players get one generic image), so they are not in the chain. `minor` is kept so callers compile.
+ * Headshot URLs to try, best first, with NO generic blue-shield default:
+ * During the lockout, mlb-photos returns a generic blue MLB shield for every player,
+ * while mlb-images serves real cached player JPEGs at a subset of widths (most reliably
+ * 120, 213, 180, 240, 96, 360, 640). Stepping through those widths on mlb-images recovers
+ * real player portraits even when one edge width 404s, and lets PlayerHeadshot fall back
+ * to a clean neutral silhouette if no photo exists anywhere. `minor` is kept so callers compile.
  */
 export function headshotChain(playerId: number, widthPx = 240, _minor = false): string[] {
-  const w = snapHeadshotWidth(widthPx)
-  return [
-    `https://img.mlbstatic.com/mlb-images/image/upload/w_${w},q_auto:best/v1/people/${playerId}/headshot/67/current`,
-    `https://img.mlbstatic.com/mlb-photos/image/upload/w_${w}/v1/people/${playerId}/headshot/milb/current`,
-  ]
+  const first = snapHeadshotWidth(widthPx)
+  const widths: number[] = [first]
+  for (const w of HEADSHOT_FALLBACK_WIDTHS) {
+    if (!widths.includes(w)) widths.push(w)
+  }
+  return widths.map(
+    w => `https://img.mlbstatic.com/mlb-images/image/upload/w_${w},q_auto:best/v1/people/${playerId}/headshot/67/current`
+  )
 }
 
 export function headshotUrl(playerId: number, widthPx = 40): string {

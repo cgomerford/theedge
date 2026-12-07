@@ -27,7 +27,7 @@ import { getPrecomputed, type Precomputed } from './precomputed'
 import { log } from '@/lib/log'
 
 export type { Metric } from './league'
-export type { SeasonStory } from './season'
+export type { SeasonStory, CalendarGame } from './season'
 export type { RosterProfile, StaffArsenal, PitcherLine, HitterLine } from './roster'
 export { ordinal } from './league'
 
@@ -186,18 +186,18 @@ export async function getTeamProfile(teamId: number, season: number, todayET: st
   // ── radar (+ every club's vector, for "style twins") ──
   type AxisDef = { label: string; group: RadarAxis['group']; metricFor: (id: number) => Metric }
   const AXES: AxisDef[] = [
-    { label: 'Run scoring', group: 'Offense', metricFor: id => m('rpg', id) },
-    { label: 'Power', group: 'Offense', metricFor: id => m('iso', id) },
-    { label: 'Patience', group: 'Offense', metricFor: id => m('bb', id) },
-    { label: 'Contact', group: 'Offense', metricFor: id => m('k', id) },
-    { label: 'With RISP', group: 'Offense', metricFor: id => m('risp', id) },
-    { label: 'Running', group: 'Offense', metricFor: id => m('sb', id) },
-    { label: 'Rotation', group: 'Pitching', metricFor: id => m('spEra', id) },
-    { label: 'Bullpen', group: 'Pitching', metricFor: id => m('rpEra', id) },
-    { label: 'Bat-missing', group: 'Pitching', metricFor: id => m('stK', id) },
-    { label: 'Command', group: 'Pitching', metricFor: id => m('stBb', id) },
-    { label: 'Range (OAA)', group: 'Defense', metricFor: id => oaaOf(id) },
-    { label: 'Sure hands', group: 'Defense', metricFor: id => m('fpct', id) },
+    { label: 'Runs / G', group: 'Offense', metricFor: id => m('rpg', id) },
+    { label: 'ISO', group: 'Offense', metricFor: id => m('iso', id) },
+    { label: 'BB%', group: 'Offense', metricFor: id => m('bb', id) },
+    { label: 'K%', group: 'Offense', metricFor: id => m('k', id) },
+    { label: 'RISP OPS', group: 'Offense', metricFor: id => m('risp', id) },
+    { label: 'SB', group: 'Offense', metricFor: id => m('sb', id) },
+    { label: 'Starter ERA', group: 'Pitching', metricFor: id => m('spEra', id) },
+    { label: 'Bullpen ERA', group: 'Pitching', metricFor: id => m('rpEra', id) },
+    { label: 'Staff K%', group: 'Pitching', metricFor: id => m('stK', id) },
+    { label: 'Staff BB%', group: 'Pitching', metricFor: id => m('stBb', id) },
+    { label: 'OAA', group: 'Defense', metricFor: id => oaaOf(id) },
+    { label: 'Fielding %', group: 'Defense', metricFor: id => m('fpct', id) },
   ]
   const radar: RadarAxis[] = AXES.map(a => { const mm = a.metricFor(teamId); return { label: a.label, group: a.group, pct: pctFromRank(mm), rank: mm.rank, display: mm.display } })
   const vecOf = (id: number) => AXES.map(a => pctFromRank(a.metricFor(id)))

@@ -6,6 +6,7 @@
 // an external API, and nothing is estimated: a missing number is null.
 
 import { createAdminClient } from '@/lib/supabase'
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { MLB_TEAMS } from '@/lib/teams'
 import { log } from '@/lib/log'
 
@@ -72,9 +73,36 @@ export async function getTeamSnapshot(teamId: number): Promise<TeamSnapshot | nu
   return { teamId: Number(r.team_id), season: Number(r.season), asOf: String(r.as_of), roster, prospects }
 }
 
-/** Contract rows for the given players, from this season onward. Empty until the table is loaded by hand. */
+/** Contract rows for the given players, from this season onward. Reads GCP Cloud SQL first, with Supabase fallback. */
 export async function getContracts(playerIds: number[], fromSeason: number): Promise<ContractYear[]> {
   if (playerIds.length === 0) return []
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const { rows } = await pool.query(
+        `select player_id, season, salary_usd, deferred_usd, guaranteed, option_type, source_url, verified_at
+         from player_contract_seasons
+         where player_id = any($1::int[]) and season >= $2
+         order by season asc
+         limit 1000`,
+        [playerIds, fromSeason],
+      )
+      return rows.map((r: Record<string, unknown>) => ({
+        playerId: Number(r.player_id),
+        season: Number(r.season),
+        salary: Number(r.salary_usd) || 0,
+        deferred: Number(r.deferred_usd) || 0,
+        guaranteed: Boolean(r.guaranteed),
+        option: s(r.option_type),
+        sourceUrl: String(r.source_url),
+        verifiedAt: r.verified_at instanceof Date ? r.verified_at.toISOString().slice(0, 10) : String(r.verified_at),
+      }))
+    } catch (err) {
+      log.error('getContracts', 'Cloud SQL error', err instanceof Error ? err.message : err)
+      return []
+    }
+  }
+
   const { data, error } = await createAdminClient()
     .from('player_contract_seasons')
     .select('player_id, season, salary_usd, deferred_usd, guaranteed, option_type, source_url, verified_at')

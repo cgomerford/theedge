@@ -15,6 +15,8 @@ import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 import { pageMeta } from '@/lib/seo'
 import { fitDescription } from '@/lib/game-slug'
 import { labPath } from '@/lib/player-slug'
+import { MLB_TEAMS } from '@/lib/teams'
+import { BreadcrumbSchema, PersonSchema } from '@/components/StructuredData'
 import RecordView from '@/components/mlb-hub/RecordView'
 
 // This layout reads no session (the Follow button is a client island), so it does not make the cached overview dynamic. It deliberately sets NO revalidate / generateStaticParams: the gated tabs under it read
@@ -25,9 +27,19 @@ export async function generateMetadata({ params }: { params: Promise<{ playerId:
   if (!/^\d{5,7}$/.test(playerId)) notFound()
   const person = await getMlbPerson(Number(playerId))
   if (!person) notFound()
+  const year = new Date().getFullYear()
+  const team = MLB_TEAMS.find(t => t.id === person.teamId)
+  const h = person.seasonHitting
+  const statLine =
+    h?.avg && h?.ops
+      ? ` — ${h.avg} AVG, ${h.ops} OPS${h.homeRuns != null ? `, ${h.homeRuns} HR` : ''}.`
+      : '.'
   return pageMeta({
-    title: `${person.fullName} batting lab`,
-    description: fitDescription(`${person.fullName} batting lab: contact quality, spray direction, swing decisions and zone breakdowns by pitch type, with the number of pitches or batted balls behind every stat.`, ['Free account.']),
+    title: `${person.fullName} Stats, Statcast, xwOBA & Hot Zones (${year})`,
+    description: fitDescription(
+      `${person.fullName}${team ? ` (${team.name})` : ''}${statLine} Live Statcast 9-zone xwOBA, contact quality, spray direction, and pitch-type splits with sample sizes.`,
+      ['Free account.'],
+    ),
     path: labPath('batting', Number(playerId), person.fullName),
   })
 }
@@ -38,11 +50,22 @@ export default async function BattingLabGate({ children, params }: { children: R
   const person = await getMlbPerson(Number(playerId))
   if (!person) notFound()
   const scope = await getLabScope(Number(playerId))
+  const team = MLB_TEAMS.find(t => t.id === person.teamId)
+  const canonicalPath = labPath('batting', Number(playerId), person.fullName)
   const follow = <FollowIsland kind="player" refId={playerId} name={person.fullName} />
   return (
     <>
-      <RecordView kind="lab" refId={`batting-${playerId}`} label={`${person.fullName} · Batting Lab`} href={labPath('batting', Number(playerId), person.fullName)} />
-      <LabShell playerName={person.fullName} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbLog={scope.hasMilbLog}>{children}</LabShell>
+      <PersonSchema name={person.fullName} path={canonicalPath} teamName={team?.name ?? null} position={person.position ?? null} mlbId={person.id} />
+      <BreadcrumbSchema
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'MLB', path: '/mlb' },
+          ...(team ? [{ name: team.name, path: `/mlb/teams/${team.slug}` }] : []),
+          { name: person.fullName, path: canonicalPath },
+        ]}
+      />
+      <RecordView kind="lab" refId={`batting-${playerId}`} label={`${person.fullName} · Batting Lab`} href={canonicalPath} />
+      <LabShell playerName={person.fullName} initialPerson={person} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbLog={scope.hasMilbLog}>{children}</LabShell>
     </>
   )
 }

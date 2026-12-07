@@ -23,6 +23,8 @@ import { getLastGameShape } from '@/lib/follows/last-game-shape'
 import { labPath, playerPath } from '@/lib/player-slug'
 import { getFollowedPlayers, getFollowedTeams } from '@/lib/follows/me-data'
 import { getPercentileBlocks } from '@/lib/follows/percentiles'
+import { getTrendData, type TrendData } from '@/lib/follows/trend-data'
+import { getRegressionWatch } from '@/lib/regression-watch'
 import { getSeasonState } from '@/lib/mlb-home-dashboard'
 import { getAllRecentTransactions, getTeamTransactions } from '@/lib/team-transactions'
 import { createAdminClient } from '@/lib/supabase'
@@ -37,6 +39,8 @@ export const revalidate = 0
 
 const FREE_RECENT: readonly JumpBackKind[] = RECENT_KINDS.filter(k => k !== 'saved_view' && k !== 'farm_board')
 const sgn = (n: number, d = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}`
+const thirtyDaysAgo = () => new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
+const todayIso = () => new Date().toISOString().slice(0, 10)
 
 async function loadWatchAlerts(subscriberId: string, isPro: boolean, nameById: Map<number, string>): Promise<MeWatchAlert[]> {
   const since = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10)
@@ -155,7 +159,7 @@ export default async function MePage() {
     ]
   }
 
-  const [blocks, feed, moves, allShapes, rules, jumpBack, watchAlerts, aroundRaw] = await Promise.all([
+  const [blocks, feed, moves, allShapes, rules, jumpBack, watchAlerts, aroundRaw, regressionWatch, rawTrends] = await Promise.all([
     empty ? Promise.resolve(new Map()) : getPercentileBlocks(players.map(p => ({ id: p.id, isPitcher: p.isPitcher, n: p.seasonN })), statsSeason, isPro),
     empty ? Promise.resolve([]) : getFollowFeed(teams.map(t => ({ id: t.id, short: MLB_TEAMS.find(x => x.slug === t.slug)?.short ?? t.name })), players.map(p => ({ id: p.id, name: p.name }))),
     empty ? Promise.resolve([]) : Promise.all(teams.map(t => getTeamTransactions(t.id, 30))),
@@ -164,7 +168,12 @@ export default async function MePage() {
     getJumpBack(sub.id, 6, proView ? RECENT_KINDS : FREE_RECENT),
     loadWatchAlerts(sub.id, proView, nameById),
     getAllRecentTransactions(7, ['TRADE', 'SIGNING', 'DFA', 'RELEASE', 'SUSPENSION', 'IL']),
+    getRegressionWatch(todayIso()).catch(() => null),
+    empty
+      ? Promise.resolve([] as (TrendData | null)[])
+      : Promise.all(players.slice(0, 5).map(p => getTrendData(p.id, p.name, statsSeason).catch(() => null))),
   ])
+  const playerTrends = rawTrends.filter((t): t is TrendData => t !== null && t.games.length >= 2)
 
   const firstTeam = teams[0]
   const teamLine = firstTeam ? `${MLB_TEAMS.find(x => x.slug === firstTeam.slug)?.short ?? firstTeam.name} ${firstTeam.record ?? 'pending'}` : null
@@ -216,6 +225,9 @@ export default async function MePage() {
           rules={rules}
           jumpBack={jumpBack}
           watchAlerts={watchAlerts}
+          cutoffDate={thirtyDaysAgo()}
+          playerTrends={playerTrends}
+          regressionWatch={regressionWatch}
           emptyNode={empty ? <EmptyState items={suggestions} isPro={isPro} /> : null}
           around={around}
         />

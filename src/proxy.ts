@@ -85,6 +85,14 @@ async function barePlayerRoute(request: NextRequest, id: number) {
 }
 
 export async function proxy(request: NextRequest) {
+  // Reject direct-to-Google-Cloud requests that bypass Cloudflare
+  if (
+    process.env.NODE_ENV === 'production' &&
+    !request.headers.get('cf-ray')
+  ) {
+    return new NextResponse('Forbidden', { status: 403 });
+  }
+
   const { pathname } = request.nextUrl;
 
   // --- Admin basic-auth guard (dev-only per George; scoped to /admin only) ---

@@ -14,12 +14,13 @@ import type { HomeStrip } from '@/lib/mlb-homepage'
 import type { HubSnapshot } from '@/lib/mlb-hub/types'
 import type { PreviewPlayer } from './LabPreviews'
 import type { SeasonDoor } from './SeasonDoors'
-import HomeRedesignClient, {
-  type RedesignArticle,
-  type RedesignBatterPreview,
-  type RedesignPitcherPreview,
-  type RedesignSequencePreview,
+import type {
+  RedesignArticle,
+  RedesignBatterPreview,
+  RedesignPitcherPreview,
+  RedesignSequencePreview,
 } from './HomeRedesignClient'
+import HomeSaasClient from './HomeSaasClient'
 
 const SMALL_N = 30
 const CORE = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
@@ -182,6 +183,11 @@ export default async function HomeRedesign({
     const totalPa = num(all?.total_pa) ?? 0
     const spot = all ? findBatterSpot(zones, all.hot_zone_label) : null
     if (all && totalPa > 0 && spot) {
+      const qualified = CORE
+        .map(z => ({ key: z, pitches: num(zones[z]?.pitches) ?? 0, xw: num(zones[z]?.xwoba) }))
+        .filter(c => c.pitches >= SMALL_N && c.xw != null)
+        .sort((a, b) => (a.xw ?? 1) - (b.xw ?? 1))
+      const cold = qualified[0] ?? null
       batterPreview = {
         id: hrLeader.id,
         name: hrLeader.name,
@@ -189,12 +195,19 @@ export default async function HomeRedesign({
         year,
         spotName: spot.name,
         spotXwoba: spot.xwoba,
+        coldSpotName: cold ? (ZONE_LABELS[cold.key] ?? null) : null,
+        coldSpotXwoba: cold?.xw ?? null,
         totalPa,
         cells: CORE.map(z => {
           const pitches = num(zones[z]?.pitches) ?? 0
           const xw = num(zones[z]?.xwoba)
           const show = pitches >= SMALL_N && xw != null
-          return { key: z, className: show ? colorForBatterMetric(xw, 'xwoba') : null }
+          return {
+            key: z,
+            className: show ? colorForBatterMetric(xw, 'xwoba') : null,
+            xwoba: show ? xw : null,
+            pitches,
+          }
         }),
         href: labPath('batting', hrLeader.id, hrLeader.name),
       }
@@ -204,7 +217,7 @@ export default async function HomeRedesign({
   const stripGames = strip && strip.games.some(g => g.state !== 'final') ? strip.games : []
 
   return (
-    <HomeRedesignClient
+    <HomeSaasClient
       year={year}
       seasonPhase={hubSnap?.season_phase ?? 'offseason'}
       doors={doors}

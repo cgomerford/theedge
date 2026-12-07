@@ -1,73 +1,185 @@
 'use client'
 
-// src/app/mlb/lab/pitching-lab/[playerId]/LabShell.tsx (was layout.tsx; the server layout.tsx now Pro-gates it)
+// src/app/mlb/lab/pitching-lab/[playerId]/LabShell.tsx
 //
-// Pitcher shell — header (name/team/headshot) + sub-tab nav, wrapping
-// every /mlb/lab/pitching-lab/[playerId]/* tab page. Fetches the pitcher's
-// real data ONCE here (PitchingLabProvider) so switching tabs doesn't
-// re-fetch. Only Overview and Location Lab have real content today —
-// the rest are honest "coming soon" placeholders (see each tab's page.tsx)
-// rather than fabricated data, matching the site's real-data-only rule.
+// Pitcher shell — matches /mlb/teams/[slug] in width (1800px), elevated ballpark
+// Command Header Card, 5-tile KPI strip, sliding orange underline tabs, and
+// simultaneous directional cross-slide between lab views.
 
-import Link from 'next/link'
-import { Suspense } from 'react'
-import Tabs from '@/components/ui/Tabs'
 import { usePathname, useParams } from 'next/navigation'
 import { playerIdFromParam } from '@/lib/player-slug'
 import SiteHeader from '@/components/SiteHeader'
-import MLBSubNav from '@/components/MLBSubNav'
-import LabPlayerHeader from '@/components/labs/LabPlayerHeader'
+import LabPlayerHeader, { type LabHeaderKpi } from '@/components/labs/LabPlayerHeader'
+import LabGroupedTabs, { PITCHING_LAB_TABS } from '@/components/labs/LabGroupedTabs'
+import TeamTabStage from '@/components/team/TeamTabStage'
 import { MLB_TEAMS } from '@/lib/teams'
+import type { MlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 import { PitchingLabProvider, usePitchingLabData } from '@/lib/pitching-lab-context'
 import LabLevelBar from '@/components/pitching-lab/LabLevelBar'
-import LabGroupedTabs, { PITCHING_LAB_TABS } from '@/components/labs/LabGroupedTabs'
 
 /** The tabs that read a level: they show the Pitching Lab's level selector. */
 const LEVEL_TABS = ['location', 'sequencing', 'levels']
 
-// A minor leaguer with no MLB games only gets the tabs that have data: Overview, plus the tabs that read his per-pitch log at a minor level (Location Lab, Sequencing, Levels) when the
-// minor-league pitch-shape tables hold rows for him. Shape is shown for everyone (below MLB it lists his shape at each level with the closest MLB shapes). Arsenal, Stuff, Hot Zone Overlay, H2H and Trends read MLB-only tables, so they stay hidden.
-function ShellHeader({ playerId, playerName, followSlot, minorsOnly, hasMilbShape }: { playerId: number; playerName: string; followSlot?: React.ReactNode; minorsOnly: boolean; hasMilbShape: boolean }) {
+function PitchingWorkspace({
+  playerId,
+  playerName,
+  initialPerson,
+  followSlot,
+  minorsOnly,
+  hasMilbShape,
+  children,
+}: {
+  playerId: number
+  playerName: string
+  initialPerson?: MlbPerson
+  followSlot?: React.ReactNode
+  minorsOnly: boolean
+  hasMilbShape: boolean
+  children: React.ReactNode
+}) {
   const { data } = usePitchingLabData()
   const pathname = usePathname()
-  // the address may be the named one (/mlb/lab/pitching-lab/<name>-<id>): take the base from the address itself so the tab links and the active tab always agree with it
   const base = pathname.split('/').slice(0, 5).join('/') || `/mlb/lab/pitching-lab/${playerId}`
   const name = data?.name ?? playerName
   const shown = minorsOnly
     ? PITCHING_LAB_TABS.filter(t => t.seg === '' || t.seg === 'shape' || (hasMilbShape && (LEVEL_TABS.includes(t.seg) || t.seg === 'similar')))
     : PITCHING_LAB_TABS
   const activeSeg = PITCHING_LAB_TABS.find(t => (t.seg ? `${base}/${t.seg}` : base) === pathname)?.seg ?? ''
+  const tabOrder = shown.map(t => t.seg)
 
-  const team = MLB_TEAMS.find(t => t.abbrev === data?.abbr)
+  const team =
+    MLB_TEAMS.find(t => t.abbrev === data?.abbr) ??
+    (initialPerson?.teamId ? MLB_TEAMS.find(t => t.id === initialPerson.teamId) : undefined)
+  const fs = data?.fullStats
+  const sp = initialPerson?.seasonPitching
+
+  const eraStr = fs?.era != null ? fs.era.toFixed(2) : sp?.era ?? '—'
+  const eraNum = fs?.era ?? (sp?.era != null ? Number(sp.era) : null)
+  const whipStr = fs?.whip != null ? fs.whip.toFixed(2) : sp?.whip ?? '—'
+  const k9Str = fs?.k_per_9 != null ? fs.k_per_9.toFixed(1) : sp?.kPer9 != null ? Number(sp.kPer9).toFixed(1) : '—'
+  const k9Num = fs?.k_per_9 ?? (sp?.kPer9 != null ? Number(sp.kPer9) : null)
+  const bb9Str = fs?.bb_per_9 != null ? fs.bb_per_9.toFixed(1) : sp?.bbPer9 != null ? Number(sp.bbPer9).toFixed(1) : '—'
+
+  const kpis: LabHeaderKpi[] = [
+    {
+      label: 'ERA',
+      value: eraStr,
+      sub: fs?.l3_era != null ? `Last 3: ${fs.l3_era.toFixed(2)}` : 'Season earned run avg',
+      tone: eraNum != null && !Number.isNaN(eraNum) && eraNum <= 3.3 ? 'orange' : 'ink',
+    },
+    {
+      label: fs?.fip != null ? 'FIP' : 'IP',
+      value: fs?.fip != null ? fs.fip.toFixed(2) : sp?.inningsPitched ?? '—',
+      sub: fs?.fip != null ? 'Fielding-independent' : 'Innings pitched',
+    },
+    {
+      label: 'WHIP',
+      value: whipStr,
+      sub: 'Baserunners per inning',
+    },
+    {
+      label: 'K / 9',
+      value: k9Str,
+      sub: sp?.strikeOuts != null ? `${sp.strikeOuts} strikeouts` : 'Strikeouts per nine',
+      tone: k9Num != null && !Number.isNaN(k9Num) && k9Num >= 9.5 ? 'orange' : 'ink',
+    },
+    {
+      label: 'BB / 9',
+      value: bb9Str,
+      sub: data?.movementRows?.length ? `${data.movementRows.length} tracked pitches` : 'Walks per nine',
+    },
+  ]
+
+  const facts = [
+    initialPerson?.throws ? `${initialPerson.throws}HP` : null,
+    initialPerson?.age ? `Age ${initialPerson.age}` : null,
+    eraStr !== '—' ? `${eraStr} ERA` : minorsOnly ? 'Minor League profile' : null,
+  ].filter(Boolean).join(' · ')
+
   return (
-    <div className="border-b border-[#E8E4DC]">
-      <LabPlayerHeader id={playerId} name={name} teamId={team?.id} teamAbbr={data?.abbr} teamName={team?.name}
-        facts={[data?.fullStats?.era != null ? `${data.fullStats.era.toFixed(2)} ERA` : null].filter(Boolean).join(' · ')}
-        followSlot={followSlot} changeHref="/mlb/lab/pitching-lab" changeLabel="Change pitcher" />
+    <div className="lb-shell">
+      <style>{`
+        .lb-shell {
+          max-width: 1800px;
+          margin: 0 auto;
+          padding: 20px 16px 88px;
+          font-family: var(--font-redhat), system-ui, sans-serif;
+          font-variant-numeric: tabular-nums;
+        }
+        .lb-body {
+          margin-top: 22px;
+          min-width: 0;
+        }
+        @media (min-width: 640px) {
+          .lb-shell { padding: 24px 24px 90px; }
+        }
+        @media (min-width: 1024px) {
+          .lb-shell { padding: 24px 32px 96px; }
+        }
+      `}</style>
 
-      <div className="x9-wrap">
-        <LabGroupedTabs label="Pitcher lab sections" base={base} tabs={shown} activeSeg={activeSeg} />
+      <LabPlayerHeader
+        labLabel="Pitching Lab"
+        id={playerId}
+        name={name}
+        teamId={team?.id}
+        teamSlug={team?.slug}
+        teamColor={team?.primary_color ?? data?.color}
+        teamAbbr={data?.abbr ?? team?.abbrev}
+        teamName={team?.name}
+        facts={facts || undefined}
+        kpis={kpis}
+        followSlot={followSlot}
+        changeHref="/mlb/lab/pitching-lab"
+        changeLabel="Change pitcher"
+        tabsSlot={<LabGroupedTabs label="Pitcher lab sections" base={base} tabs={shown} activeSeg={activeSeg} />}
+      />
+
+      <div className="lb-body">
+        {LEVEL_TABS.some(t => pathname.endsWith(`/${t}`)) && <LabLevelBar playerId={playerId} />}
+        <TeamTabStage activeTab={activeSeg} tabOrder={tabOrder}>
+          {children}
+        </TeamTabStage>
       </div>
     </div>
   )
 }
 
-export default function PitcherLabLayout({ children, playerName, followSlot, minorsOnly, hasMilbShape }: { children: React.ReactNode; playerName: string; followSlot?: React.ReactNode; minorsOnly: boolean; hasMilbShape: boolean }) {
+export default function PitcherLabLayout({
+  children,
+  playerName,
+  initialPerson,
+  followSlot,
+  minorsOnly,
+  hasMilbShape,
+}: {
+  children: React.ReactNode
+  playerName: string
+  initialPerson?: MlbPerson
+  followSlot?: React.ReactNode
+  minorsOnly: boolean
+  hasMilbShape: boolean
+}) {
   const params = useParams()
-  const pathname = usePathname()
   const playerId = playerIdFromParam(params.playerId)
 
   return (
-    <main className="min-h-screen bg-[#FAF8F3]">
+    <div style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
       <SiteHeader variant="page" />
-      <MLBSubNav />
-      <PitchingLabProvider key={playerId} pitcherId={playerId}>
-        <ShellHeader playerId={playerId} playerName={playerName} followSlot={followSlot} minorsOnly={minorsOnly} hasMilbShape={hasMilbShape} />
-        <div className="x9-wrap py-6 sm:py-8">
-          {LEVEL_TABS.some(t => pathname.endsWith(`/${t}`)) && <LabLevelBar playerId={playerId} />}
-          {children}
-        </div>
-      </PitchingLabProvider>
-    </main>
+      <main id="main-content">
+        <PitchingLabProvider key={playerId} pitcherId={playerId}>
+          <PitchingWorkspace
+            playerId={playerId}
+            playerName={playerName}
+            initialPerson={initialPerson}
+            followSlot={followSlot}
+            minorsOnly={minorsOnly}
+            hasMilbShape={hasMilbShape}
+          >
+            {children}
+          </PitchingWorkspace>
+        </PitchingLabProvider>
+      </main>
+    </div>
   )
 }

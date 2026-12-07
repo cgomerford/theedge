@@ -84,8 +84,10 @@ export type RedesignBatterPreview = {
   year: number
   spotName: string
   spotXwoba: number | null
+  coldSpotName?: string | null
+  coldSpotXwoba?: number | null
   totalPa: number
-  cells: { key: string; className: string | null }[]
+  cells: { key: string; className: string | null; xwoba?: number | null; pitches?: number }[]
   href: string
 }
 

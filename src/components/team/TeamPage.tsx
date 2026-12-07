@@ -41,17 +41,36 @@ const NAV: [string, string][] = [
 ]
 
 export const TEAM_CSS = `
+.tp-root,.tp-root section{min-width:0;max-width:100%;box-sizing:border-box}
 .tp-root b,.tp-root strong,.tp-root h1,.tp-root h2,.tp-root h3,.tp-root .font-bold,.tp-root .font-semibold,.tp-root .font-black,.tp-root .font-serif{font-family:var(--font-redhat),system-ui,sans-serif !important;font-variant-numeric:tabular-nums}
-.tp-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.tp-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.tp-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.tp-tiles-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.tp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.tp-nav a{font-family:${MONO};font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5b5347;text-decoration:none;padding:6px 10px;border-radius:999px;white-space:nowrap}
-.tp-nav a:hover{background:#1A1A1A;color:#FAF8F3}
+.tp-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-width:0;max-width:100%}
+.tp-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;min-width:0;max-width:100%}
+.tp-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;min-width:0;max-width:100%}
+.tp-tiles-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;max-width:100%}
+.tp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:14px;min-width:0;max-width:100%}
+.tp-grid-2>*,.tp-grid-3>*,.tp-tiles>*,.tp-tiles-2>*,.tp-cards>*{min-width:0;max-width:100%}
+.tp-lift-card{transition:border-color 160ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1)}
+.tp-lift-card:active{background:#FAF8F3}
+.tp-btn-primary,.tp-btn-secondary{transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),border-color 160ms cubic-bezier(0.23,1,0.32,1),color 160ms cubic-bezier(0.23,1,0.32,1)}
+.tp-btn-primary:active,.tp-btn-secondary:active{opacity:0.92}
+.tp-nav a{font-family:${MONO};font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5b5347;text-decoration:none;padding:6px 10px;border-radius:1px;white-space:nowrap}
+.tp-nav a:hover{background:#FFF4EF;color:#C83B0E}
+@media (hover:hover) and (pointer:fine){
+  .tp-lift-card:hover{border-color:#F2D8CC !important}
+  .tp-btn-primary:hover{background:#E64A19 !important}
+  .tp-btn-secondary:hover{border-color:#FF5722 !important;color:#C83B0E !important}
+}
+@media (prefers-reduced-motion:reduce){
+  .tp-lift-card,.tp-btn-primary,.tp-btn-secondary{transition:none}
+  .tp-lift-card:hover,.tp-lift-card:active,.tp-btn-primary:active,.tp-btn-secondary:active{transform:none}
+}
 @media (max-width:900px){
-  .tp-grid-2,.tp-grid-3{grid-template-columns:1fr}
+  .tp-grid-2,.tp-grid-3{grid-template-columns:minmax(0,1fr)}
   .tp-grid-2>*,.tp-grid-3>*{grid-column:auto !important}
+}
+@media (max-width:560px){
+  .tp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tp-cards{grid-template-columns:minmax(0,1fr)}
 }
 `
 
@@ -90,7 +109,7 @@ export default function TeamPage({
           {NAV.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
         </nav>
 
-        <SeasonSection team={team} profile={profile} isPro={isPro} />
+        <SeasonSection team={team} profile={profile} isPro={isPro} nextGame={nextGame} />
         <IdentitySection team={team} profile={profile} isPro={isPro} />
         <StaffSection team={team} profile={profile} season={season} isPro={isPro} viewerTier={viewerTier} />
         <OffenseSection team={team} profile={profile} isPro={isPro} season={season} />

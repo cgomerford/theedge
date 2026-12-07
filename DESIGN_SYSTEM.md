@@ -78,17 +78,18 @@ rule so they follow the same faces without editing each one:
 
 ```ts
 C = { cream: '#FAF8F3', card: '#fff', line: '#e7e2d8', soft: '#f1eee6', ink: '#1A1A1A',
-      mute: '#8a8275', faint: '#a89e8c', orange: '#FF5722', yellow: '#FDE047',
+      mute: '#8a8275', faint: '#a89e8c', orange: '#FF5722',
       good: '#1D9E75', bad: '#D4533B' }
 ```
 
-- Page background cream `#FAF8F3`; cards white with a `1px #e7e2d8` border.
-- **Hero background = the team's primary colour**, text = the team's `text_on_primary`
+- **Brand palette: cream `#FAF8F3` and orange `#FF5722` throughout.** Page background is cream `#FAF8F3`; cards are white `#FFFFFF` with a `1px #e7e2d8` border; warm dark ink is for readable text only.
+- **No dark surfaces, bands, headers, or dark buttons.** Buttons, highlights, `PRO`/`NEW` badges, and accents use orange `#FF5722` and cream `#FAF8F3` tints.
+- **Charts only:** yellow (`#FDE047`, kept on `C` solely for existing chart series) is allowed **only** inside data charts — never in brand styling, UI chrome, pills, or badges.
+- **Team / player hero background = the team's primary colour**, text = the team's `text_on_primary`
   (NFL: add `primary_color` / `text_on_primary` to the NFL team table the same way `MLB_TEAMS` has them).
 - Rank colours run green → grey → red by rank (`rankTone()` in `ui.tsx`): top ~5 dark green,
   top third light green, middle grey, bottom third light red, bottom ~5 red. **Rank = position among the clubs that have the number;
   missing data is `null` and an empty state, never a substitute.**
-- Yellow is for the `PRO` badge and highlights on dark heroes.
 
 ## 3. Shape & layout
 

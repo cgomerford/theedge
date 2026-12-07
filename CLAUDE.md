@@ -125,7 +125,7 @@ Live fan-out to external APIs during page render was the root cause of every per
 
 ## 6. Brand & design system
 
-- Colors: cream `#FAF8F3`, orange `#FF5722`, yellow `#FDE047`, black `#1A1A1A`
+- Brand colours: **cream `#FAF8F3` and orange `#FF5722`** throughout (white `#FFFFFF` cards, warm `#E7E2D8` borders, warm ink for readable text). Never use dark surfaces, bands, or buttons. Yellow is permitted strictly inside data charts — never in brand styling, UI chrome, or badges.
 - **Type — ONE FONT, EVER (updated 2026-10-25): Red Hat Display.** Red Hat Display (replaced Outfit at George's request; Google Fonts, `var(--font-redhat)`) is the **only** font on the site, for body, headers, bold, labels, axis ticks, footnotes and numbers. **No monospace, no squared/blocky faces (JetBrains Mono, Space Mono, Courier), no condensed caps (Bebas Neue), no serif (Fraunces, Georgia), no handwriting (Caveat), no Inter.** Do not add a second font for any reason — differentiate with weight, size, colour, letter-spacing and `font-variant-numeric: tabular-nums`, not another family.
   - Enforced three ways: `layout.tsx` loads only Red Hat; `globals.css` aliases every legacy `--font-*` variable to Red Hat and forces `font-family: var(--font-redhat) !important` on all elements (this also catches hard-coded names like `'Space Mono'` and SVG text); and `MONO` in `src/components/team/ui.tsx` is now just an alias of `SANS` (kept so old imports compile). Never re-add another `next/font` import or reintroduce a literal family name.
   - Always use the `next/font` CSS variable (import `SANS` from `src/components/team/ui.tsx`), never a literal family name — `next/font` hashes family names, so a literal string silently falls back to the system font.

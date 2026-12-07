@@ -63,9 +63,19 @@ export default function FollowButton({ kind, refId, name, signedIn, following: i
       onClick={onClick}
       disabled={busy}
       aria-pressed={signedIn ? following : undefined}
-      style={{ padding: '8px 16px', fontSize: 14, fontWeight: 800, borderRadius: 2, cursor: 'pointer', border: '1px solid currentColor', background: following ? 'currentColor' : 'transparent', color: 'inherit' }}
+      style={{
+        padding: '9px 16px',
+        minHeight: 40,
+        fontSize: 14,
+        fontWeight: 800,
+        borderRadius: 6,
+        cursor: 'pointer',
+        border: following ? '1px solid #FF5722' : '1px solid #FF5722',
+        background: following ? '#FFF2EC' : '#FF5722',
+        color: following ? '#C83B0E' : '#FFFFFF',
+      }}
     >
-      <span style={{ color: following ? 'var(--follow-on, #FAF8F3)' : 'inherit', mixBlendMode: 'normal' }}>{following ? 'Following' : '+ Follow'}</span>
+      <span>{following ? 'Following' : '+ Follow'}</span>
     </button>
     {askRules && <FollowRulesDialog playerId={Number(refId)} playerName={name} isPro={isPro} onClose={() => setAskRules(false)} />}
     </>

@@ -39,8 +39,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: 'x9Lab: MLB game previews in plain numbers', template: `%s · ${SITE_NAME}` },
-  description: 'Front-office-style breakdowns for fans. Built on public game data.',
+  title: { default: 'x9Lab: Baseball Analytics, MLB Statcast & Pitch Shape Labs', template: `%s · ${SITE_NAME}` },
+  description: 'Baseball analytics across five pro levels: pitch shape, strike-zone heatmaps, xwOBA, and 30 MLB club desks with MLB percentiles and sample sizes.',
   openGraph: { siteName: SITE_NAME, type: 'website', url: SITE_URL },
   twitter: { card: 'summary_large_image' },
   // og:image comes from src/app/opengraph-image.tsx (our own image).

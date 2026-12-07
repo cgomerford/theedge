@@ -87,7 +87,7 @@ export const maxDuration = 60 // was 15; a brief Supabase stall (pitcher_stats t
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ pro?: string; tab?: string }> }
 
-const MAX_W = 1440
+const MAX_W = 1760
 const centered: React.CSSProperties = { maxWidth: MAX_W, width: '100%', marginInline: 'auto' }
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
@@ -505,7 +505,20 @@ export default async function GamePreview({ params, searchParams }: Props) {
           </Suspense>
 
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === 'preview' && <Suspense fallback={tabFallback}><PreviewTab ctx={cockpitCtx} seriesLabel={seriesContext} /></Suspense>}
+            {tab === 'preview' && (
+              <Suspense fallback={tabFallback}>
+                <PreviewTab
+                  ctx={cockpitCtx}
+                  slug={slug}
+                  seriesLabel={seriesContext}
+                  timeLabel={ctx.gameTimeFormatted}
+                  dateLabel={dateLabel}
+                  awayRecord={ctx.away.record ? `${ctx.away.record.wins}-${ctx.away.record.losses}` : null}
+                  homeRecord={ctx.home.record ? `${ctx.home.record.wins}-${ctx.home.record.losses}` : null}
+                  roofNote={venueInfo ? (venueInfo.indoor ? 'Dome / Retractable Roof' : `Open air · ${venueInfo.city}`) : null}
+                />
+              </Suspense>
+            )}
             {tab === 'pitchers' && <Suspense fallback={tabFallback}><PitchersTab ctx={cockpitCtx} /></Suspense>}
             {tab === 'batters' && <Suspense fallback={tabFallback}><BattersTab ctx={cockpitCtx} /></Suspense>}
             {tab === 'bullpen' && <Suspense fallback={tabFallback}><BullpenParkTab ctx={cockpitCtx} /></Suspense>}

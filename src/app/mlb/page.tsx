@@ -1,34 +1,38 @@
 // src/app/mlb/page.tsx
 //
-// /mlb: the MLB hub. Cached 5 minutes (ISR): nothing in this file reads cookies, headers, or viewer state.
+// /mlb: Holistic MLB League Command Center mirroring /mlb/teams/[slug].
+// Cached 5 minutes (ISR): nothing in this file reads cookies, headers, or viewer state.
 // Viewer-scoped panels hydrate client-side via HubViewerProvider (/api/me/hub) only for signed-in accounts.
 import SiteHeader from '@/components/SiteHeader'
-import MLBSubNav from '@/components/MLBSubNav'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import HubViewerProvider from '@/components/mlb-hub/HubViewerProvider'
-import MlbHubV2 from '@/components/mlb-hub/MlbHubV2'
+import MlbLeagueCommandCenter from '@/components/mlb-hub/MlbLeagueCommandCenter'
 import { getHubSnapshot } from '@/lib/mlb-hub/snapshot'
+import { getLeaguePulse } from '@/lib/mlb-hub/league-pulse'
 import { pageMeta } from '@/lib/seo'
 
 export const metadata = pageMeta({
-  title: 'MLB analytics in plain numbers',
+  title: 'MLB League Command Desk — All 30 Clubs',
   description:
-    'Every pitcher and hitter in plain numbers, with the sample behind every figure. Tonight\'s games with a free pre-game read, the leaders, the farm and the labs.',
+    'Holistic MLB league analytics across all 30 clubs: run creation vs prevention, SP vs bullpen, OAA and speed, verified CBT payrolls, standings, farm leaders, and tonight’s slate.',
   path: '/mlb',
 })
 
 export const revalidate = 300
 
 export default async function MLBPage() {
-  const snap = await getHubSnapshot()
+  const season = new Date().getFullYear()
+  const [snap, leaguePulse] = await Promise.all([
+    getHubSnapshot(),
+    getLeaguePulse(season).catch(() => null),
+  ])
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B', overflowX: 'clip' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }]} />
       <SiteHeader variant="page" />
-      <MLBSubNav />
       <HubViewerProvider>
-        <MlbHubV2 snap={snap} />
+        <MlbLeagueCommandCenter snap={snap} leaguePulse={leaguePulse} />
       </HubViewerProvider>
     </main>
   )

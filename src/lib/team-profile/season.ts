@@ -16,6 +16,7 @@
 // Errors: returns null + a prefixed log; the page shows an empty state.
 
 import { MLB_TEAMS } from '@/lib/teams'
+import { teamSlug } from '@/lib/mlb'
 import type { LeagueTables } from './league'
 import { log } from '@/lib/log'
 
@@ -72,9 +73,29 @@ export type SeasonAdvanced = {
   series: { total: number; won: number; lost: number; split: number; sweeps: number; swept: number }
 }
 
+export type CalendarGame = {
+  gamePk: number
+  slug: string            // canonical /mlb/[slug] (and /mlb/[slug]/postgame)
+  date: string            // YYYY-MM-DD
+  gameTimeUtc: string | null
+  oppId: number
+  oppAbbr: string
+  oppName: string
+  isHome: boolean
+  status: 'final' | 'live' | 'upcoming'
+  rs: number | null
+  ra: number | null
+  win: boolean | null
+  wAfter: number | null
+  lAfter: number | null
+  oppPct: number | null
+}
+
 export type SeasonStory = {
   timeline: TimelinePoint[]
   monthly: MonthRow[]
+  calendar: CalendarGame[]
+  nextCalendarGame: CalendarGame | null
   bestStretch: Stretch | null
   worstStretch: Stretch | null
   longestWin: number
@@ -106,26 +127,83 @@ export async function getSeasonStory(teamId: number, season: number, tables: Lea
 
     const played: PlayedGame[] = []
     const upcomingRaw: any[] = []
+    const calendar: CalendarGame[] = []
+    let runW = 0
+    let runL = 0
     for (const g of raw) {
       const isHome = g.teams?.home?.team?.id === teamId
       const me = isHome ? g.teams.home : g.teams.away
       const opp = isHome ? g.teams.away : g.teams.home
       const detailed = String(g.status?.detailedState ?? '')
       if (/postponed|cancel/i.test(detailed) && g.status?.abstractGameState !== 'Live') continue
+      const dateStr = g.officialDate ?? String(g.gameDate).slice(0, 10)
+      const oppId = Number(opp?.team?.id ?? 0)
+      const oppMeta = MLB_TEAMS.find(t => t.id === oppId)
+      const oppAbbr = oppMeta?.abbrev ?? opp?.team?.abbreviation ?? ''
+      const oppName = oppMeta?.name ?? opp?.team?.name ?? oppAbbr
+      const myName = myMeta?.name ?? me?.team?.name ?? ''
+      const awayName = isHome ? oppName : myName
+      const homeName = isHome ? myName : oppName
+      const baseSlug = `${teamSlug(awayName)}-vs-${teamSlug(homeName)}-${dateStr}`
+      const gameSlug = g.doubleHeader && g.doubleHeader !== 'N' && Number(g.gameNumber) > 1
+        ? `${baseSlug}-game${Number(g.gameNumber)}`
+        : baseSlug
+      const oppPct = pctById.get(oppId) ?? null
       const done = g.status?.abstractGameState === 'Final' && me?.score != null && opp?.score != null
       if (done) {
+        const rs = Number(me.score)
+        const ra = Number(opp.score)
+        const win = rs > ra
+        if (win) runW++; else runL++
         played.push({
           n: played.length + 1,
-          date: g.officialDate ?? String(g.gameDate).slice(0, 10),
-          oppId: opp.team.id,
-          oppAbbr: MLB_TEAMS.find(t => t.id === opp.team.id)?.abbrev ?? opp.team.abbreviation ?? '',
-          isHome, rs: Number(me.score), ra: Number(opp.score), win: Number(me.score) > Number(opp.score),
+          date: dateStr,
+          oppId,
+          oppAbbr,
+          isHome, rs, ra, win,
+        })
+        calendar.push({
+          gamePk: Number(g.gamePk ?? calendar.length + 1),
+          slug: gameSlug,
+          date: dateStr,
+          gameTimeUtc: g.gameDate ?? null,
+          oppId,
+          oppAbbr,
+          oppName,
+          isHome,
+          status: 'final',
+          rs,
+          ra,
+          win,
+          wAfter: runW,
+          lAfter: runL,
+          oppPct,
         })
       } else if (g.status?.abstractGameState !== 'Final') {
+        const isLive = g.status?.abstractGameState === 'Live'
         upcomingRaw.push({ g, isHome, opp })
+        calendar.push({
+          gamePk: Number(g.gamePk ?? calendar.length + 1),
+          slug: gameSlug,
+          date: dateStr,
+          gameTimeUtc: g.gameDate ?? null,
+          oppId,
+          oppAbbr,
+          oppName,
+          isHome,
+          status: isLive ? 'live' : 'upcoming',
+          rs: isLive && me?.score != null ? Number(me.score) : null,
+          ra: isLive && opp?.score != null ? Number(opp.score) : null,
+          win: null,
+          wAfter: null,
+          lAfter: null,
+          oppPct,
+        })
       }
     }
-    if (played.length === 0) return null
+    if (played.length === 0 && calendar.length === 0) return null
+    calendar.sort((a, b) => a.date.localeCompare(b.date) || (a.gameTimeUtc ?? '').localeCompare(b.gameTimeUtc ?? ''))
+    const nextCalendarGame = calendar.find(g => g.status === 'live' || g.status === 'upcoming') ?? null
 
     // ── timeline ──
     let w = 0, l = 0, cum = 0
@@ -234,7 +312,7 @@ export async function getSeasonStory(teamId: number, season: number, tables: Lea
     }
 
     return {
-      timeline, monthly, bestStretch: stretch(best), worstStretch: stretch(worst), longestWin, longestLoss, remaining,
+      timeline, monthly, calendar, nextCalendarGame, bestStretch: stretch(best), worstStretch: stretch(worst), longestWin, longestLoss, remaining,
       advanced: { margins, runsScored, vsTier: tables ? tiers : [], series },
     }
   } catch (err) {

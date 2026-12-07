@@ -6,11 +6,15 @@
 // Overview, vs pitch type and Location Lab are open to everyone; the Nerve Centre tabs are in (member). The tabs' data APIs check the same look (lib/deep-look.ts), so bypassing the
 // page does not reach the data. A route group: it adds no URL segment.
 
+import type { Metadata } from 'next'
 import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 import ProGate from '@/components/pro/ProGate'
 import DemoFrame from '@/components/pro/DemoFrame'
 import { isSignedIn } from '@/lib/require-signup'
+import { noindex } from '@/lib/seo'
 import LockedTab from '@/components/pro/LockedTab'
+
+export const metadata: Metadata = noindex()
 
 export default async function ProBattingTabs({ children, params }: { children: React.ReactNode; params: Promise<{ playerId: string }> }) {
   const { playerId } = await params

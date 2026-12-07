@@ -18,16 +18,27 @@ function Photo({ id, name, size }: { id: number; name: string; size: number }) {
   const ref = useRef<HTMLImageElement>(null)
   // A server-rendered picture can fail before React is listening for its error event; catch that on mount so the next address is still tried.
   useEffect(() => { const el = ref.current; if (el && el.complete && el.naturalWidth === 0) setI(n => n + 1) }, [i])
-  const box: React.CSSProperties = { width: size, height: size, minWidth: size, maxWidth: 'none', flexShrink: 0, display: 'block' }
+  const box: React.CSSProperties = {
+    width: size,
+    height: size,
+    minWidth: size,
+    maxWidth: 'none',
+    flexShrink: 0,
+    display: 'block',
+    borderRadius: '50%',
+    overflow: 'hidden',
+    background: '#F5F2EB',
+    border: '1px solid #ECE8E0',
+  }
   if (i >= chain.length) {
     return (
       <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={`No photo available for ${name}`} style={box}>
-        <circle cx="20" cy="15" r="7" fill="#d9d3c5" /><path d="M5 40c1-10 8-15 15-15s14 5 15 15z" fill="#d9d3c5" />
+        <circle cx="20" cy="15" r="7" fill="#cfc7b8" /><path d="M5 40c1-10 8-15 15-15s14 5 15 15z" fill="#cfc7b8" />
       </svg>
     )
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img ref={ref} key={chain[i]} src={chain[i]} alt={name} width={size} height={size} data-hs-managed="1" onError={() => setI(n => n + 1)} style={{ ...box, objectFit: 'contain', objectPosition: 'center bottom' }} />
+    <img ref={ref} key={chain[i]} src={chain[i]} alt={name} width={size} height={size} data-hs-managed="1" onError={() => setI(n => n + 1)} style={{ ...box, objectFit: 'cover', objectPosition: '50% 24%' }} />
   )
 }

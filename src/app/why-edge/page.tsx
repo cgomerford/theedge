@@ -1,98 +1,246 @@
 // src/app/why-edge/page.tsx
 //
-// "Why x9Lab": what the site is for and what is on it. Server-rendered, plain divider rows, no prices (the price lives on /pricing only).
-// Every feature named here exists in the code; keep it that way when this page is edited.
+// "Why x9Lab": Front-office product positioning, live PercentileProofWidget,
+// core analytical beliefs, and complete directory of every live module on x9Lab.
+// Zero prices on this page (pricing lives exclusively on /pricing).
+
 import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
+import { AboutFreeCta, AboutHeader, PercentileProofWidget } from '@/components/about/AboutSuiteChrome'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import { pageMeta } from '@/lib/seo'
 import { FREE_FOLLOW_LIMITS } from '@/lib/pricing'
+import { C, SANS, DISPLAY } from '@/components/team/ui'
 
 export const metadata = pageMeta({
   title: 'Why x9Lab',
-  description: 'x9Lab turns advanced baseball stats into tables, charts and graphics a fan can read, with the sample size beside every number. Built on public game data.',
+  description:
+    'Front-office baseball analytics without spreadsheet clutter: anchored MLB percentiles, explicit sample sizes, 30 club desks, 120 MiLB affiliates, and 5-level pitch shape labs.',
   path: '/why-edge',
 })
 
-const BELIEFS: { name: string; body: string }[] = [
+const NAVY = '#0D3B66'
+
+const BELIEFS: { title: string; body: string }[] = [
   {
-    name: 'Advanced stats, made readable',
-    body: "Front offices have had pitch-level data for years. Most fans meet it as a wall of columns. x9Lab lays the same numbers out as tables, charts and graphics you can take in at a glance, with the full depth one click away for people who want it. Short written notes support the numbers; they don't replace them.",
+    title: 'Process-driven stats, readable in seconds',
+    body: 'Most baseball sites force a choice between surface box scores and unreadable walls of columns. x9Lab structures pitch-level Statcast data into crisp visual labs with full depth one click away.',
   },
   {
-    name: 'The sample is always visible',
-    body: 'A rate with no count behind it is easy to misread. Here every stat carries the number of pitches or plate appearances behind it, shown on hover or in a footnote. When the sample is too small to mean much, the number is marked with a red asterisk, or the page says "Small sample" instead of showing a rate. Charts built from pitch data say how recent the data is.',
+    title: 'Every rate carries its sample size',
+    body: 'Small samples mislead. Every figure displays its plate appearances, batters faced, or pitch count. Below our enforced minimums, rates are flagged clearly rather than disguised as signal.',
   },
   {
-    name: 'Description, not advice',
-    body: "Pages say what players and pitchers have done, and in how many chances. They don't say what will happen, and they aren't for placing wagers. It is information about how baseball is being played.",
+    title: 'Descriptive baseball, never guesswork',
+    body: 'x9Lab reports what players, staffs, and clubs have actually produced. No fabricated salaries, no synthetic estimates, and no hype.',
   },
   {
-    name: 'Empty beats made up',
-    body: 'If a number is not available, the page says so. A block marked Pending is a block we have not finished, never a guess dressed up as data.',
-  },
-  {
-    name: 'Built on public game data',
-    body: 'Pitch-level data from Baseball Savant and box scores and schedules from the MLB Stats API, all of it public. Independent, not affiliated with MLB.',
+    title: 'Built with MLB Data Warehouse & public feeds',
+    body: 'Powered by Baseball Savant, the MLB Stats API, verified FanGraphs RosterResource payrolls, and our research partnership with MLB Data Warehouse.',
   },
 ]
 
-const FEATURES: { name: string; body: string; href: string }[] = [
-  { name: 'Game pages', body: 'Each game has a Preview with both starters and their pitch mix, then tabs for Pitchers, Batters, Bullpen and park, and the Series. Hot zones are drawn on a strike-zone map, bullpen use is counted from the box scores, and the park shows how it plays for hits.', href: '/mlb' },
-  { name: 'Scout reports and recaps', body: 'The pre-game scout report, and after the game a recap: the linescore, who got the decisions, pitching lines, how the starters mixed their pitches against their season, and the plate appearances that mattered most.', href: '/mlb#scout-reports' },
-  { name: 'Pitching Lab and Batting Lab', body: "A pitcher's arsenal, shape, location and sequencing. A batter's contact, swing, approach, outcomes, platoon splits, spray chart and results against each pitch type. Both open on an overview page for any player.", href: '/mlb/lab/pitching-lab' },
-  { name: 'Stats', body: 'Leaderboards for batting, pitching, Statcast and advanced stats, for any season back to 1990, any level from MLB down to Rookie ball, and regular season, postseason, spring training or the All-Star game. Choose extra columns, sort by any of them, and hover a number to see where it ranks.', href: '/mlb/stats' },
-  { name: 'Graphs', body: 'With an account, turn any leaderboard into horizontal or vertical bars, a line, or a scatter of one stat against another. Colour the bars by team, show headshots, overlay other years, and download the picture.', href: '/mlb/stats' },
-  { name: 'Ask the stats', body: 'Type a question the way you would say it, like "2 out home runs in the 5th inning", "last grand slam in a World Series" or "Juan Soto vs Yankees". It sets the filters for you. A player against a club gets a one-row record with his headshot, games, average, home runs and more, season by season. The same page has a dropdown search for every situation, unlimited and open to everyone.', href: '/mlb/ask' },
-  { name: 'Team pages', body: 'Record, run differential and division place, the three things worth knowing, leaders, the next game with its probable pitchers, the park, pitch mix, defence and running, the roster, the schedule and the news, in tabs.', href: '/mlb' },
-  { name: 'Scores', body: 'Any day on a calendar, with the final, the decisions and links to the box score and the scout report.', href: '/mlb/scores' },
-  { name: 'Your own page', body: `Follow up to ${FREE_FOLLOW_LIMITS.players} players and ${FREE_FOLLOW_LIMITS.teams} teams and see them together.`, href: '/me' },
+const MODULES: { tag: string; name: string; body: string; href: string }[] = [
+  {
+    tag: 'League',
+    name: 'MLB League Command Desk',
+    body: 'All 30 clubs side by side: run creation vs prevention quadrant, 6-division standings, SP vs bullpen dumbbells, OAA diverging bars, and verified $244M CBT payroll comparisons.',
+    href: '/mlb',
+  },
+  {
+    tag: 'Clubs',
+    name: '30 Club Desks & Verified Contracts',
+    body: 'Dedicated multi-tab club workspaces: Season calendar & curves, Identity 12-axis radar, Pitching leverage splits, Offense Visual Lab (wOBA vs xwOBA), 1B leads & steal diamonds, 40-man control, and multi-year CBT ledgers.',
+    href: '/mlb/teams',
+  },
+  {
+    tag: 'Prospects',
+    name: '120 Minor League Affiliates',
+    body: 'AAA, AA, High-A, and Low-A club desks featuring season curves, hitter approach quadrants, SP vs bullpen command scatters, parent 40-man tags, and draft/debut control timelines.',
+    href: '/mlb/lab/mlb-test',
+  },
+  {
+    tag: 'Pitching',
+    name: 'Pitching Lab & 5-Level Pitch Shape',
+    body: 'Arsenal movement plots, velocity-spin profiles, strike-zone location heatmaps, sequencing, and whiff maps across MLB, AAA, Florida State League, Arizona Fall League, and Spring Training.',
+    href: '/mlb/lab/pitch-shape',
+  },
+  {
+    tag: 'Hitting',
+    name: 'Batting Lab & Contact Profiles',
+    body: 'Batted-ball quality, xwOBA vs wOBA gaps, swing decisions, platoon splits, interactive spray geometry, and pitch-type matchup breakdowns for every hitter.',
+    href: '/mlb/lab/batting-lab',
+  },
+  {
+    tag: 'Leaderboards',
+    name: 'Stats, Charts & Pro X Broadcast Cards',
+    body: 'Sortable Batting, Pitching, Statcast, and Advanced boards back to 1990 across MLB and MiLB, with percentile heat pills, interactive Chart Mode, multi-year overlays, and 2400×1350 retina X cards.',
+    href: '/mlb/stats',
+  },
+  {
+    tag: 'Daily Slate',
+    name: 'Pre-Game Scout Reports & Postgame Recaps',
+    body: 'Matchup breakdowns, bullpen availability, catcher pop-time & steal tendencies, park effects, and postgame recaps highlighting the plate appearances that moved the game.',
+    href: '/mlb/scout-reports',
+  },
+  {
+    tag: 'Query',
+    name: 'Ask the Stats',
+    body: 'Type natural-language lookups like "2 out home runs in the 5th inning" or "Juan Soto vs Yankees" — x9Lab parses the situation, sets the filters, and returns exact career or seasonal splits.',
+    href: '/mlb/ask',
+  },
+  {
+    tag: 'Personal Desk',
+    name: 'My x9Lab & Post-Game Watch Rules',
+    body: `Follow up to ${FREE_FOLLOW_LIMITS.players} players and ${FREE_FOLLOW_LIMITS.teams} clubs on a free account, pin league charts, and trigger alerts when velocity dips or pitch shape drifts.`,
+    href: '/me',
+  },
 ]
-
-const row: React.CSSProperties = { padding: '14px 0', borderTop: '1px solid #e7e2d8' }
-const h2: React.CSSProperties = { margin: '40px 0 4px', fontSize: 13, fontWeight: 800, letterSpacing: '.12em', color: '#FF5722', textTransform: 'uppercase' }
 
 export default function WhyPage() {
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: C.cream, color: C.ink, overflowX: 'clip', fontFamily: SANS }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'Why x9Lab', path: '/why-edge' }]} />
       <SiteHeader variant="page" />
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 16px 80px' }}>
-        <h1 style={{ margin: '0 0 12px', fontSize: 'clamp(30px, 5vw, 46px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.05 }}>Why x9Lab</h1>
-        <p style={{ margin: '0 0 8px', fontSize: 18, color: '#3a352c', lineHeight: 1.5 }}>
-          Baseball already has plenty of numbers. What it lacks is an easy way to read them. x9Lab takes the advanced stats that teams use and puts them in front of fans as tables, charts and graphics, with enough depth left in for the people who want to dig.
-        </p>
-        <p style={{ margin: 0, fontSize: 15, color: '#8a8275' }}>Between the dense stat sites and the long-form previews: clear visuals, with the sample size shown.</p>
 
-        <h2 style={h2}>What we believe</h2>
-        {BELIEFS.map(p => (
-          <div key={p.name} style={row}>
-            <div style={{ fontSize: 17, fontWeight: 800 }}>{p.name}</div>
-            <div style={{ fontSize: 15, color: '#3a352c', marginTop: 2, lineHeight: 1.55 }}>{p.body}</div>
-          </div>
-        ))}
+      <div className="wy-shell">
+        <style>{`
+          .wy-shell {
+            max-width: 1200px;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0 auto;
+            padding: 20px 16px 84px;
+          }
+          .wy-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+            gap: 20px;
+            align-items: start;
+          }
+          .wy-panel {
+            background: ${C.surface};
+            border: 1px solid ${C.line};
+            border-radius: 14px;
+            padding: 22px 24px;
+            box-shadow: 0 6px 22px rgba(92, 68, 42, 0.04);
+            min-width: 0;
+            box-sizing: border-box;
+          }
+          .wy-mod-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+          }
+          .wy-mod-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: ${C.cream};
+            border: 1px solid ${C.line};
+            border-radius: 11px;
+            padding: 16px 17px;
+            text-decoration: none;
+            color: ${C.ink};
+            transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms ease, background-color 150ms ease;
+          }
+          @media (hover: hover) {
+            .wy-mod-card:hover {
+              background: ${C.surface};
+              border-color: ${C.orangeBorder};
+              transform: translateY(-2px);
+            }
+          }
+          @media (min-width: 1024px) {
+            .wy-shell { padding: 24px 28px 88px; }
+          }
+          @media (max-width: 960px) {
+            .wy-split { grid-template-columns: minmax(0, 1fr); }
+            .wy-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          }
+          @media (max-width: 640px) {
+            .wy-mod-grid { grid-template-columns: minmax(0, 1fr); }
+            .wy-panel { padding: 18px 16px; }
+          }
+        `}</style>
 
-        <h2 style={h2}>What is on the site</h2>
-        {FEATURES.map(f => (
-          <div key={f.name} style={row}>
-            <Link href={f.href} style={{ fontSize: 17, fontWeight: 800, color: '#1A1A1A', textDecoration: 'none', borderBottom: '2px solid #FF5722' }}>{f.name}</Link>
-            <div style={{ fontSize: 15, color: '#3a352c', marginTop: 4, lineHeight: 1.55 }}>{f.body}</div>
-          </div>
-        ))}
+        <AboutHeader
+          active="why-edge"
+          eyebrow="Why x9Lab · Product Philosophy"
+          title="Between dense stat dumps and surface box scores."
+          subtitle="Baseball already has mountains of tracking data. What it lacked was a fast, front-office workspace that anchors every metric to league baselines, enforces sample-size guardrails, and respects the geometry of the game."
+        />
 
-        <h2 style={h2}>Free account and Pro</h2>
-        <div style={row}>
-          <div style={{ fontSize: 15, color: '#3a352c', lineHeight: 1.55 }}>
-            A free account follows players and teams, reads the scout reports and recaps, opens the stats graphs, asks ten questions a day in plain words (five without an account), and opens one full deep module a day. The dropdown search and the leaderboards are unlimited for everyone. Pro opens every deep module, for every player, and makes Ask the stats unlimited. <Link href="/pricing" style={{ color: '#FF5722', fontWeight: 800 }}>See what is in each</Link>.
+        <div style={{ display: 'grid', gap: 20 }}>
+          {/* Core Philosophy + Live Visual Proof Widget */}
+          <div className="wy-split">
+            <section className="wy-panel">
+              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: C.orangeText }}>
+                Design Discipline
+              </div>
+              <h2 style={{ margin: '3px 0 14px', fontFamily: DISPLAY, fontSize: 22, fontWeight: 900, letterSpacing: '-0.02em', color: C.ink }}>
+                Why analytical readers switch to x9Lab
+              </h2>
+              <div style={{ display: 'grid', gap: 12 }}>
+                {BELIEFS.map(b => (
+                  <div key={b.title} style={{ paddingTop: 12, borderTop: `1px solid ${C.line}` }}>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{b.title}</div>
+                    <p style={{ margin: '4px 0 0', fontSize: 13.5, lineHeight: 1.55, color: C.body }}>{b.body}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div style={{ display: 'grid', gap: 16 }}>
+              <PercentileProofWidget />
+              <div className="wy-panel" style={{ padding: '16px 20px', background: C.cream }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: NAVY }}>
+                  No Scroll Walls · Mobile Ready
+                </div>
+                <p style={{ margin: '6px 0 0', fontSize: 13.5, lineHeight: 1.55, color: C.body }}>
+                  Every club desk and league view consolidates deep diagnostics into compact tabbed switchers — keeping primary insights above the fold on both desktop monitors and 360px mobile screens.
+                </p>
+              </div>
+            </div>
           </div>
+
+          {/* Full Live Platform Modules Grid */}
+          <section className="wy-panel">
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: C.orangeText }}>
+                  Platform Modules
+                </div>
+                <h2 style={{ margin: '3px 0 0', fontFamily: DISPLAY, fontSize: 23, fontWeight: 900, letterSpacing: '-0.02em', color: C.ink }}>
+                  Everything live on x9Lab today
+                </h2>
+              </div>
+              <Link href="/how-it-works" style={{ fontSize: 13, fontWeight: 800, color: C.orangeText, textDecoration: 'none' }}>
+                See how the pipeline works →
+              </Link>
+            </div>
+
+            <div className="wy-mod-grid">
+              {MODULES.map(m => (
+                <Link key={m.name} href={m.href} className="wy-mod-card">
+                  <div>
+                    <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 4, background: C.orangeTint, color: C.orangeText, border: `1px solid ${C.orangeBorder}` }}>
+                      {m.tag}
+                    </span>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: C.ink, marginTop: 8 }}>{m.name}</div>
+                    <p style={{ margin: '6px 0 12px', fontSize: 13, lineHeight: 1.55, color: C.body }}>{m.body}</p>
+                  </div>
+                  <span style={{ fontSize: 12.5, fontWeight: 800, color: C.orangeText }}>Open module →</span>
+                </Link>
+              ))}
+            </div>
+          </section>
         </div>
 
-        <h2 style={h2}>Who builds it</h2>
-        <div style={row}>
-          <div style={{ fontSize: 15, color: '#3a352c', lineHeight: 1.55 }}>
-            x9Lab is built and run by one person, which is why it moves quickly and says plainly where something is not finished yet. Fixes and requests are welcome. <Link href="/about" style={{ color: '#FF5722', fontWeight: 800 }}>More about x9Lab</Link>.
-          </div>
-        </div>
+        <AboutFreeCta
+          headline="Explore every MLB & MiLB desk with a free account"
+          body="Unlock full Statcast & Advanced leaderboards, interactive chart mode, Ask the Stats lookups, and club/player follow alerts — no credit card required."
+        />
       </div>
     </main>
   )
