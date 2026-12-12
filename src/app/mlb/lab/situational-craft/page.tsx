@@ -14,6 +14,8 @@ import { loadMetaV2, loadPlayersV2, loadTeamsV2 } from '@/lib/situational-craft/
 import { loadPlayers, loadTeams } from '@/lib/situational-craft/data'
 import { pageMeta } from '@/lib/seo'
 import RecordView from '@/components/mlb-hub/RecordView'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Situational Craft (xSit+ v2): the hitter’s part with runners on',
@@ -23,6 +25,7 @@ export const metadata = pageMeta({
 export const dynamic = 'force-dynamic'
 
 export default async function SituationalCraftPage({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/situational-craft" />   // held back from the live site (src/lib/release-flags.ts)
   const sp = await searchParams
   const meta = await loadMetaV2()
   const seasons = (meta ?? []).map(m => m.season)

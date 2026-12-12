@@ -9,12 +9,26 @@ import PitchShapeContent, { type SP } from '@/components/pitch-shape/PitchShapeC
 import { C } from '@/components/team/ui'
 import { pageMeta, noindex } from '@/lib/seo'
 import RecordView from '@/components/mlb-hub/RecordView'
+import PitchShapeDashboard from '@/components/pitch-shape/dash/PitchShapeDashboard'
+import { isProViewer } from '@/lib/require-pro'
 
 export const metadata: Metadata = { ...pageMeta({ title: 'Pitch Shape Lab', description: 'League movement maps by pitch type: where pitches move and how often hitters miss them.', path: '/mlb/lab/pitch-shape' }), ...noindex() }
 export const dynamic = 'force-dynamic'
 
 export default async function PitchShapePage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
+  // v4 dashboard is the default page (George, 2026-12-11), live site included. The classic page below is unchanged and opens at ?ui=classic;
+  // old ?ui=v4 links still land on the dashboard. To roll back, change this test to `sp.ui === 'v4'`.
+  if (sp.ui !== 'classic') {
+    const isPro = await isProViewer()
+    return (
+      <div style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+        <RecordView kind="lab" refId="pitch-shape" label="Pitch Shape Lab" href="/mlb/lab/pitch-shape" />
+        <SiteHeader variant="page" />
+        <PitchShapeDashboard sp={sp} isPro={isPro} />
+      </div>
+    )
+  }
   return (
     <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
       <RecordView kind="lab" refId="pitch-shape" label="Pitch Shape Lab" href="/mlb/lab/pitch-shape" />

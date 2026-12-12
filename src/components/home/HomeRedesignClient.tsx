@@ -27,6 +27,14 @@ import type {
   HubShapeSpotlight,
   SeasonPhase,
 } from '@/lib/mlb-hub/types'
+import { C } from '@/components/team/ui'
+import { COMING_SOON_LABS, PRERELEASE_HIDDEN } from '@/lib/release-flags'
+
+// Labs held back from the live site (src/lib/release-flags.ts) keep their links (they open a Coming soon page) and carry a "Coming soon" tag.
+const soon = (href: string) => PRERELEASE_HIDDEN && COMING_SOON_LABS.some(h => href === h || href.startsWith(`${h}/`) || href.startsWith(`${h}?`))
+function SoonTag() {
+  return <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: C.orangeText, background: C.orangeTint, border: `1px solid ${C.orangeBorder}`, borderRadius: 6, padding: '1px 6px', verticalAlign: 2 }}>Coming soon</span>
+}
 
 // Pure Editorial Orange + Architectural Charcoal + Gallery White Palette (zero blue, zero yellow):
 const CANVAS = '#F7F6F3'
@@ -1526,13 +1534,13 @@ export default function HomeRedesignClient({
                           ))}
                         </ul>
                         <Link href={sequencePreview.href} className="hr2-link-inline">
-                          Open Sequencing Lab →
+                          {soon('/mlb/lab/sequencing') ? 'Sequencing Lab: coming soon →' : 'Open Sequencing Lab →'}
                         </Link>
                       </div>
                     ) : (
                       <p className="hr2-body" style={{ marginTop: 10 }}>
                         Inspect count-by-count pitch calling, transition matrices, and printable catcher Game Plan Cards.{' '}
-                        <Link href="/mlb/lab/sequencing" className="hr2-link-inline">Open Sequencing Lab →</Link>
+                        <Link href="/mlb/lab/sequencing" className="hr2-link-inline">{soon('/mlb/lab/sequencing') ? 'Sequencing Lab: coming soon →' : 'Open Sequencing Lab →'}</Link>
                       </p>
                     )}
                   </div>
@@ -1608,7 +1616,7 @@ export default function HomeRedesignClient({
                       ].map(tool => (
                         <Link key={tool.href} href={tool.href} className="hr2-tool-link">
                           <div>
-                            <div className="hr2-tool-name">{tool.name}</div>
+                            <div className="hr2-tool-name">{tool.name}{soon(tool.href) && <SoonTag />}</div>
                             <p className="hr2-sm" style={{ marginTop: 2 }}>{tool.desc}</p>
                           </div>
                           <span className="hr2-tool-arrow">→</span>
@@ -1677,7 +1685,7 @@ export default function HomeRedesignClient({
                 {group.items.map(item => (
                   <Link key={item.href} href={item.href} className="hr2-tool-link">
                     <div style={{ minWidth: 0 }}>
-                      <div className="hr2-tool-name">{item.name}</div>
+                      <div className="hr2-tool-name">{item.name}{soon(item.href) && <SoonTag />}</div>
                       <p className="hr2-sm" style={{ marginTop: 2 }}>{item.question}</p>
                     </div>
                     <span className="hr2-tool-arrow">→</span>
@@ -2008,7 +2016,7 @@ export default function HomeRedesignClient({
                   ].map(item => (
                     <Link key={item.href} href={item.href} className="hr2-tool-link">
                       <div>
-                        <div className="hr2-tool-name">{item.name}</div>
+                        <div className="hr2-tool-name">{item.name}{soon(item.href) && <SoonTag />}</div>
                         <p className="hr2-sm" style={{ marginTop: 2 }}>{item.desc}</p>
                       </div>
                       <span className="hr2-tool-arrow">→</span>

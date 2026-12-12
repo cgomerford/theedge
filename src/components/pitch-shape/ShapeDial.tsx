@@ -79,7 +79,7 @@ export default function ShapeDial({ name, pitcherId, board, avg, target, onTarge
   // real pitchers whose average shape is near his, as one-click targets: what shapes close to his have produced for the pitchers who actually throw them
   const presets = (board?.rows ?? []).filter(r => r.pitcherId !== pitcherId && Math.abs(r.hb - avg.hb) <= RANGE && Math.abs(r.ivb - avg.ivb) <= RANGE && r.shape.saved != null)
     .sort((x, y) => (y.shape.saved ?? 0) - (x.shape.saved ?? 0)).slice(0, 4)
-  const badge = (n: number): React.CSSProperties => ({ fontSize: 10, letterSpacing: '.1em', fontWeight: 800, padding: '3px 7px', borderRadius: 3, background: n >= lim.spotSwings ? '#FFE4D6' : C.soft, color: n >= lim.spotSwings ? '#B83A0E' : C.ink })
+  const badge = (n: number): React.CSSProperties => ({ fontSize: 10, letterSpacing: '.1em', fontWeight: 800, padding: '3px 7px', borderRadius: 3, background: n >= lim.spotSwings ? 'var(--x9-dk-FFE4D6, #FFE4D6)' : C.soft, color: n >= lim.spotSwings ? 'var(--x9-dk-B83A0E, #B83A0E)' : C.ink })
   const trow = (r: Row) => {
     const a = r.get(base as Readout), b = r.get(dial as Readout)
     const d = a != null && b != null && moved ? b - a : null
@@ -89,34 +89,34 @@ export default function ShapeDial({ name, pitcherId, board, avg, target, onTarge
         <td style={{ padding: r.hero ? '9px 6px' : '6px 6px', fontWeight: r.hero ? 800 : 500 }}>{r.label}</td>
         <td style={{ padding: '6px 6px', textAlign: 'right', fontWeight: 800, fontSize: r.hero ? 20 : undefined }}>{a == null ? '—' : r.fmt(a)}</td>
         <td style={{ padding: '6px 6px', textAlign: 'right', fontWeight: 800, fontSize: r.hero ? 20 : undefined }}>{!moved ? '—' : b == null ? '—' : r.fmt(b)}</td>
-        <td style={{ padding: '6px 6px', textAlign: 'right', fontWeight: 800, color: good == null ? C.mute : good ? GREEN : RED, background: good == null ? 'transparent' : good ? '#E6F3EC' : '#FBE9E5', borderRadius: 4 }}>{d == null ? '—' : `${r.diff(d)}${good == null ? ' (too close)' : ''}`}</td>
+        <td style={{ padding: '6px 6px', textAlign: 'right', fontWeight: 800, color: good == null ? C.mute : good ? GREEN : RED, background: good == null ? 'transparent' : good ? 'var(--x9-dk-E6F3EC, #E6F3EC)' : 'var(--x9-dk-FBE9E5, #FBE9E5)', borderRadius: 4 }}>{d == null ? '—' : `${r.diff(d)}${good == null ? ' (too close)' : ''}`}</td>
       </tr>
     )
   }
   const head = <thead><tr><th style={{ ...th, textAlign: 'left' }}>Measure</th><th style={th}>His average shape</th><th style={th}>{moved ? 'Shape you chose' : 'Move a slider to compare'}</th><th style={th}>Difference</th></tr></thead>
   return (
-    <section style={{ background: '#fff', border: `1px solid ${C.line}`, borderTop: `4px solid #2F6DB5`, borderRadius: 6, padding: '12px 14px', marginTop: 12 }} aria-label={`Dial ${name}'s shape`}>
+    <section style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderTop: `4px solid var(--x9-dk-2F6DB5, #2F6DB5)`, borderRadius: 6, padding: '12px 14px', marginTop: 12 }} aria-label={`Dial ${name}'s shape`}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
         <b style={{ fontSize: 16 }}>Try a different shape on {name}’s {lc}</b>
         <button type="button" disabled={!moved} onClick={() => set(0, 0)} style={{ border: 0, background: 'none', color: moved ? C.orange : C.faint, fontWeight: 800, cursor: moved ? 'pointer' : 'default', fontFamily: 'inherit', padding: 0, minHeight: 32 }}>Back to his average</button>
       </div>
-      <p style={{ margin: '4px 0 6px', fontSize: 13, lineHeight: 1.5, color: '#3d382f', background: C.soft, borderRadius: 6, padding: '6px 10px' }}><b>What this is, and is not.</b> It compares what <i>other pitchers’</i> {lc}s did at two shapes. It does not say {name} can throw the dialed movement, or that his results would change.</p>
-      <p style={{ fontSize: 12.5, color: '#5b5347', lineHeight: 1.5, margin: '0 0 10px' }}>His average is about <b style={{ color: C.ink }}>{avg.ivb.toFixed(1)} in of ride</b> and <b style={{ color: C.ink }}>{Math.abs(avg.hb).toFixed(1)} in {avg.hb >= 0 ? 'arm' : 'glove'}-side</b>. Speed and arm angle are held as they are; only ride and sideways movement change here. Move the sliders, click the map, or load another pitcher’s shape.</p>
+      <p style={{ margin: '4px 0 6px', fontSize: 13, lineHeight: 1.5, color: 'var(--x9-dk-3D382F, #3d382f)', background: C.soft, borderRadius: 6, padding: '6px 10px' }}><b>What this is, and is not.</b> It compares what <i>other pitchers’</i> {lc}s did at two shapes. It does not say {name} can throw the dialed movement, or that his results would change.</p>
+      <p style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, margin: '0 0 10px' }}>His average is about <b style={{ color: C.ink }}>{avg.ivb.toFixed(1)} in of ride</b> and <b style={{ color: C.ink }}>{Math.abs(avg.hb).toFixed(1)} in {avg.hb >= 0 ? 'arm' : 'glove'}-side</b>. Speed and arm angle are held as they are; only ride and sideways movement change here. Move the sliders, click the map, or load another pitcher’s shape.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 10 }}>
         {slider('Ride (up)', dRide, v => set(v, dRun), 'less ride', 'more ride')}
         {slider('Run (sideways)', dRun, v => set(dRide, v), 'toward glove side', 'toward arm side')}
       </div>
       {presets.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 10 }}>
-          <span style={{ fontSize: 12, fontWeight: 800, color: '#6b6355' }}>Load a real pitcher’s shape:</span>
-          {presets.map(r => <button key={r.pitcherId} type="button" onClick={() => onTarget({ hb: r.hb, ivb: r.ivb })} style={{ minHeight: 36, padding: '0 12px', borderRadius: 6, border: `1px solid ${C.line}`, background: '#fff', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', color: C.ink }}>{r.name} <span style={{ color: C.mute, fontWeight: 600 }}>{r.ivb.toFixed(1)} in ride, {Math.abs(r.hb).toFixed(1)} in run</span></button>)}
+          <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--x9-dk-6B6355, #6b6355)' }}>Load a real pitcher’s shape:</span>
+          {presets.map(r => <button key={r.pitcherId} type="button" onClick={() => onTarget({ hb: r.hb, ivb: r.ivb })} style={{ minHeight: 36, padding: '0 12px', borderRadius: 6, border: `1px solid ${C.line}`, background: 'var(--x9-card, #fff)', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', color: C.ink }}>{r.name} <span style={{ color: C.mute, fontWeight: 600 }}>{r.ivb.toFixed(1)} in ride, {Math.abs(r.hb).toFixed(1)} in run</span></button>)}
         </div>
       )}
       {base === undefined || (moved && dial === undefined) ? <div style={{ fontSize: 13, color: C.mute }}>Loading what these shapes have produced…</div>
-        : !ready ? <div style={{ fontSize: 13, color: '#5b5347' }}>What league pitches shaped like this have produced isn’t built for this pitch yet, so no difference is shown. Nothing is estimated in its place.</div>
+        : !ready ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>What league pitches shaped like this have produced isn’t built for this pitch yet, so no difference is shown. Nothing is estimated in its place.</div>
         : (
           <div style={{ overflowX: 'auto' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center', fontSize: 12.5, color: '#5b5347', marginBottom: 4 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center', fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginBottom: 4 }}>
               <span style={badge(swA)}>{sample(swA)}</span><span>{swA.toLocaleString('en-US')} swings at his average shape</span>
               {moved && <><span style={badge(swB)}>{sample(swB)}</span><span>{swB.toLocaleString('en-US')} swings at the shape you chose</span></>}
               <span style={{ color: C.faint }}>league {lc}s within ±{radius} in, {year ?? 'all seasons'}</span>
@@ -132,7 +132,7 @@ export default function ShapeDial({ name, pitcherId, board, avg, target, onTarge
                 <tbody>{ROWS.filter(r => !r.hero).map(trow)}</tbody>
               </table>
             </details>
-            <div style={{ fontSize: 11.5, color: '#6b6355', lineHeight: 1.5, marginTop: 6 }}>
+            <div style={{ fontSize: 11.5, color: 'var(--x9-dk-6B6355, #6b6355)', lineHeight: 1.5, marginTop: 6 }}>
               Green is better for the pitcher, red is worse, and grey means too close to call (inside the usual pitch-to-pitch variation{thin ? ', or there are too few swings to call it' : ''}). A dash means too few swings or plate appearances at that shape to show a number.
             </div>
           </div>

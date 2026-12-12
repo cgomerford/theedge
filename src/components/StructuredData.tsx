@@ -7,6 +7,7 @@
  *   <SportsTeamSchema />            team pages
  *   <SportsEventSchema />           game, scout-report and postgame pages
  *   <FAQSchema />                   /faq
+ *   <DatasetSchema />               league landscape pages
  *
  * No Product or Offer schema, and no logo image.
  */
@@ -146,6 +147,29 @@ export function FAQSchema({ items }: { items: { question: string; answer: string
           name: it.question,
           acceptedAnswer: { '@type': 'Answer', text: it.answer },
         })),
+      }}
+    />
+  )
+}
+
+/** Dataset: league landscape pages (/mlb and the minor-league pages). dateModified must match the "updated" date shown on the page. */
+export function DatasetSchema({ name, description, path, dateModified, temporalCoverage, keywords }: {
+  name: string; description: string; path: string; dateModified: string | null; temporalCoverage: string; keywords: string[]
+}) {
+  return (
+    <JsonLd
+      data={{
+        '@context': 'https://schema.org',
+        '@type': 'Dataset',
+        name,
+        description,
+        url: SITE_URL + path,
+        keywords,
+        temporalCoverage,
+        isAccessibleForFree: true,
+        creator: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+        ...(dateModified ? { dateModified } : {}),
+        isBasedOn: 'https://statsapi.mlb.com',
       }}
     />
   )

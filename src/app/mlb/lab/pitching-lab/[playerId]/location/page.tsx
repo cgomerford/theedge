@@ -1,21 +1,26 @@
-'use client'
-
-// src/app/mlb/lab/pitching-lab/[playerId]/location/page.tsx
+// src/app/mlb/lab/pitching-lab/[playerId]/location/page.tsx — Pitching Lab Location
 //
-// Pitching Lab → Location Lab: where each pitch is thrown and what happens in each zone. All of it is built in LocationExplorer from the
-// season's per-pitch log. (The older zone-table view, LocationLab.tsx, is no longer used here.)
+// 2026-12-08: the Location tab is a dashboard in the Arsenal tab's frame (LocationDashboard): 17 zones (the strike zone as 3 x 3 plus a ring of
+// 8 outside), every metric group (usage, swing decisions, results, contact quality), and why: which pitches, the count, the hitter's side.
+// Rendered on the server with no cookies, headers or search params, so it is cached per player like the Arsenal.
+// A pitcher with no MLB season line (minor leaguers) keeps the earlier Location view (LocationLegacy.tsx).
+import { notFound } from 'next/navigation'
+import { getPlayerPageData } from '@/lib/player-page'
+import { getPitcherKpis } from '@/lib/pitching-lab/kpis'
+import { labPath } from '@/lib/player-slug'
+import LocationDashboard from '@/components/pitching-lab/dashboard/LocationDashboard'
+import LocationLegacy from './LocationLegacy'
 
-import LocationExplorer from '@/components/pitching-lab/LocationExplorer'
-import { useParams } from 'next/navigation'
-import { playerIdFromParam } from '@/lib/player-slug'
-import { usePitchingLabData } from '@/lib/pitching-lab-context'
+export const revalidate = 86400
+export async function generateStaticParams() { return [] }
 
-export default function LocationLabPage() {
-  const { data } = usePitchingLabData()
-  // the pitcher id comes from the address, so a pitcher who has only pitched in the minors opens too (the MLB season data above may not exist for him)
-  const params = useParams()
-  const id = data?.id ?? playerIdFromParam(params.playerId)
-  if (!Number.isInteger(id) || id <= 0) return null
-
-  return <LocationExplorer id={id} role="pitcher" />
+export default async function PitchingLabLocation({ params }: { params: Promise<{ playerId: string }> }) {
+  const rawId = (await params).playerId
+  if (!/^\d{5,7}$/.test(rawId)) notFound()
+  const playerId = Number(rawId)
+  const data = await getPlayerPageData(playerId)
+  if (!data) notFound()
+  const kpis = await getPitcherKpis(playerId)
+  if (!kpis) return <LocationLegacy />
+  return <LocationDashboard playerId={playerId} season={kpis.season} base={labPath('pitching', playerId, data.identity.fullName)} />
 }

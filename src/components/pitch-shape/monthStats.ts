@@ -15,7 +15,7 @@ export const MIN_N = 50
 // weak is deliberately lower than bbe: more periods show up, but each is a thinner sample (see THIN_WEAK).
 export const GATES = { swings: 40, bbe: 25, weak: 15, abs: 5 } as const
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export const GOLD = { fill: '#F5B800', soft: '#FFF4CC', ink: '#7A5800', line: '#EBC24A' }
+export const GOLD = { fill: '#F5B800', soft: 'var(--x9-dk-FFF4CC, #FFF4CC)', ink: 'var(--x9-dk-7A5800, #7A5800)', line: '#EBC24A' }
 
 export const periodLabel = (p: PitchViewMonth) => p.label ?? MON[p.month - 1] ?? String(p.month)
 

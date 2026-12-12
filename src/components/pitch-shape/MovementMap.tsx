@@ -42,7 +42,7 @@ function MapLayer({ cells, pitcher, markers, onTip }: {
     <g>
       <defs>
         <pattern id="ps-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" fill="#fff" />
+          <rect width="6" height="6" fill="var(--x9-card, #fff)" />
           <line x1="0" y1="0" x2="0" y2="6" stroke={C.line} strokeWidth="2" />
         </pattern>
       </defs>
@@ -63,11 +63,11 @@ function MapLayer({ cells, pitcher, markers, onTip }: {
       {pitcher?.prev && (
         <g>
           <line x1={px(pitcher.prev.hb)} y1={py(pitcher.prev.ivb)} x2={px(pitcher.current.hb)} y2={py(pitcher.current.ivb)} stroke={C.ink} strokeWidth={1.5} strokeDasharray="4 3" />
-          <circle cx={px(pitcher.prev.hb)} cy={py(pitcher.prev.ivb)} r={5} fill="#fff" stroke={C.ink} strokeWidth={1.5} />
+          <circle cx={px(pitcher.prev.hb)} cy={py(pitcher.prev.ivb)} r={5} fill="var(--x9-card, #fff)" stroke={C.ink} strokeWidth={1.5} />
         </g>
       )}
       {pitcher?.points.map((p, k) => (
-        <circle key={k} cx={px(p.hb)} cy={py(p.ivb)} r={3.3} fill={C.ink} fillOpacity={0.78} stroke="#fff" strokeWidth={1.3} />
+        <circle key={k} cx={px(p.hb)} cy={py(p.ivb)} r={3.3} fill={C.ink} fillOpacity={0.78} stroke="var(--x9-card, #fff)" strokeWidth={1.3} />
       ))}
       {pitcher && (
         <g>
@@ -80,7 +80,7 @@ function MapLayer({ cells, pitcher, markers, onTip }: {
         <g key={m.label + m.color} pointerEvents="none">
           <line x1={px(m.hb) - 14} y1={py(m.ivb)} x2={px(m.hb) + 14} y2={py(m.ivb)} stroke={m.color} strokeWidth={2.5} />
           <line x1={px(m.hb)} y1={py(m.ivb) - 14} x2={px(m.hb)} y2={py(m.ivb) + 14} stroke={m.color} strokeWidth={2.5} />
-          <circle cx={px(m.hb)} cy={py(m.ivb)} r={7} fill="#fff" stroke={m.color} strokeWidth={2.5} />
+          <circle cx={px(m.hb)} cy={py(m.ivb)} r={7} fill="var(--x9-card, #fff)" stroke={m.color} strokeWidth={2.5} />
           <text x={px(m.hb)} y={py(m.ivb) + 3.5} fontSize={9.5} textAnchor="middle" fontWeight={800} fill={m.color}>{m.label}</text>
         </g>
       ))}
@@ -113,14 +113,14 @@ export default function MovementMap({ bins, map, pitcher, markers = [], ariaLabe
     <div style={{ position: 'relative' }} role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" aspect={1.04}>
         <ScatterChart margin={{ top: 12, right: 12, bottom: 28, left: 8 }}>
-          <XAxis type="number" dataKey="x" domain={[win.hb0, win.hb0 + span]} ticks={ticks(win.hb0)} tick={{ fontSize: 11, fill: C.mute }} tickLine={false} axisLine={false} label={{ value: 'Horizontal break (in) · arm-side →', position: 'insideBottom', offset: -16, fontSize: 11, fill: '#5b5347', fontWeight: 600 }} />
-          <YAxis type="number" dataKey="y" domain={[win.ivb0, win.ivb0 + span]} ticks={ticks(win.ivb0)} tick={{ fontSize: 11, fill: C.mute }} tickLine={false} axisLine={false} width={44} label={{ value: 'Induced vertical break (in)', angle: -90, position: 'insideLeft', offset: 8, fontSize: 11, fill: '#5b5347', fontWeight: 600, style: { textAnchor: 'middle' } }} />
+          <XAxis type="number" dataKey="x" domain={[win.hb0, win.hb0 + span]} ticks={ticks(win.hb0)} tick={{ fontSize: 11, fill: C.mute }} tickLine={false} axisLine={false} label={{ value: 'Horizontal break (in) · arm-side →', position: 'insideBottom', offset: -16, fontSize: 11, fill: 'var(--x9-body, #5b5347)', fontWeight: 600 }} />
+          <YAxis type="number" dataKey="y" domain={[win.ivb0, win.ivb0 + span]} ticks={ticks(win.ivb0)} tick={{ fontSize: 11, fill: C.mute }} tickLine={false} axisLine={false} width={44} label={{ value: 'Induced vertical break (in)', angle: -90, position: 'insideLeft', offset: 8, fontSize: 11, fill: 'var(--x9-body, #5b5347)', fontWeight: 600, style: { textAnchor: 'middle' } }} />
           <Scatter data={anchors} isAnimationActive={false} shape={() => <g />} />
           <MapLayer cells={cells} pitcher={pitcher} markers={markers} onTip={setTip} />
         </ScatterChart>
       </ResponsiveContainer>
       {tip && (
-        <div style={{ position: 'absolute', left: Math.min(tip.x + 12, 9999), top: tip.y + 12, pointerEvents: 'none', background: C.ink, color: '#fff', fontSize: 12, padding: '7px 10px', borderRadius: 8, maxWidth: 240, lineHeight: 1.4, zIndex: 5 }}>
+        <div style={{ position: 'absolute', left: Math.min(tip.x + 12, 9999), top: tip.y + 12, pointerEvents: 'none', background: C.card, color: C.ink, border: `1px solid ${C.lineStrong}`, fontSize: 12, padding: '8px 12px', borderRadius: 6, maxWidth: 240, lineHeight: 1.4, zIndex: 5 }}>
           <b>HB {sgn(tip.cell.hb, 0)} in · IVB {sgn(tip.cell.ivb, 0)} in</b><br />
           {tip.cell.whiffRate == null
             ? <>{fmtN(tip.cell.swings)} swings — under the {GATE.swings} minimum, no rate shown</>

@@ -27,9 +27,9 @@ export function ScoreGauge({ score, word }: { score: number | null; word: string
   const arc = (v0: number, v1: number, r = R) => { const a = pt(v0, r), b = pt(v1, r); return `M ${a.x} ${a.y} A ${r} ${r} 0 0 1 ${b.x} ${b.y}` }
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={score == null ? 'No Shape Score' : `Shape Score ${score} out of 100`}>
-      <path d={arc(0, 100)} fill="none" stroke="#E7E2D8" strokeWidth={26} strokeLinecap="round" />
+      <path d={arc(0, 100)} fill="none" stroke="var(--x9-dk-E7E2D8, #E7E2D8)" strokeWidth={26} strokeLinecap="round" />
       {score != null && score > 0 && <path d={arc(0, Math.max(1, score))} fill="none" stroke={GT.accent} strokeWidth={26} strokeLinecap="round" />}
-      {[0, 25, 50, 75, 100].map(v => { const a = pt(v, R + 24), b = pt(v, R - 22); return <line key={v} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#fff" strokeWidth={3} strokeOpacity={v === 0 || v === 100 ? 0 : 1} /> })}
+      {[0, 25, 50, 75, 100].map(v => { const a = pt(v, R + 24), b = pt(v, R - 22); return <line key={v} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--x9-card, #fff)" strokeWidth={3} strokeOpacity={v === 0 || v === 100 ? 0 : 1} /> })}
       {[0, 50, 100].map(v => { const t = pt(v, R + 30); return <text key={v} x={t.x} y={t.y + 5} textAnchor="middle" fontSize={14} fontWeight={800} fill={GT.muted}>{v}</text> })}
       <text x={cx} y={cy - 18} textAnchor="middle" fontSize={84} fontWeight={800} letterSpacing="-0.03em" fill={GT.ink}>{score ?? '—'}</text>
       <text x={cx} y={cy + 14} textAnchor="middle" fontSize={17} fontWeight={800} letterSpacing=".12em" fill={GT.muted}>SHAPE SCORE</text>
@@ -43,7 +43,7 @@ function PairBar({ s }: { s: ExportData['stats'][number] }) {
   const max = Math.max(Math.abs(s.a ?? 0), Math.abs(s.b ?? 0), 1e-9) * 1.2
   const bar = (v: number | null, c: string, text: string, bold: boolean) => (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 74px', gap: 8, alignItems: 'center' }}>
-      <div style={{ height: 15, background: '#EDE8DC', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: `${v == null ? 0 : Math.min(100, (Math.abs(v) / max) * 100)}%`, height: '100%', background: c, borderRadius: 4 }} /></div>
+      <div style={{ height: 15, background: 'var(--x9-dk-EDE8DC, #EDE8DC)', borderRadius: 4, overflow: 'hidden' }}><div style={{ width: `${v == null ? 0 : Math.min(100, (Math.abs(v) / max) * 100)}%`, height: '100%', background: c, borderRadius: 4 }} /></div>
       <span style={{ fontSize: 17, fontWeight: bold ? 800 : 600, color: bold ? TONE[s.tone] : GT.muted, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{text}</span>
     </div>
   )
@@ -102,7 +102,7 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
                 <div style={{ ...kick, marginBottom: 4 }}>Where it sits among league {pn}s</div>
                 {map}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, fontSize: 12.5, color: GT.muted }}>
-                  <span>fewer whiffs</span><span style={{ flex: 1, maxWidth: 120, height: 8, borderRadius: 4, background: 'linear-gradient(90deg,#5C6B73,#EDE8DC,#D95D39)' }} /><span>more whiffs than average</span>
+                  <span>fewer whiffs</span><span style={{ flex: 1, maxWidth: 120, height: 8, borderRadius: 4, background: 'linear-gradient(90deg,#5C6B73,var(--x9-dk-EDE8DC, #EDE8DC),#D95D39)' }} /><span>more whiffs than average</span>
                 </div>
                 <div style={{ fontSize: 12.5, color: GT.muted, lineHeight: 1.3, marginTop: 2 }}>Ride up, run toward the arm side. Ringed dot: his average {pn}; small dots: each of his.</div>
               </>
@@ -118,7 +118,7 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
             <div style={{ ...kick, marginBottom: 4 }}>What the pitch does</div>
             {map && <div style={{ display: 'grid', gridTemplateColumns: '196px 1fr', gap: 16, alignItems: 'center' }}>
               <BreakArrow type={pitchCodeOf(d.pitchName)} his={{ hb: ph?.hb ?? null, ivb: ph?.ivb ?? null }} w={176} h={176} scale={1.1} />
-              <div style={{ fontSize: 14.5, lineHeight: 1.35, color: '#3d382f' }}>The arrow runs from where a spin-free pitch would be to where his {pn} ends up: up is ride, right is run toward his arm side.</div>
+              <div style={{ fontSize: 14.5, lineHeight: 1.35, color: 'var(--x9-dk-3D382F, #3d382f)' }}>The arrow runs from where a spin-free pitch would be to where his {pn} ends up: up is ride, right is run toward his arm side.</div>
             </div>}
             <div style={{ marginTop: 10 }}>
               {rows.map(r => (
@@ -138,7 +138,7 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
           <div>
             <div style={{ ...kick, marginBottom: 6 }}>His results, and what his shape has produced</div>
             {stats.map(s => <PairBar key={s.label} s={s} />)}
-            <div style={{ display: 'flex', gap: 14, fontSize: 12.5, color: GT.muted }}><span><i style={{ display: 'inline-block', width: 12, height: 12, background: '#13694F', borderRadius: 3, verticalAlign: -1 }} /> him (green is good for him, red is not)</span><span><i style={{ display: 'inline-block', width: 12, height: 12, background: '#B7B0A0', borderRadius: 3, verticalAlign: -1 }} /> his shape</span></div>
+            <div style={{ display: 'flex', gap: 14, fontSize: 12.5, color: GT.muted }}><span><i style={{ display: 'inline-block', width: 12, height: 12, background: 'var(--x9-dk-13694F, #13694F)', borderRadius: 3, verticalAlign: -1 }} /> him (green is good for him, red is not)</span><span><i style={{ display: 'inline-block', width: 12, height: 12, background: '#B7B0A0', borderRadius: 3, verticalAlign: -1 }} /> his shape</span></div>
           </div>
           <div>
             <div style={{ ...kick, marginBottom: 6 }}>Why the results look this way</div>
@@ -148,7 +148,7 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
                   <i style={{ background: STATUS[f.status].fg, display: 'block' }} />
                   <div style={{ padding: '6px 12px' }}>
                     <div style={{ fontWeight: 800, fontSize: 17, color: STATUS[f.status].fg, lineHeight: 1.15 }}>{f.label}</div>
-                    <div style={{ fontSize: 14, color: '#3a352c', lineHeight: 1.2 }}>{STATUS[f.status].word}{f.number ? ` · ${f.number}` : ''}</div>
+                    <div style={{ fontSize: 14, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.2 }}>{STATUS[f.status].word}{f.number ? ` · ${f.number}` : ''}</div>
                   </div>
                 </div>
               ))}

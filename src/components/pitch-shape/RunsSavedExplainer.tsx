@@ -15,9 +15,9 @@ export default function RunsSavedExplainer({ level = 'mlb', compact = false, exa
   const lab = isMilb(level) ? LEVEL_LABEL[level] : 'MLB'
   const ex = example != null && Math.abs(example) >= 0.05 ? example : null
   return (
-    <details style={{ background: compact ? 'transparent' : '#fff', border: compact ? 'none' : `1px solid ${C.line}`, borderRadius: 6, padding: compact ? 0 : '2px 14px', margin: compact ? '6px 0 0' : '10px 0 0' }}>
+    <details style={{ background: compact ? 'transparent' : 'var(--x9-card, #fff)', border: compact ? 'none' : `1px solid ${C.line}`, borderRadius: 6, padding: compact ? 0 : '2px 14px', margin: compact ? '6px 0 0' : '10px 0 0' }}>
       <summary className="pv-k" style={{ cursor: 'pointer', minHeight: compact ? 28 : 40, display: 'flex', alignItems: 'center', color: ORANGE_TEXT }}>What is “runs saved”?</summary>
-      <div style={{ fontSize: 13.5, lineHeight: 1.6, color: '#3a352c', padding: '2px 0 12px', maxWidth: 760 }}>
+      <div style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--x9-dk-3A352C, #3a352c)', padding: '2px 0 12px', maxWidth: 760 }}>
         <p style={{ margin: '0 0 8px' }}><b>Runs saved per 100 pitches</b> is how many runs a group of pitches has kept off the board, per 100 of them, compared with the average pitch of that type at {lab}. Higher is better for the pitcher, zero is average.</p>
         <ol style={{ margin: '0 0 8px 18px', padding: 0 }}>
           <li><b>Every pitch changes the expected runs.</b> Statcast records, for each pitch, the change in the runs a team is expected to score from that point of the inning (delta run expectancy): a ball raises it, a strike or a strikeout lowers it, a double raises it a lot.</li>

@@ -42,13 +42,13 @@ export default function ShapeControls({ level, type, hand, view, pitcher = null,
     const s = q.toString()
     start(() => router.push(`/mlb/lab/pitch-shape${s ? `?${s}` : ''}`, { scroll: false }))
   }
-  const k: React.CSSProperties = { fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: '#6b6355', textTransform: 'uppercase', display: 'block', marginBottom: 4 }
-  const seg = (on: boolean): React.CSSProperties => ({ minHeight: 44, padding: '0 16px', border: `1px solid ${on ? C.ink : C.line}`, background: on ? C.ink : '#fff', color: on ? C.cream : C.ink, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', opacity: pending ? 0.6 : 1 })
+  const k: React.CSSProperties = { fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: 'var(--x9-dk-6B6355, #6b6355)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }
+  const seg = (on: boolean): React.CSSProperties => ({ minHeight: 44, padding: '0 16px', border: `1px solid ${on ? C.orangeBorder : C.line}`, background: on ? C.orangeTint : 'var(--x9-card, #fff)', color: on ? C.orangeText : C.ink, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', opacity: pending ? 0.6 : 1 })
 
   if (pitcher) {
     return (
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 18px', alignItems: 'center', marginBottom: 14 }}>
-        <div style={{ fontSize: 13.5, color: '#5b5347' }}><span style={k}>Showing</span><b style={{ color: C.ink }}>{levelName}</b> · <b style={{ color: C.ink }}>{handName}</b></div>
+        <div style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)' }}><span style={k}>Showing</span><b style={{ color: C.ink }}>{levelName}</b> · <b style={{ color: C.ink }}>{handName}</b></div>
         <div>
           <span style={k}>His pitches (choose one)</span>
           <div role="group" aria-label="His pitches" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -57,7 +57,7 @@ export default function ShapeControls({ level, type, hand, view, pitcher = null,
                 {r.name} <span style={{ opacity: 0.7, fontWeight: 600 }}>· {r.n.toLocaleString('en-US')}</span>
               </button>
             ))}
-            {lockedTypes > 0 && <span style={{ alignSelf: 'center', fontSize: 12.5, color: '#6b6355' }}>+ {lockedTypes} more pitch type{lockedTypes === 1 ? '' : 's'} in Pro</span>}
+            {lockedTypes > 0 && <span style={{ alignSelf: 'center', fontSize: 12.5, color: 'var(--x9-dk-6B6355, #6b6355)' }}>+ {lockedTypes} more pitch type{lockedTypes === 1 ? '' : 's'} in Pro</span>}
           </div>
         </div>
         {!hideBack && <button type="button" onClick={() => go({})} style={{ border: 0, background: 'none', color: C.orange, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, minHeight: 40, marginLeft: 'auto' }}>← Back to the league view</button>}
@@ -65,7 +65,7 @@ export default function ShapeControls({ level, type, hand, view, pitcher = null,
     )
   }
 
-  const sel: React.CSSProperties = { width: '100%', padding: '9px 11px', border: `1px solid ${C.line}`, borderRadius: 6, background: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink, minHeight: 42, opacity: pending ? 0.6 : 1 }
+  const sel: React.CSSProperties = { width: '100%', padding: '9px 11px', border: `1px solid ${C.line}`, borderRadius: 6, background: 'var(--x9-card, #fff)', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink, minHeight: 42, opacity: pending ? 0.6 : 1 }
   if (variant === 'column') {
     return (
       <div style={{ display: 'grid', gap: 10 }}>
@@ -102,7 +102,7 @@ export default function ShapeControls({ level, type, hand, view, pitcher = null,
   )
   const btn = (on: boolean, disabled = false): React.CSSProperties => ({ ...seg(on), borderRadius: 6, minHeight: 40, padding: '0 14px', fontSize: 13.5, opacity: disabled ? 0.45 : pending ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer' })
   return (
-    <section aria-label="Filters" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px', marginBottom: 18, display: 'grid', gap: 14 }}>
+    <section aria-label="Filters" style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px', marginBottom: 18, display: 'grid', gap: 14 }}>
       {grp('View', <>
         <button type="button" aria-pressed={view === 'one'} onClick={() => go({ view: 'one' })} style={btn(view === 'one')}>One pitch, up close</button>
         <button type="button" aria-pressed={view === 'all'} onClick={() => go({ view: 'all' })} style={btn(view === 'all')}>Every pitch type</button>

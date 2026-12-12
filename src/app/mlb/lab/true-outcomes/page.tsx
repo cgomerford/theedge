@@ -15,6 +15,8 @@ import { loadTtoLab } from '@/lib/tto-lab/data'
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import RecordView from '@/components/mlb-hub/RecordView'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Three True Outcomes Lab',
@@ -24,6 +26,7 @@ export const metadata = pageMeta({
 export const dynamic = 'force-dynamic'
 
 export default async function TrueOutcomesLabPage() {
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/true-outcomes" />   // held back from the live site (src/lib/release-flags.ts)
   if (!(await isSignedIn())) {
     return <SignUpGate
       title="Sign up to open the Three True Outcomes Lab"

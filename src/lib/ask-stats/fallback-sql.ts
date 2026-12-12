@@ -259,14 +259,16 @@ GROUP BY gr.wins, gr.losses`
     }
   }
 
+  // By season: GROUPING SETS adds one all-seasons total row (season = NULL) so the headline
+  // reads the whole range, not just the newest season. route.ts splits it back out.
   const sql = bySeason
     ? `SELECT
   s.game_year AS season,
   ${PA_SELECT}
 FROM public.statcast_pitches s
 ${whereClause}
-GROUP BY s.game_year
-ORDER BY s.game_year DESC
+GROUP BY GROUPING SETS ((s.game_year), ())
+ORDER BY s.game_year DESC NULLS FIRST
 LIMIT 50`
     : `SELECT
   ${PA_SELECT}

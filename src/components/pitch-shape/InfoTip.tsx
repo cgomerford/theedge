@@ -44,13 +44,13 @@ export function Tip({ info }: { info: StatInfo }) {
       <button ref={btn} type="button" aria-label={`What is ${info.title}?`} aria-describedby={pos ? id : undefined} aria-expanded={!!pos}
         onMouseEnter={show} onMouseLeave={() => { if (!pinned) setPos(null) }} onFocus={show} onBlur={() => { if (!pinned) setPos(null) }}
         onClick={e => { e.preventDefault(); e.stopPropagation(); if (pos && pinned) hide(); else { show(); setPinned(true) } }}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 16, height: 16, minWidth: 16, marginLeft: 5, padding: 0, borderRadius: 8, border: `1px solid ${C.faint}`, background: '#fff', color: '#5b5347', fontSize: 10, fontWeight: 800, fontFamily: 'inherit', fontStyle: 'normal', lineHeight: 1, cursor: 'help', verticalAlign: 'middle', textTransform: 'none', letterSpacing: 0 }}>i</button>
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 16, height: 16, minWidth: 16, marginLeft: 5, padding: 0, borderRadius: 8, border: `1px solid ${C.faint}`, background: 'var(--x9-card, #fff)', color: 'var(--x9-body, #5b5347)', fontSize: 10, fontWeight: 800, fontFamily: 'inherit', fontStyle: 'normal', lineHeight: 1, cursor: 'help', verticalAlign: 'middle', textTransform: 'none', letterSpacing: 0 }}>i</button>
       {pos && typeof document !== 'undefined' && createPortal(
-        <div id={id} role="tooltip" style={{ position: 'fixed', left: pos.left, top: pos.top, transform: pos.above ? 'translateY(-100%)' : undefined, width: Math.min(320, window.innerWidth - 24), zIndex: 1000, background: '#fff', border: `1px solid ${C.ink}`, borderRadius: 6, padding: '10px 12px', boxShadow: '0 6px 20px rgba(0,0,0,.18)', fontSize: 12.5, lineHeight: 1.5, color: '#3a352c', textTransform: 'none', letterSpacing: 0, fontWeight: 500, textAlign: 'left', pointerEvents: 'none' }}>
+        <div id={id} role="tooltip" style={{ position: 'fixed', left: pos.left, top: pos.top, transform: pos.above ? 'translateY(-100%)' : undefined, width: Math.min(320, window.innerWidth - 24), zIndex: 1000, background: 'var(--x9-card, #fff)', border: `1px solid ${C.ink}`, borderRadius: 6, padding: '10px 12px', boxShadow: '0 6px 20px rgba(0,0,0,.18)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)', textTransform: 'none', letterSpacing: 0, fontWeight: 500, textAlign: 'left', pointerEvents: 'none' }}>
           <b style={{ display: 'block', color: C.ink, fontSize: 13, marginBottom: 3 }}>{info.title}</b>
           <span style={{ display: 'block' }}>{info.what}</span>
           {info.read && <span style={{ display: 'block', marginTop: 4 }}><b>Reading it:</b> {info.read}</span>}
-          {info.caution && <span style={{ display: 'block', marginTop: 4, color: '#5b5347' }}><b>Keep in mind:</b> {info.caution}</span>}
+          {info.caution && <span style={{ display: 'block', marginTop: 4, color: 'var(--x9-body, #5b5347)' }}><b>Keep in mind:</b> {info.caution}</span>}
         </div>, document.body)}
     </>
   )

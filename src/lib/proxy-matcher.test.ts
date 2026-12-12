@@ -14,14 +14,13 @@ describe('proxy matcher', () => {
   it('covers every maintenance-gated prefix', () => {
     for (const p of MAINTENANCE_GATED_PREFIXES) expect(entries, `${p} is gated but missing from the proxy matcher`).toContain(`${p}/:path*`)
   })
-  it('covers the two player labs (named addresses)', () => {
-    expect(entries).toContain('/mlb/lab/pitching-lab/:path*')
-    expect(entries).toContain('/mlb/lab/batting-lab/:path*')
+  it('covers every lab (the sign-in wall and the two player labs\' named addresses)', () => {
+    expect(entries).toContain('/mlb/lab/:path*')
   })
   it('covers bare numeric player addresses (308 to the named one) and nothing wider', () => {
     expect(entries).toContain('/mlb/players/:id(\\\\d+)')   // the matcher is read as source text, so the regex's backslash appears doubled
   })
   it('lists nothing else', () => {
-    expect(entries.length).toBe(MAINTENANCE_GATED_PREFIXES.length + 1 + 2 + 1)
+    expect(entries.length).toBe(MAINTENANCE_GATED_PREFIXES.length + 1 + 1 + 1)   // prefixes + /admin + /mlb/lab + player ids
   })
 })

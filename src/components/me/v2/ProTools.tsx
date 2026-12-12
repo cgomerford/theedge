@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react'
 import { Headshot } from '@/components/front-office/pitching/Avatar'
 import { NUMS, SANS } from '../ui'
+import { ordinal } from '@/lib/formatters'
 
 export type ToolMember = {
   id: number
@@ -159,7 +160,7 @@ export function Compare({ members }: { members: ToolMember[] }) {
                   {row.vals.map(v => (
                     <span
                       key={v.id}
-                      title={`${v.name}: ${v.pct}th percentile`}
+                      title={`${v.name}: ${ordinal(v.pct)} percentile`}
                       style={{
                         position: 'absolute',
                         left: `${v.pct}%`,

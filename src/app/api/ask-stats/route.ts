@@ -631,7 +631,12 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const summary = extractSummary(rows)
+  // A by-season answer carries one all-seasons total row (season = NULL, from GROUPING SETS in
+  // fallback-sql.ts). The headline reads that total; the table keeps only the per-season rows.
+  const isSeasonSplit = rows.length > 0 && rows.every(r => 'season' in r)
+  const totalRow = isSeasonSplit ? rows.find(r => r.season == null) ?? null : null
+  if (totalRow) rows = rows.filter(r => r !== totalRow)
+  const summary = extractSummary(totalRow ? [totalRow] : rows)
   const totalPa = summary?.pa ?? null
   const isEmpty =
     rows.length === 0 ||

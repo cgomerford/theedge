@@ -66,7 +66,7 @@ const th: React.CSSProperties = { textAlign: 'left', fontSize: 10, letterSpacing
 const td: React.CSSProperties = { padding: '8px 10px', borderBottom: `1px solid ${C.soft}`, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', verticalAlign: 'top' }
 
 const Dot = ({ level }: { level: Level }) => <span aria-hidden style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: LEVEL_COLOUR[level], marginRight: 8 }} />
-const delta = (v: number, d: number) => <div style={{ fontSize: 11.5, fontWeight: 700, color: Math.abs(v) < Math.pow(10, -d) / 2 ? C.mute : '#3a352c' }}>{sgn(v, d)}</div>
+const delta = (v: number, d: number) => <div style={{ fontSize: 11.5, fontWeight: 700, color: Math.abs(v) < Math.pow(10, -d) / 2 ? C.mute : 'var(--x9-dk-3A352C, #3a352c)' }}>{sgn(v, d)}</div>
 
 function Averages({ levels, active, lc }: { levels: LevelSummary[]; active: Level; lc: string }) {
   const mlb = levels.find(l => l.level === 'mlb')
@@ -78,7 +78,7 @@ function Averages({ levels, active, lc }: { levels: LevelSummary[]; active: Leve
           {levels.map(l => {
             const d = mlb && l.level !== 'mlb' ? { velo: l.mean.velo - mlb.mean.velo, ivb: l.mean.ivb - mlb.mean.ivb, hb: l.mean.hb - mlb.mean.hb, slot: l.slotKnown ? l.mean.slot - mlb.mean.slot : null } : null
             return (
-              <tr key={l.level} style={{ background: l.level === active ? '#FFF3EA' : undefined }}>
+              <tr key={l.level} style={{ background: l.level === active ? 'var(--x9-dk-FFF3EA, #FFF3EA)' : undefined }}>
                 <td style={{ ...td, fontWeight: 800 }}><Dot level={l.level} />{LEVEL_LABEL[l.level]}<div style={{ fontSize: 11.5, fontWeight: 500, color: C.mute }}>{l.season}</div></td>
                 <td style={td}>{l.pitchers.toLocaleString()}</td>
                 <td style={td}>{l.pitches.toLocaleString()}</td>
@@ -116,7 +116,7 @@ function Movers({ sets, lc }: { sets: MoverSet[]; lc: string }) {
   const f0 = from ?? best?.low ?? levelsHere[0], t0 = to ?? best?.high ?? levelsHere[levelsHere.length - 1]
   const [lo, hi] = ORDER.indexOf(f0) <= ORDER.indexOf(t0) ? [f0, t0] : [t0, f0]
   const cur = lo === hi ? undefined : sets.find(s => s.low === lo && s.high === hi)
-  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 12px', borderRadius: 4, border: `1px solid ${on ? C.ink : C.line}`, background: on ? C.ink : '#fff', color: on ? C.cream : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' })
+  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 12px', borderRadius: 4, border: `1px solid ${on ? C.orangeBorder : C.line}`, background: on ? C.orangeTint : 'var(--x9-card, #fff)', color: on ? C.orangeText : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' })
   const kk: React.CSSProperties = { fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: C.mute, textTransform: 'uppercase', minWidth: 42 }
   const sel = (value: Level, setter: (l: Level) => void) => (
     <div role="group" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -128,20 +128,20 @@ function Movers({ sets, lc }: { sets: MoverSet[]; lc: string }) {
   const m = cur?.mean
   const th: React.CSSProperties = { textAlign: 'right', fontSize: 10, letterSpacing: '.08em', fontWeight: 800, color: C.mute, textTransform: 'uppercase', padding: '6px 8px', borderBottom: `1px solid ${C.line}`, whiteSpace: 'nowrap' }
   const td: React.CSSProperties = { padding: '7px 8px', borderBottom: `1px solid ${C.soft}`, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }
-  const chg = (v: number, d = 1, unit = '') => <span style={{ fontWeight: 800, color: Math.abs(v) < (d === 1 ? 0.5 : 0.5) ? C.mute : '#3a352c' }}>{sgn(v)}{unit}</span>
+  const chg = (v: number, d = 1, unit = '') => <span style={{ fontWeight: 800, color: Math.abs(v) < (d === 1 ? 0.5 : 0.5) ? C.mute : 'var(--x9-dk-3A352C, #3a352c)' }}>{sgn(v)}{unit}</span>
   return (
     <div>
-      <p style={{ fontSize: 13.5, color: '#5b5347', lineHeight: 1.5, margin: '0 0 8px' }}>Pitchers who threw the same pitch at two levels. It is the same arm, so any difference is a change in the pitch, not a different pitcher. Choose the two levels to compare.</p>
+      <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, margin: '0 0 8px' }}>Pitchers who threw the same pitch at two levels. It is the same arm, so any difference is a change in the pitch, not a different pitcher. Choose the two levels to compare.</p>
       <div style={{ display: 'grid', gap: 6, margin: '0 0 10px' }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><span style={kk}>From</span>{sel(lo, l => { setFrom(l); setTo(hi === l ? null : hi) })}</div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><span style={kk}>To</span>{sel(hi, l => { setTo(l); setFrom(lo === l ? null : lo) })}</div>
       </div>
       {!cur ? (
-        <p style={{ fontSize: 13.5, color: '#5b5347', margin: 0 }}>{lo === hi ? 'Choose two different levels.' : `No pitcher has thrown enough ${lc}s at both ${LEVEL_LABEL[lo]} and ${LEVEL_LABEL[hi]} in the loaded seasons to compare.`}</p>
+        <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', margin: 0 }}>{lo === hi ? 'Choose two different levels.' : `No pitcher has thrown enough ${lc}s at both ${LEVEL_LABEL[lo]} and ${LEVEL_LABEL[hi]} in the loaded seasons to compare.`}</p>
       ) : (
         <>
           {m && cur.count >= 3 && (
-            <p style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.55, margin: '0 0 8px' }}>
+            <p style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.55, margin: '0 0 8px' }}>
               <b>{cur.count} pitchers</b> threw the {lc} at both {LEVEL_LABEL[lo]} and {LEVEL_LABEL[hi]}. On average the {LEVEL_LABEL[hi]} version was <b>{sgn(m.velo)} mph</b> in speed, <b>{sgn(m.ivb)} in</b> in ride and <b>{sgn(m.hb)} in</b> in run compared with the {LEVEL_LABEL[lo]} version.
             </p>
           )}
@@ -270,7 +270,7 @@ function MapCanvas({ grid, c0, r10, metric, level, place, hover, onHover, minSwi
   }, [grid, c0.hb, c0.ivb, r10, metric, minSwings, N])
   const toPct = (hb: number, ivb: number) => ({ left: `${((hb - (c0.hb - HALF)) / (2 * HALF)) * 100}%`, top: `${((c0.ivb + HALF - ivb) / (2 * HALF)) * 100}%` })
   return (
-    <div style={{ position: 'relative', aspectRatio: '1 / 1', border: `1px solid ${C.line}`, borderRadius: 6, overflow: 'hidden', cursor: 'crosshair', background: '#EDE8DC' }}
+    <div style={{ position: 'relative', aspectRatio: '1 / 1', border: `1px solid ${C.line}`, borderRadius: 6, overflow: 'hidden', cursor: 'crosshair', background: 'var(--x9-dk-EDE8DC, #EDE8DC)' }}
       onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); onHover({ hb: c0.hb - HALF + ((e.clientX - r.left) / r.width) * 2 * HALF, ivb: c0.ivb + HALF - ((e.clientY - r.top) / r.height) * 2 * HALF }) }}
       onMouseLeave={() => onHover(null)}>
       <canvas ref={ref} role="img" aria-label={`${LEVEL_LABEL[level]} movement map coloured by ${METRIC_LABEL[metric].toLowerCase()}`} style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated' }} />
@@ -303,7 +303,7 @@ function SideBySide({ type, hand, place, radius, lc }: { type: string; hand: str
               <MapCanvas grid={l.grid} c0={c0} r10={r10} metric={metric} level={l.level} place={place} hover={hover} onHover={setHover} minSwings={limitsFor(l.level).gated ? MIN_SW : 10} />
               <div style={{ fontSize: 12.5, marginTop: 5, lineHeight: 1.45 }}>
                 <b>{metric === 'swing' ? pc(swingPct(l.tot), 1) : l.tot.swings ? pc(l.tot.whiffs / l.tot.swings, 1) : '—'}</b> <span style={{ color: C.mute }}>{metric === 'swing' ? 'of all pitches drew a swing' : 'of swings missed'} ({l.tot.pitches.toLocaleString()} pitches)</span>
-                {hover && <div style={{ color: '#3a352c' }}>{here && here.rate != null ? <><b>{pc(here.rate, 1)}</b> at the pointer <span style={{ color: C.mute }}>({here.pitches.toLocaleString()} pitches, {here.swings.toLocaleString()} swings)</span></> : <span style={{ color: C.mute }}>Pointer: too few {lc}s here to show</span>}</div>}
+                {hover && <div style={{ color: 'var(--x9-dk-3A352C, #3a352c)' }}>{here && here.rate != null ? <><b>{pc(here.rate, 1)}</b> at the pointer <span style={{ color: C.mute }}>({here.pitches.toLocaleString()} pitches, {here.swings.toLocaleString()} swings)</span></> : <span style={{ color: C.mute }}>Pointer: too few {lc}s here to show</span>}</div>}
               </div>
             </div>
           )
@@ -327,7 +327,7 @@ function Chips2({ options, value, onChange, label }: { options: { id: string; te
     <div role="group" aria-label={label} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '0 0 8px' }}>
       {options.map(o => (
         <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)}
-          style={{ minHeight: 40, padding: '0 12px', borderRadius: 4, border: `1px solid ${o.id === value ? C.ink : C.line}`, background: o.id === value ? C.ink : '#fff', color: o.id === value ? C.cream : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>{o.text}</button>
+          style={{ minHeight: 40, padding: '0 12px', borderRadius: 4, border: `1px solid ${o.id === value ? C.orangeBorder : C.line}`, background: o.id === value ? C.orangeTint : 'var(--x9-card, #fff)', color: o.id === value ? C.orangeText : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>{o.text}</button>
       ))}
     </div>
   )
@@ -346,7 +346,7 @@ export default function LevelsCompared({ data, active, type, hand, pitchName, pl
       </button>
       {open && (
         <div>
-          <p style={{ fontSize: 13.5, color: '#5b5347', lineHeight: 1.5, margin: '6px 0 4px', maxWidth: 900 }}>The same pitch, every level we hold. Shape is physical, so it is compared directly. Misses are measured within each level and are shown side by side, not on one scale.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, margin: '6px 0 4px', maxWidth: 900 }}>The same pitch, every level we hold. Shape is physical, so it is compared directly. Misses are measured within each level and are shown side by side, not on one scale.</p>
           {data === undefined ? <p style={{ fontSize: 13, color: C.mute }}>Loading the levels…</p>
             : data === null || data.levels.length === 0 ? <p style={{ fontSize: 13, color: C.mute }}>The level comparison could not be loaded.</p>
             : (

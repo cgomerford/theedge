@@ -139,3 +139,4 @@ fetch	src/components/mlb-hub/HubViewerProvider.tsx
 fetch	src/components/mlb-hub/RecordView.tsx
 logos	src/components/HeadshotFallback.tsx
 logos	mockups/biomechanics-lookup.html
+logos	src/components/bullpen/RelayExport.tsx

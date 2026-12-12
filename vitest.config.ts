@@ -13,7 +13,7 @@ export default defineConfig({
       'src/lib/referral.test.ts',
       'src/lib/mlb-assets.test.ts',
       'src/lib/milb-percentiles.test.ts',
-      'src/lib/log.test.ts',
+      'src/lib/log.test.ts', 'src/lib/formatters.test.ts', 'src/lib/me-workspace/**/*.test.ts',
       'src/lib/content-plan-core.test.ts',
       'src/lib/content-plan.test.ts',
       'src/lib/content-assets.test.ts',

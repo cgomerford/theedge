@@ -38,6 +38,8 @@ export type SeasonState = {
   year: number
   today: string
   nextStart: string | null
+  /** Next season's first spring-training game (MLB /seasons springStartDate); set only in the offseason/preseason, from the same call as nextStart. */
+  nextSpringStart?: string | null
   lastFinal: { date: string; away: string; home: string; awayScore: number; homeScore: number; note: string | null } | null
 }
 
@@ -64,16 +66,19 @@ export async function getSeasonState(date = etDate()): Promise<SeasonState> {
   }
 
   let nextStart: string | null = null
+  let nextSpringStart: string | null = null
   let lastFinal: SeasonState['lastFinal'] = null
   if (state === 'offseason' || state === 'preseason') {
     const nextYear = state === 'offseason' && regEnd && date > regEnd ? year + 1 : year
-    nextStart = (await getJson(`${API}/seasons/${nextYear}?sportId=1`, 'getSeasonState next'))?.seasons?.[0]?.regularSeasonStartDate ?? null
+    const next = (await getJson(`${API}/seasons/${nextYear}?sportId=1`, 'getSeasonState next'))?.seasons?.[0]
+    nextStart = next?.regularSeasonStartDate ?? null
+    nextSpringStart = next?.springStartDate ?? null
     const back = await getJson(`${API}/schedule?sportId=1&startDate=${addDays(date, -60)}&endDate=${date}&hydrate=team`, 'getSeasonState lastFinal')
     const games = (back?.dates ?? []).flatMap((d: any) => d.games).filter((g: any) => g.status?.abstractGameState === 'Final')
     const g = games[games.length - 1]
     if (g) lastFinal = { date: g.officialDate, away: g.teams.away.team.name, home: g.teams.home.team.name, awayScore: g.teams.away.score, homeScore: g.teams.home.score, note: g.seriesDescription ?? null }
   }
-  return { state, year, today: date, nextStart, lastFinal }
+  return { state, year, today: date, nextStart, nextSpringStart, lastFinal }
 }
 
 /** Finished postseason games of a season (Wild Card to World Series), for the hub's "look back" cards when nothing is on tonight. null when the MLB API fails. */

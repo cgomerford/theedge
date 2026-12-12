@@ -33,11 +33,11 @@ export const SHAPE_CSS = `
 .ps-tbl th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:${C.mute};text-align:left;padding:6px 8px;font-weight:700;border-bottom:1px solid ${C.line}}
 .ps-tbl td{padding:9px 8px;border-bottom:1px solid ${C.soft}}
 .ps-tbl .r{text-align:right}
-.ps-chip{border:1px solid ${C.line};background:#fff;border-radius:999px;padding:6px 13px;font-weight:600;font-size:13px;cursor:pointer;color:${C.ink}}
-.ps-chip.on{background:${C.ink};color:#fff;border-color:${C.ink}}
+.ps-chip{border:1px solid ${C.line};background:var(--x9-card, #fff);border-radius:999px;padding:6px 13px;font-weight:600;font-size:13px;cursor:pointer;color:${C.ink}}
+.ps-chip.on{background:${C.ink};color:var(--x9-card, #fff);border-color:${C.ink}}
 .ps-chip:focus-visible,.ps-range:focus-visible,.ps-select:focus-visible{outline:2px solid ${C.orange};outline-offset:2px}
 .ps-range{width:100%;accent-color:${C.orange}}
-.ps-select{width:100%;padding:8px;border:1px solid ${C.line};border-radius:8px;background:#fff;font-size:13px;font-weight:600}
+.ps-select{width:100%;padding:8px;border:1px solid ${C.line};border-radius:8px;background:var(--x9-card, #fff);font-size:13px;font-weight:600}
 @media(max-width:900px){
   .ps-grid2,.ps-grid2e,.ps-sbx,.ps-gates{grid-template-columns:1fr}
   .ps-tiles,.ps-shift{grid-template-columns:1fr 1fr}
@@ -80,9 +80,9 @@ export function MapLegend({ withPitcher }: { withPitcher: boolean }) {
         {RAMP.map(c => <span key={c} style={{ width: 22, height: 10, background: c }} />)}
       </span>
       <span>{pct(MAP_HI, 0)}</span>
-      <span style={k}><span style={{ width: 14, height: 10, border: `1px solid ${C.line}`, background: `repeating-linear-gradient(135deg,#fff 0 3px,${C.line} 3px 4px)` }} />under {GATE.swings} swings</span>
+      <span style={k}><span style={{ width: 14, height: 10, border: `1px solid ${C.line}`, background: `repeating-linear-gradient(135deg,var(--x9-card, #fff) 0 3px,${C.line} 3px 4px)` }} />under {GATE.swings} swings</span>
       {withPitcher && <>
-        <span style={k}><span style={{ width: 9, height: 9, borderRadius: '50%', background: C.ink, border: '1.5px solid #fff', boxShadow: `0 0 0 1px ${C.ink}` }} />his pitches</span>
+        <span style={k}><span style={{ width: 9, height: 9, borderRadius: '50%', background: C.ink, border: '1.5px solid var(--x9-card, #fff)', boxShadow: `0 0 0 1px ${C.ink}` }} />his pitches</span>
         <span style={k}><span style={{ width: 14, height: 9, border: `1.5px solid ${C.ink}`, borderRadius: '50%' }} />±1 SD</span>
       </>}
     </div>
@@ -129,7 +129,7 @@ export function SlotStrip({ reads }: { reads: SlotRead[] }) {
         <div style={{
           width: '100%', borderRadius: '4px 4px 0 0', minHeight: 2,
           height: gated ? 26 : ((r.whiff as number) / 0.6) * 110,
-          background: gated ? `repeating-linear-gradient(135deg,#fff 0 3px,${C.line} 3px 4px)` : C.orange,
+          background: gated ? `repeating-linear-gradient(135deg,var(--x9-card, #fff) 0 3px,${C.line} 3px 4px)` : C.orange,
           border: gated ? `1px dashed ${C.line}` : undefined,
           boxShadow: r.current ? `0 0 0 2px ${C.ink}` : undefined,
         }} />

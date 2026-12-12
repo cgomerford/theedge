@@ -53,7 +53,7 @@ export function CoverageBadge({ level, caps, compact = false }: { level: Level; 
   const bg = tone === 'ok' ? '#fff' : tone === 'warn' ? '#FFF6DD' : C.soft
   return (
     <span role="status" aria-live="polite" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700, color: C.ink, background: bg, border: `1px solid ${tone === 'warn' ? '#e8d28a' : C.line}`, borderRadius: 999, padding: '5px 12px' }}>
-      <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: tone === 'ok' ? '#1D9E75' : tone === 'warn' ? '#D9A21B' : C.faint }} />
+      <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: tone === 'ok' ? 'var(--x9-good, #1D9E75)' : tone === 'warn' ? '#D9A21B' : C.faint }} />
       {text}
     </span>
   )
@@ -79,7 +79,7 @@ export default function LevelBar({ trailing }: { /** controls that share the row
           const on = view.level === l
           return (
             <button key={l} ref={el => { refs.current[l] = el }} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} onClick={() => setShapeLevel(l)}
-              style={{ minHeight: 40, padding: '0 14px', border: `1px solid ${on ? C.ink : C.line}`, background: on ? C.ink : '#fff', color: on ? C.cream : C.ink, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', marginLeft: i ? -1 : 0, borderRadius: i === 0 ? '4px 0 0 4px' : i === LEVELS.length - 1 ? '0 4px 4px 0' : 0 }}>
+              style={{ minHeight: 40, padding: '0 14px', border: `1px solid ${on ? C.orangeBorder : C.line}`, background: on ? C.orangeTint : 'var(--x9-card, #fff)', color: on ? C.orangeText : C.ink, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', marginLeft: i ? -1 : 0, borderRadius: i === 0 ? '4px 0 0 4px' : i === LEVELS.length - 1 ? '0 4px 4px 0' : 0 }}>
               {LEVEL_LABEL[l]}
             </button>
           )
@@ -87,7 +87,7 @@ export default function LevelBar({ trailing }: { /** controls that share the row
       </div>
       <CoverageBadge level={view.level} caps={caps} />
       {trailing && <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>{trailing}</div>}
-      {minor && <span style={{ fontSize: 12, color: '#5b5347', flexBasis: '100%', lineHeight: 1.4 }}>Measured at {LEVEL_LABEL[view.level]} only: runs, wOBA, xwOBA, verdicts and the shape rank are not on the MLB scale. ESPN ownership and the MLB season line stay on MLB.</span>}
+      {minor && <span style={{ fontSize: 12, color: 'var(--x9-body, #5b5347)', flexBasis: '100%', lineHeight: 1.4 }}>Measured at {LEVEL_LABEL[view.level]} only: runs, wOBA, xwOBA, verdicts and the shape rank are not on the MLB scale. ESPN ownership and the MLB season line stay on MLB.</span>}
     </div>
   )
 }

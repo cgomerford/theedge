@@ -19,7 +19,9 @@ import { logOnce } from '@/lib/log'
 
 export type Signal = { signal: 'heating' | 'cooling'; metric: string; magnitude: number; current: number; extreme: number | null; trend: number[]; games: number | null; date: string }
 export type Rank = { label: string; value: string; rank: number; of: number }
-export type Flag = { id: string; tone: 'good' | 'warn' | 'info'; playerId: number | null; player: string; title: string; detail: string; date: string | null }
+export type Flag = { id: string; tone: 'good' | 'warn' | 'info'; playerId: number | null; player: string; title: string; detail: string; date: string | null
+  /** results-vs-contact flags only: the numbers behind the sentence, for the v3 evidence packet (observed = gap, prior = 0, n = PA or IP) */
+  evidence?: { metric: 'woba_gap' | 'era_gap'; observed: number; prior: number; n: number } }
 export type SquadMember = {
   id: number; name: string; team: string | null; pos: string | null; isPitcher: boolean
   rating: number | null; pct: PctRow[]; lockedCount: number
@@ -89,12 +91,12 @@ export async function buildCockpit(players: FollowedPlayer[], blocks: Map<number
       const me = league.find(r => r.id === p.id)!
       if (!p.isPitcher && me.s.woba != null && me.s.xwoba != null && Math.abs(me.s.woba - me.s.xwoba) >= 0.03) {
         const better = me.s.woba > me.s.xwoba
-        flags.push({ id: `luck-${p.id}`, tone: 'info', playerId: p.id, player: p.name, date: null, title: `${p.name}: results ${better ? 'ahead of' : 'behind'} contact quality`,
+        flags.push({ id: `luck-${p.id}`, tone: 'info', playerId: p.id, player: p.name, date: null, evidence: { metric: 'woba_gap', observed: me.s.woba - me.s.xwoba, prior: 0, n: Math.round(me.s.pa ?? 0) }, title: `${p.name}: results ${better ? 'ahead of' : 'behind'} contact quality`,
           detail: `wOBA ${fmtM('ops', me.s.woba)} against xwOBA ${fmtM('ops', me.s.xwoba)} on ${Math.round(me.s.pa)} plate appearances. ${better ? 'His results are better than the contact he made, which can point to defense or luck helping.' : 'His results are worse than the contact he made, which can point to defense or luck hurting.'}` })
       }
       if (p.isPitcher && me.s.p_era != null && me.s.xera != null && Math.abs(me.s.p_era - me.s.xera) >= 0.5) {
         const higher = me.s.p_era > me.s.xera
-        flags.push({ id: `luck-${p.id}`, tone: 'info', playerId: p.id, player: p.name, date: null, title: `${p.name}: ERA ${higher ? 'above' : 'below'} xERA`,
+        flags.push({ id: `luck-${p.id}`, tone: 'info', playerId: p.id, player: p.name, date: null, evidence: { metric: 'era_gap', observed: me.s.p_era - me.s.xera, prior: 0, n: Math.round(me.s.p_ip ?? 0) }, title: `${p.name}: ERA ${higher ? 'above' : 'below'} xERA`,
           detail: `ERA ${me.s.p_era.toFixed(2)} against xERA ${me.s.xera.toFixed(2)} over ${me.s.p_ip.toFixed(0)} innings. ${higher ? 'The contact he allowed has been better than his ERA, which can point to defense or luck hurting.' : 'The contact he allowed has been worse than his ERA, which can point to defense or luck helping.'}` })
       }
     }

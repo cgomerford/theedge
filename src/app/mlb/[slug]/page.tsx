@@ -81,6 +81,7 @@ import { fetchPitchingSplit } from '@/lib/player-splits'
 import { getTeamSeasonStats, getTeamVenueRecord } from '@/lib/team-season-stats'
 import { SITE_URL } from '@/lib/site'
 import { log, logOnce } from '@/lib/log'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const revalidate = 300 // lineups + probables refresh every 5 minutes
 export const maxDuration = 60 // was 15; a brief Supabase stall (pitcher_stats took 7.8s) turned into a hard timeout
@@ -499,7 +500,8 @@ export default async function GamePreview({ params, searchParams }: Props) {
                 { id: 'bullpen', label: 'Bullpen & park' },
                 { id: 'series', label: 'Series' },
                 { id: 'scout', label: 'Scout report', href: `/mlb/${slug}/scout-report` },
-                { id: 'plan', label: 'Game Plan', href: `/mlb/lab/sequencing/game-plan/${game.gamePk}` },
+                // Game Plan is part of the Sequencing Lab, held back from the live site for now (src/lib/release-flags.ts).
+                ...(PRERELEASE_HIDDEN ? [] : [{ id: 'plan', label: 'Game Plan', href: `/mlb/lab/sequencing/game-plan/${game.gamePk}` }]),
               ]}
             />
           </Suspense>

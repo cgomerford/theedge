@@ -96,7 +96,7 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
   if (rep === null) return (
     <div>
       <button type="button" onClick={onClose} style={backBtn}>← Back to the league map</button>
-      <p style={{ fontSize: 14, color: '#5b5347' }}>No pitch data for this pitcher in {season}, or it could not load. Try again later.</p>
+      <p style={{ fontSize: 14, color: 'var(--x9-body, #5b5347)' }}>No pitch data for this pitcher in {season}, or it could not load. Try again later.</p>
     </div>
   )
 
@@ -113,24 +113,24 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
 
   return (
     <div className="pt-root">
-      <style>{'.pt-root .pt-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:900px){.pt-root .pt-grid{grid-template-columns:1fr}}.pt-root .pt-rg{position:relative;height:34px;margin-top:4px}.pt-root .pt-rg input{position:absolute;left:0;right:0;top:0;width:100%;height:34px;margin:0;background:none;-webkit-appearance:none;appearance:none}.pt-root .pt-rg input::-webkit-slider-runnable-track{height:8px;background:transparent}.pt-root .pt-rg input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#1A1A1A;border:3px solid #fff;box-shadow:0 0 0 1px #1A1A1A;margin-top:-8px}.pt-root .pt-out input::-webkit-slider-thumb{background:#FF5722;box-shadow:0 0 0 1px #FF5722}.pt-root .pt-rg input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#1A1A1A;border:3px solid #fff}.pt-root .pt-out .pt-rg input::-moz-range-thumb{background:#FF5722}'}</style>
+      <style>{'.pt-root .pt-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:900px){.pt-root .pt-grid{grid-template-columns:1fr}}.pt-root .pt-rg{position:relative;height:34px;margin-top:4px}.pt-root .pt-rg input{position:absolute;left:0;right:0;top:0;width:100%;height:34px;margin:0;background:none;-webkit-appearance:none;appearance:none}.pt-root .pt-rg input::-webkit-slider-runnable-track{height:8px;background:transparent}.pt-root .pt-rg input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--x9-ink, #1A1A1A);border:3px solid var(--x9-card, #fff);box-shadow:0 0 0 1px var(--x9-ink, #1A1A1A);margin-top:-8px}.pt-root .pt-out input::-webkit-slider-thumb{background:var(--x9-orange, #FF5722);box-shadow:0 0 0 1px var(--x9-orange, #FF5722)}.pt-root .pt-rg input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--x9-ink, #1A1A1A);border:3px solid var(--x9-card, #fff)}.pt-root .pt-out .pt-rg input::-moz-range-thumb{background:var(--x9-orange, #FF5722)}'}</style>
 
-      <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', background: '#fff', border: `1px solid ${C.line}`, borderRadius: R, padding: 14 }}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: R, padding: 14 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={headshotCutoutUrl(rep.pitcherId, 320)} alt="" width={84} height={84} style={{ width: 84, height: 84, flex: 'none', objectFit: 'contain', objectPosition: 'center bottom' }} />
         <div style={{ flex: 1, minWidth: 220 }}>
           <div className="pv-k" style={{ color: ORANGE_TEXT }}>Pitcher · {season}</div>
           <Link href={playerPath(rep.pitcherId, rep.name)} style={{ fontWeight: 800, fontSize: 'clamp(24px,3.4vw,34px)', letterSpacing: '-.02em', color: C.ink, textDecoration: 'none' }}>{rep.name}</Link>
-          <div style={{ fontSize: 13.5, color: '#5b5347' }}>{rep.teamAbbr} · {rep.hand === 'L' ? 'left' : 'right'}-handed · {rep.rows.length} pitch type{rep.rows.length === 1 ? '' : 's'}{rep.lockedTypes > 0 ? ` shown, ${rep.lockedTypes} more with Pro` : ''}</div>
+          <div style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)' }}>{rep.teamAbbr} · {rep.hand === 'L' ? 'left' : 'right'}-handed · {rep.rows.length} pitch type{rep.rows.length === 1 ? '' : 's'}{rep.lockedTypes > 0 ? ` shown, ${rep.lockedTypes} more with Pro` : ''}</div>
         </div>
         <div style={{ color: C.ink }}><FollowIsland kind="player" refId={String(rep.pitcherId)} name={rep.name} /></div>
         <button type="button" onClick={onClose} style={backBtn}>← Back to the league map</button>
       </div>
 
       <h3 style={{ margin: '18px 0 6px', fontSize: 22, fontWeight: 800, letterSpacing: '-.01em' }}>All his pitches</h3>
-      <p style={{ fontSize: 13.5, color: '#5b5347', margin: '0 0 8px', maxWidth: 780, lineHeight: 1.5 }}>For each pitch: how it moves, the misses it gets, and what the league gets from pitches shaped like it. Ahead means more misses than the shape usually gets, behind fewer. Choose a pitch to look closer and dial it in.</p>
-      {rep.rows.length === 0 ? <p style={{ fontSize: 14, color: '#5b5347' }}>He throws no free pitch type in the data. {rep.lockedTypes > 0 ? 'Pro opens the rest.' : ''}</p> : (
-        <div style={{ overflowX: 'auto', background: '#fff', border: `1px solid ${C.line}`, borderRadius: R }}>
+      <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', margin: '0 0 8px', maxWidth: 780, lineHeight: 1.5 }}>For each pitch: how it moves, the misses it gets, and what the league gets from pitches shaped like it. Ahead means more misses than the shape usually gets, behind fewer. Choose a pitch to look closer and dial it in.</p>
+      {rep.rows.length === 0 ? <p style={{ fontSize: 14, color: 'var(--x9-body, #5b5347)' }}>He throws no free pitch type in the data. {rep.lockedTypes > 0 ? 'Pro opens the rest.' : ''}</p> : (
+        <div style={{ overflowX: 'auto', background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: R }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
             <thead>
               <tr style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: C.mute }}>
@@ -139,13 +139,13 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
             </thead>
             <tbody>
               {rows.map(({ r, lk, own, gapPts, verdict }) => (
-                <tr key={r.pitchType} onClick={() => setSel(r.pitchType)} style={{ cursor: 'pointer', background: r.pitchType === sel ? '#fff3ee' : undefined, borderBottom: `1px solid ${C.soft}` }}>
+                <tr key={r.pitchType} onClick={() => setSel(r.pitchType)} style={{ cursor: 'pointer', background: r.pitchType === sel ? 'var(--x9-dk-FFF3EE, #fff3ee)' : undefined, borderBottom: `1px solid ${C.soft}` }}>
                   <td style={{ padding: '0 10px', fontWeight: 800 }}><button type="button" aria-pressed={r.pitchType === sel} onClick={() => setSel(r.pitchType)} style={{ minHeight: 44, background: 'none', border: 0, padding: 0, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: r.pitchType === sel ? ORANGE_TEXT : C.ink }}>{PITCH_NAMES[r.pitchType] ?? r.pitchType}</button></td>
                   <td style={cell}>{r.nPitches.toLocaleString()}</td><td style={cell}>{r.velo.toFixed(1)}</td><td style={cell}>{r.ivb.toFixed(1)}</td><td style={cell}>{r.hb.toFixed(1)}</td>
                   <td style={{ ...cell, fontWeight: 800 }}>{pc(own)}</td>
                   <td style={cell}>{lk ? pc(lk.whiff.value) : '…'}</td>
                   <td style={{ ...cell, fontWeight: 800 }}>{gapPts == null ? '—' : `${signed(gapPts)} pts`}</td>
-                  <td style={cell}>{verdict == null ? <span style={{ color: C.mute, fontSize: 12 }}>{own == null ? `under ${MIN_OWN_SWINGS} swings` : '—'}</span> : <span style={{ fontSize: 10.5, letterSpacing: '.08em', fontWeight: 800, padding: '3px 7px', borderRadius: 4, background: verdict === 'ahead' ? '#FFE4D6' : verdict === 'behind' ? '#E3EAF2' : C.soft, color: verdict === 'ahead' ? ORANGE_TEXT : C.ink }}>{verdict === 'ahead' ? 'AHEAD' : verdict === 'behind' ? 'BEHIND' : 'LEVEL'}</span>}</td>
+                  <td style={cell}>{verdict == null ? <span style={{ color: C.mute, fontSize: 12 }}>{own == null ? `under ${MIN_OWN_SWINGS} swings` : '—'}</span> : <span style={{ fontSize: 10.5, letterSpacing: '.08em', fontWeight: 800, padding: '3px 7px', borderRadius: 4, background: verdict === 'ahead' ? 'var(--x9-dk-FFE4D6, #FFE4D6)' : verdict === 'behind' ? 'var(--x9-dk-E3EAF2, #E3EAF2)' : C.soft, color: verdict === 'ahead' ? ORANGE_TEXT : C.ink }}>{verdict === 'ahead' ? 'AHEAD' : verdict === 'behind' ? 'BEHIND' : 'LEVEL'}</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -158,7 +158,7 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
         <>
           <h3 style={{ margin: '24px 0 6px', fontSize: 22, fontWeight: 800, letterSpacing: '-.01em' }}>His {PITCH_NAMES[row.pitchType]?.toLowerCase()}: what pitches shaped like it have produced</h3>
           {!L || !LA ? <p style={{ fontSize: 13.5, color: C.mute }}>Loading the league comparison…</p> : LA.whiff.value == null ? (
-            <div style={{ border: `1.5px dashed ${C.line}`, borderRadius: R, padding: 14, color: '#5b5347', fontSize: 14 }}><b style={{ color: C.ink }}>Almost no one throws a pitch shaped like this.</b> Only {fmtN(LA.swings)} league swings are near it (needs 150), so there is nothing to compare his results with. We do not estimate.</div>
+            <div style={{ border: `1.5px dashed ${C.line}`, borderRadius: R, padding: 14, color: 'var(--x9-body, #5b5347)', fontSize: 14 }}><b style={{ color: C.ink }}>Almost no one throws a pitch shaped like this.</b> Only {fmtN(LA.swings)} league swings are near it (needs 150), so there is nothing to compare his results with. We do not estimate.</div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
               {([['whiff', 'Whiffs per swing', pc, LA.whiff.value, row.nSwings >= MIN_OWN_SWINGS ? row.nWhiffs / row.nSwings : null], ['csw', 'Called + swinging strikes', pc, LA.csw.value, null], ['gb', 'Ground balls', pc, LA.gb.value, null], ['xw', 'Damage on contact (xwOBAcon)', w3, LA.xwobaCon.value, row.diag.xwobaCon]] as [Metric, string, (x: number | null) => string, number | null, number | null][]).map(([k, label, f, shape, his]) => {
@@ -167,7 +167,7 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
                   <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: R, padding: 12, background: C.cream }}>
                     <div style={{ fontSize: 13.5, fontWeight: 800 }}>{label}</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '4px 0' }}><span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-.02em' }}>{f(shape)}</span><span style={{ fontSize: 12, color: C.mute }}>shaped like his</span></div>
-                    {gd != null && <div style={{ fontSize: 12.5, color: '#5b5347' }}>{verdictWord(gd)[0].toUpperCase() + verdictWord(gd).slice(1)} among the league’s {PITCH_NAMES[row.pitchType]?.toLowerCase()} shapes</div>}
+                    {gd != null && <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>{verdictWord(gd)[0].toUpperCase() + verdictWord(gd).slice(1)} among the league’s {PITCH_NAMES[row.pitchType]?.toLowerCase()} shapes</div>}
                     <div style={{ fontSize: 13, marginTop: 6 }}>His own: <b>{f(his)}</b>{his != null && shape != null ? <span style={{ color: C.mute }}> ({k === 'xw' ? signed((his - shape) * 1000, 0) + ' pts of xwOBA' : signed((his - shape) * 100) + ' pts'})</span> : null}</div>
                   </div>
                 )
@@ -176,10 +176,10 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
           )}
 
           <h3 style={{ margin: '24px 0 6px', fontSize: 22, fontWeight: 800, letterSpacing: '-.01em' }}>Dial in his {PITCH_NAMES[row.pitchType]?.toLowerCase()}</h3>
-          <p style={{ fontSize: 13.5, color: '#5b5347', margin: '0 0 10px', maxWidth: 800, lineHeight: 1.5 }}>Change one thing and see what league pitches with that shape have produced, against pitches shaped like his now. It describes what has happened to other pitches. It leaves out his location, deception, sequencing and the hitters he faces, so it is not a forecast of what he would get.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', margin: '0 0 10px', maxWidth: 800, lineHeight: 1.5 }}>Change one thing and see what league pitches with that shape have produced, against pitches shaped like his now. It describes what has happened to other pitches. It leaves out his location, deception, sequencing and the hitters he faces, so it is not a forecast of what he would get.</p>
           {L && B && (
             <div className="pt-grid">
-              <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: R, padding: 16 }}>
+              <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: R, padding: 16 }}>
                 <div className="pv-k">Dial it in</div>
                 {SL.map(s => {
                   const [lo, hi] = sliderRange(s.k, L.center)
@@ -198,13 +198,13 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
                     </div>
                   )
                 })}
-                <button type="button" onClick={() => setB(A)} style={{ marginTop: 16, minHeight: 44, padding: '0 16px', border: `1.5px solid ${C.ink}`, background: '#fff', borderRadius: 4, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Back to his pitch</button>
+                <button type="button" onClick={() => setB(A)} style={{ marginTop: 16, minHeight: 44, padding: '0 16px', border: `1.5px solid ${C.ink}`, background: 'var(--x9-card, #fff)', borderRadius: 4, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Back to his pitch</button>
                 <div style={{ fontSize: 11.5, color: C.mute, marginTop: 8 }}>The faint line on each slider is where his pitch is now.</div>
               </div>
 
-              <div style={{ border: `1px solid ${C.line}`, borderRadius: R, padding: 16, background: '#fff' }}>
-                {moved.length === 0 ? <p style={{ margin: 0, fontSize: 15, color: '#3a352c', lineHeight: 1.5 }}>Move a slider to see what changes. At his current shape, {PITCH_NAMES[row.pitchType]?.toLowerCase()}s like his have produced <b>{pc(LA?.whiff.value ?? null)}</b> whiffs per swing across the league.</p> : !LB || LB.whiff.value == null || !LA || LA.whiff.value == null ? (
-                  <div><b style={{ fontSize: 20 }}>Almost no one throws this</b><p style={{ margin: '6px 0 0', fontSize: 14, color: '#5b5347', lineHeight: 1.5 }}>Only {fmtN(LB?.swings ?? 0)} league swings are near that shape (needs 150), so there is no comparison to show. We do not estimate. Try a smaller change, or stay inside the shaded part of each slider.</p></div>
+              <div style={{ border: `1px solid ${C.line}`, borderRadius: R, padding: 16, background: 'var(--x9-card, #fff)' }}>
+                {moved.length === 0 ? <p style={{ margin: 0, fontSize: 15, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5 }}>Move a slider to see what changes. At his current shape, {PITCH_NAMES[row.pitchType]?.toLowerCase()}s like his have produced <b>{pc(LA?.whiff.value ?? null)}</b> whiffs per swing across the league.</p> : !LB || LB.whiff.value == null || !LA || LA.whiff.value == null ? (
+                  <div><b style={{ fontSize: 20 }}>Almost no one throws this</b><p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5 }}>Only {fmtN(LB?.swings ?? 0)} league swings are near that shape (needs 150), so there is no comparison to show. We do not estimate. Try a smaller change, or stay inside the shaded part of each slider.</p></div>
                 ) : (
                   <>
                     <div className="pv-k" style={{ color: ORANGE_TEXT }}>Adding {phrase}</div>
@@ -219,19 +219,19 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
                             <td style={{ padding: '7px 0' }}>{c.label}</td>
                             <td style={{ textAlign: 'right' }}>{c.metric === 'xw' ? w3(c.from) : pc(c.from)}</td>
                             <td style={{ textAlign: 'right', fontWeight: 800 }}>{c.metric === 'xw' ? w3(c.to) : pc(c.to)}</td>
-                            <td style={{ textAlign: 'right', fontWeight: 800, color: c.delta == null ? C.mute : (c.metric === 'xw' ? c.delta < 0 : c.delta > 0) ? '#1D7A56' : '#B83A0E' }}>{c.delta == null ? '—' : c.metric === 'xw' ? `${signed(c.delta * 1000, 0)} pts` : `${signed(c.delta * 100)} pts`}</td>
+                            <td style={{ textAlign: 'right', fontWeight: 800, color: c.delta == null ? C.mute : (c.metric === 'xw' ? c.delta < 0 : c.delta > 0) ? '#1D7A56' : 'var(--x9-dk-B83A0E, #B83A0E)' }}>{c.delta == null ? '—' : c.metric === 'xw' ? `${signed(c.delta * 1000, 0)} pts` : `${signed(c.delta * 100)} pts`}</td>
                           </tr>
                         ))}</tbody>
                       </table>
-                    ) : <div><p style={{ fontSize: 13.5, color: '#5b5347', margin: '0 0 8px' }}>Pro shows all four measures for the change, side by side, and what it is worth in strikeouts, FIP and runs.</p><UpgradePrompt source="pitch_shape" /></div>}
+                    ) : <div><p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', margin: '0 0 8px' }}>Pro shows all four measures for the change, side by side, and what it is worth in strikeouts, FIP and runs.</p><UpgradePrompt source="pitch_shape" /></div>}
                     {canCompare && impact && (
-                      <div style={{ marginTop: 14, background: '#FFF8F4', border: '1px solid #f3dccf', borderRadius: R, padding: '12px 14px' }}>
+                      <div style={{ marginTop: 14, background: '#FFF8F4', border: '1px solid var(--x9-dk-F3DCCF, #f3dccf)', borderRadius: R, padding: '12px 14px' }}>
                         <div className="pv-k" style={{ color: ORANGE_TEXT }}>What that is worth, by the arithmetic</div>
                         {impact.totalPerNine != null ? (
                           <p style={{ margin: '6px 0 8px', fontSize: 16.5, lineHeight: 1.4, fontWeight: 800, letterSpacing: '-.01em' }}>
                             If his {PITCH_NAMES[row.pitchType]?.toLowerCase()} got what league pitches with that shape get, the change is worth about <span style={{ color: ORANGE_TEXT }}>{signed(impact.totalPerNine, 2)} runs per nine</span> over his current workload{workload ? ` (${workload.ip.toFixed(0)} innings)` : ''}. Lower is better for the pitcher.
                           </p>
-                        ) : <p style={{ margin: '6px 0 8px', fontSize: 14, color: '#5b5347' }}>Not enough of his own results on this pitch, or no innings, to turn the change into runs. The league comparison above still holds.</p>}
+                        ) : <p style={{ margin: '6px 0 8px', fontSize: 14, color: 'var(--x9-body, #5b5347)' }}>Not enough of his own results on this pitch, or no innings, to turn the change into runs. The league comparison above still holds.</p>}
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
                           <tbody>
                             {([
@@ -241,7 +241,7 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
                               ['Contact quality, as runs per nine', impact.contactPerNine == null ? '—' : `${signed(impact.contactPerNine, 2)} (before defense and luck)`],
                               ['Together, runs per nine', impact.totalPerNine == null ? '—' : signed(impact.totalPerNine, 2)],
                             ] as [string, string][]).map(([k, v], i) => (
-                              <tr key={k} style={{ borderTop: i ? `1px solid #f3dccf` : undefined }}><td style={{ padding: '6px 0' }}>{k}</td><td style={{ textAlign: 'right', fontWeight: i === 4 ? 800 : 700 }}>{v}</td></tr>
+                              <tr key={k} style={{ borderTop: i ? `1px solid var(--x9-dk-F3DCCF, #f3dccf)` : undefined }}><td style={{ padding: '6px 0' }}>{k}</td><td style={{ textAlign: 'right', fontWeight: i === 4 ? 800 : 700 }}>{v}</td></tr>
                             ))}
                           </tbody>
                         </table>
@@ -266,4 +266,4 @@ export default function PitcherTab({ pitcherId, season, isPro, onClose }: { pitc
 }
 
 const cell: React.CSSProperties = { textAlign: 'right', padding: '0 10px', whiteSpace: 'nowrap' }
-const backBtn: React.CSSProperties = { minHeight: 44, padding: '0 14px', borderRadius: 4, border: '1.5px solid #1A1A1A', background: '#fff', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }
+const backBtn: React.CSSProperties = { minHeight: 44, padding: '0 14px', borderRadius: 4, border: '1.5px solid var(--x9-ink, #1A1A1A)', background: 'var(--x9-card, #fff)', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }

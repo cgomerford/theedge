@@ -13,6 +13,8 @@ import { isProViewer } from '@/lib/require-pro'
 import { loadSprayData, loadSprayHex } from '@/lib/spray-lab/data'
 import { pageMeta } from '@/lib/seo'
 import RecordView from '@/components/mlb-hub/RecordView'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Spray Lab: what xwOBA leaves out',
@@ -22,6 +24,7 @@ export const metadata = pageMeta({
 export const dynamic = 'force-dynamic'
 
 export default async function SprayLabPage({ searchParams }: { searchParams: Promise<{ p?: string; season?: string; tab?: string }> }) {
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/spray" />   // held back from the live site (src/lib/release-flags.ts)
   const sp = await searchParams
   const isPro = await isProViewer()
   const [data, hex] = await Promise.all([loadSprayData(isPro), loadSprayHex()])

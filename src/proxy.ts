@@ -5,6 +5,7 @@ import { isMaintenanceGated } from '@/lib/maintenance-gates';
 import { ADMIN_COOKIE, adminToken } from '@/lib/admin-auth';
 import { labPath, parsePlayerParam, playerPath, playerSlug } from '@/lib/player-slug';
 import { lookupPlayerName } from '@/lib/player-name';
+import { DEV_VIEW_COOKIE } from '@/lib/dev-view';
 
 const MAINTENANCE_MODE = false;
 const BYPASS_COOKIE = 'edge_preview_access';
@@ -31,6 +32,29 @@ function maintenanceRewrite(request: NextRequest, pathname: string) {
 // If the name cannot be looked up in time the bare address is simply let through (it still works).
 const LAB_PATH = /^\/mlb\/lab\/(pitching|batting)-lab\/([^/]+)(\/.*)?$/;
 const BOT_UA = /bot|crawler|spider|slurp|scraper|curl|wget|python-requests|go-http-client|headless|bytespider|gptbot|claudebot|ccbot|ahrefs|semrush|mj12|dotbot|petalbot|amazonbot|facebookexternalhit|twitterbot|bingpreview|applebot|yandex|baidu/i;
+
+// Sign-in wall for every lab (George, 2026-12-11: "pitching lab should be behind the sign in wall, they have to have an account to access it and all labs").
+// Everything under /mlb/lab/ needs a signed-in visitor (a free account is enough; Pro gating is separate and unchanged). The explainer pages (/guide, /how-shape-is-built) stay open as the shop window.
+// This is a COOKIE-PRESENCE check, not a session check: the proxy does not query the database (it runs on every lab request and prefetch, and a layout that read the session would turn the cached
+// Pitching Lab overview pages dynamic, which 500s a route marked cacheable). So it is a wall for visitors, not a security boundary: a made-up edge_session cookie gets past it. The stats shown are public.
+// Signed-out visitors are sent to /signup with return_to, so they land back on the page they asked for. Local dev: no "view as" cookie = let through; the DevViewSwitcher's "Signed out" shows the wall.
+// API routes are outside this matcher and are not walled here.
+const LAB_OPEN = /^\/mlb\/lab\/(?:.+\/)?(?:guide|how-shape-is-built)\/?$/;
+function hasAccount(request: NextRequest): boolean {
+  if (process.env.NODE_ENV === 'development') {
+    const view = request.cookies.get(DEV_VIEW_COOKIE)?.value;
+    return view ? view !== 'out' : true;
+  }
+  return !!request.cookies.get('edge_session')?.value;   // the session cookie set by lib/auth.ts
+}
+function labWall(request: NextRequest) {
+  const url = new URL('/signup', request.url);
+  url.searchParams.set('source', 'lab-wall');
+  url.searchParams.set('return_to', request.nextUrl.pathname + request.nextUrl.search);
+  const res = NextResponse.redirect(url, 307);
+  res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return res;
+}
 
 function isValidMlbPlayerId(id: number): boolean {
   return Number.isInteger(id) && id >= 100000 && id <= 9999999;
@@ -127,6 +151,8 @@ export async function proxy(request: NextRequest) {
     });
   }
 
+  if (pathname.startsWith('/mlb/lab/') && !LAB_OPEN.test(pathname) && !hasAccount(request)) return labWall(request);
+
   const bare = PLAYER_BARE.exec(pathname);
   if (bare) return barePlayerRoute(request, Number(bare[1]));
 
@@ -163,5 +189,5 @@ export async function proxy(request: NextRequest) {
 //   '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)'
 // (':path*' matches zero or more segments, so '/admin' and '/nhl' themselves are covered.)
 export const config = {
-  matcher: ['/admin/:path*', '/nhl/:path*', '/preview/nhl/:path*', '/mlb/lab/pitching-lab/:path*', '/mlb/lab/batting-lab/:path*', '/mlb/players/:id(\\d+)'],
+  matcher: ['/admin/:path*', '/nhl/:path*', '/preview/nhl/:path*', '/mlb/lab/:path*', '/mlb/players/:id(\\d+)'],
 };

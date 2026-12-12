@@ -25,6 +25,7 @@
 // anywhere in this tab — every real count is shown as-is; only a true
 // zero-match combination gets an empty state.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import { pitchColor } from '@/lib/mlb'
 import { ZONE_LABELS } from '@/lib/hot-zones'
@@ -228,8 +229,7 @@ export default function SequenceExplorer({ pitcherId }: { pitcherId: number }) {
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
       .then(json => { if (!cancelled) setLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setLog('error') })
     return () => { cancelled = true }

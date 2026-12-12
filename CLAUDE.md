@@ -34,12 +34,12 @@ The Edge takes advanced stats and makes them legible to casual fans through **ta
 | Layer | Choice |
 |---|---|
 | Frontend | Next.js 16 (App Router, Turbopack), TypeScript, Recharts, `html-to-image` (PNG export) |
-| DB | Supabase (Postgres) via `createAdminClient()` (synchronous, **no** `Database` generic → all queries need explicit type casts) |
+| DB | **GCP Cloud SQL (Postgres)** is the system of record (George, 2026-12-08), instance `x9lab-prod:us-central1:x9lab-db`. Read/write through `getGcpSqlPool()` in `src/lib/gcp-sql.ts` (`pg`, parameterised SQL only, returns `null` when no URL is set). **Legacy:** about 200 files still call the old Supabase client `createAdminClient()` (`src/lib/supabase.ts`); only articles, ask-stats, league pulse, roster profile and front-office read Cloud SQL so far. Don't add new Supabase reads or writes; move a module to Cloud SQL when you touch it, one module at a time, and confirm the table exists there first |
 | Pipelines | Python via GitHub Actions: `pybaseball` / Baseball Savant CSVs, MLB Stats API (free, no auth), `nflreadpy` + Polars for NFL |
 | Email | Resend |
 | Auth | Custom session cookie `edge_session`; `getCurrentSubscriber()` in `src/lib/auth.ts` |
 | Video/export | `ffmpeg.wasm` (single-threaded), Remotion (local CLI, admin-only), `captureStoryToMp4` pipeline |
-| Hosting | Vercel; crons in **both** `vercel.json` and `.github/workflows/` |
+| Hosting | Google Cloud Run (`cloudbuild.yaml`, GitHub deploy trigger; `Dockerfile`). `vercel.json` and `.github/workflows/` still hold crons: check which host actually runs a cron before adding or moving one |
 | Payments | Stripe — **blocked** pending business verification |
 | Editor | Tiptap (articles) |
 
@@ -50,8 +50,8 @@ The Edge takes advanced stats and makes them legible to casual fans through **ta
 - Python: `python3` (3.9 locally), venv `venv-nfl` for NFL scripts. Use `from __future__ import annotations` for union types.
 - **The repo lives in iCloud Drive**, which can create duplicate `.next/types` files. Fix: `rm -rf .next`.
 - Env var names differ by context — **support both with a fallback**:
-  - `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-  - GitHub Actions secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (workflows map these onto either naming set — check the workflow's `env:` block; Python scripts use a dual-dotenv fallback)
+  - Cloud SQL: `GCP_DATABASE_URL` → `GCP_CONTRACTS_DATABASE_URL` → `DATABASE_URL` (first one set wins; Cloud Run uses the `/cloudsql/...` Unix socket form)
+  - Legacy Supabase (until every module has moved): `.env.local` `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; GitHub Actions `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (workflows map these onto either naming set — check the workflow's `env:` block; Python scripts use a dual-dotenv fallback)
 - `.env*` is gitignored. Never print or commit secrets.
 
 ---
@@ -61,19 +61,19 @@ The Edge takes advanced stats and makes them legible to casual fans through **ta
 ### Precompute is the architecture
 Live fan-out to external APIs during page render was the root cause of every performance/reliability failure (game pages were pulling 18+ Baseball Savant CSVs at 2–2.5 MB each plus MLB Stats API bursts → `ECONNRESET`, timeouts).
 
-**The pattern:** `cron (GitHub Actions) → Python script → Supabase table → page reads cached row(s)`.
+**The pattern:** `cron → Python script → Cloud SQL table → page reads cached row(s)`.
 
 - Never fetch Baseball Savant CSVs in the render path — they exceed the Next.js 2 MB fetch-cache ceiling. Precompute and store.
   - **Deliberate exception (2026-10-17, at George's request):** the Pro-only *stacked-filter* search on `/mlb/stats` pulls Savant day-by-day from the API route (`src/lib/savant-pa.ts` → `pa-query.ts`) with no database — plate appearances are built in memory and cached per game day (memory + OS temp dir). It never runs during page render, uses `cache: 'no-store'`, loads a bounded batch of days per request and returns progress until the range is complete. Don't copy this pattern into pages or crons.
 - Schema locked → data layer confirmed → precompute cron → **then** page wiring. In that order.
-- **Single writer per Supabase table.** Never let two scripts write the same column; document table ownership in a code comment at the top of the writer.
+- **Single writer per table.** Never let two scripts write the same column; document table ownership in a code comment at the top of the writer.
 - Slow upstream cron dependencies matter: e.g. `compute_regression_watch.py` (10:00 UTC) must run *after* `fetch_ultimate_team_pool.py` and the pitcher-stats refresh. When adding a cron, state what it depends on and pick the time accordingly.
 - After adding or editing any cron, check **both** `vercel.json` and `.github/workflows/` (the `key-players-snapshot` cron was once missing from `vercel.json` entirely; orphaned workflows have happened before).
 - Slow server data goes behind `<Suspense>` in async Server Components (e.g. `ScoutSlotAsync` on the MLB game page halved stream time).
 
 ### Error handling
 - Data functions return `null` / `[]` on failure with an explicit prefixed log:
-  `console.error('[fnName] Supabase error:', error.message)`
+  `console.error('[fnName] DB error:', error.message)`
 - No silent failures. No fabricated fallbacks.
 - Publishing flows are explicit steps (e.g. articles: `createArticle` makes a draft; `publishArticle` sets `status` + `published_at` together).
 
@@ -81,9 +81,10 @@ Live fan-out to external APIs during page render was the root cause of every per
 
 ## 4. Known gotchas (learned the hard way)
 
-**Supabase / Postgres**
-- `numeric` columns come back as **strings** → always coerce with `Number()`.
-- PostgREST caps at **1,000 rows** → paginate or use an RPC.
+**Postgres (Cloud SQL, and legacy Supabase)**
+- `numeric` columns come back as **strings** from both `pg` and Supabase → always coerce with `Number()`.
+- Cloud SQL (`pg`): always parameterised queries (`$1`), an explicit `LIMIT`, keyset pagination for big tables; the pool is small (`max: 5`), so no per-row queries in loops.
+- Legacy Supabase client only: PostgREST caps at **1,000 rows** → paginate or use an RPC.
 
 **MLB**
 - MLB Stats API rejects concurrent bursts from one process (`ECONNRESET`). Throttle with `MAX_CONCURRENT = 6` (`throttledMlbFetch` utility; only partially applied so far, e.g. `streaks.ts`).
@@ -174,7 +175,7 @@ Live fan-out to external APIs during page render was the root cause of every per
 **Before you finish any task, check:**
 - [ ] No betting language; no raw Edge Score exposed <!-- copy-lint-ignore -->
 - [ ] `isPro` passed as a required prop, never defaulted
-- [ ] `Number()` coercion on Supabase numerics; pagination if >1,000 rows
+- [ ] New data access goes to Cloud SQL (`getGcpSqlPool()`), not Supabase; `Number()` on numerics; `LIMIT` / pagination on large reads
 - [ ] No live Savant/MLB fan-out added to a render path
 - [ ] Single writer per table respected
 - [ ] Errors logged with `[fnName]` prefix; `null`/`[]` returned, nothing fabricated
@@ -190,3 +191,38 @@ Live fan-out to external APIs during page render was the root cause of every per
 - Vercel plan tier (Hobby vs Pro) vs cron schedule support; confirm production migration for `postgame_email_log`.
 - Pro-tier gating: needs a `tier` column on `subscribers` before Stripe-based gating; Stripe activation blocked on business verification.
 - Mobile rendering pass.
+
+---
+
+## 10. Engineering & design contract (George, 2026-12-08)
+
+These guardrails apply to every UI and data change from Phase 1 onward. They add to §1–§9 above. Where one of them seems to clash with an older rule, stop and ask George.
+
+### 10.1 Visual identity
+- Keep the warm editorial canvas: cream page, white cards, **hairline warm borders** (`C.line` `#ECE8E0`), one orange accent, calm data-first hierarchy, `font-variant-numeric: tabular-nums` on every number.
+- **Never** add neon or dark-mode clutter, gradients nobody asked for, or generic SaaS templates (identical icon-number-label card grids, glow shadows, glassmorphism).
+- Tokens are in `DESIGN_SYSTEM.md` §0. Use the `C` constants in `src/components/team/ui.tsx`, never a new hex value.
+
+### 10.2 Data & legal hygiene
+- **Never scrape FanGraphs, and never call FanGraphs endpoints (public or private).** Compute wOBA, wRC+, FIP, xFIP and the pitch-quality models ourselves, from pitch-tracking physics and public play-by-play, with our own league constants each season.
+- Put all MLB Stats API and Baseball Savant ingestion behind one **`BaseballDataAdapter`** interface (planned for `src/lib/baseball-data/` and `pipeline/adapters/`). Downstream tables, schemas and UI depend only on the adapter's normalized types. A commercial feed (e.g. Sportradar MLB v8) should drop in as a new adapter without any schema or UI change.
+- Known violations as of 2026-12-08, to remove when that area is next touched (do not fix them unasked):
+  - `scripts/fetch_mlb_contracts.py` scrapes `fangraphs.com/roster-resource`
+  - `scripts/fetch_pitcher_tto_splits_v2.py` uses hard-coded 2024 FanGraphs wOBA weights; replace them with weights we derive
+  - `models/src/compare_fangraphs.py` is a private, offline check against a leaderboard George pasted. It doesn't scrape, but under this rule it should not be extended.
+
+### 10.3 2026 Statcast coordinate hygiene
+- The 2026 Savant `plate_x` / `plate_z` reference point is reported to move from the **front of the plate (through 2025)** to the **middle of the plate (2026, for ABS)**. **This is unverified in our data.** Before writing any normalization, confirm it from a live Savant pull (compare 2025 vs 2026 `plate_z` distributions against `sz_top`/`sz_bot`, and compare `zone` assignments) and record the size of the offset.
+- Every multi-year location comparison (heatmaps, zone grids, year-over-year shape) must normalize to one reference and show a visible flag that the season boundary was adjusted. Single-season views need no change.
+
+### 10.4 Statistical integrity
+- **Never fire a standalone form alert on slow-stabilizing surface stats:** 15-game SLG, OPS, AVG, MiLB ERA (or similar small-window results).
+- Every rate-based alert carries an **Empirical Bayes reliability weight `R(n) = n / (n + M)`** and a **regressed estimate `R·observed + (1−R)·prior`**. Here `M` is that stat's stabilization constant and the prior is the league (or player-career) mean. Show `n`, `M`, `R` and the regressed value next to the raw number.
+
+### 10.5 Zero-hallucination rule: calculate before you generate
+- Every plain-English takeaway (an alert, a card summary, an LLM narrative) must come from a deterministic **Structured Evidence JSON packet**: inputs, sample sizes, the formula, intermediate values, the comparison baseline and data sources.
+- Every takeaway ships with an inspectable **"Show Math"** expander that renders that packet. If there is no packet, there is no sentence. The LLM may phrase the numbers, but it never produces them.
+
+### 10.6 Responsive mobile standard
+- Every dashboard panel must still work at **390px**: primary controls within thumb reach, dense filters in horizontal scroll-snap rows or a collapsible bottom sheet, tap targets ≥ 44px, and chart tooltips that work on tap (no hover-only information).
+- Keep using plain CSS `@media` in `<style>` blocks for layout (see §4); verify with a 390px screenshot before calling a panel done.

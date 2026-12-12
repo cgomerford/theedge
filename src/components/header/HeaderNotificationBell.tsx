@@ -6,7 +6,7 @@ import { useSeen } from '@/components/me/v2/seen'
 import { useHeaderNotifications, type Account } from './useAccount'
 
 const FONT = 'var(--font-redhat), system-ui, sans-serif'
-const TONE = { good: '#1D9E75', warn: '#3F7CC4', info: '#8A8275' } as const
+const TONE = { good: 'var(--x9-good, #1D9E75)', warn: 'var(--x9-blue, #3F7CC4)', info: 'var(--x9-dk-mute2, #8A8275)' } as const
 const shortDate = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
@@ -55,9 +55,9 @@ export default function HeaderNotificationBell({ acct }: { acct: Account }) {
           width: 40px;
           height: 40px;
           border-radius: 6px;
-          border: 1px solid #E7E2D8;
-          background: #FFFFFF;
-          color: #1A1A1A;
+          border: 1px solid var(--x9-dk-line2, #E7E2D8);
+          background: var(--x9-card, #FFFFFF);
+          color: var(--x9-dk-ink3, #1A1A1A);
           cursor: pointer;
           display: grid;
           place-items: center;
@@ -74,8 +74,8 @@ export default function HeaderNotificationBell({ acct }: { acct: Account }) {
           max-height: min(440px, calc(100dvh - 80px));
           overflow-y: auto;
           z-index: 70;
-          background: #FFFFFF;
-          border: 1px solid #E7E2D8;
+          background: var(--x9-card, #FFFFFF);
+          border: 1px solid var(--x9-dk-line2, #E7E2D8);
           border-radius: 6px;
           box-shadow: 0 14px 40px rgba(26, 26, 26, 0.14);
           font-family: ${FONT};
@@ -111,8 +111,8 @@ export default function HeaderNotificationBell({ acct }: { acct: Account }) {
               height: 17,
               padding: '0 4px',
               borderRadius: 9,
-              background: '#FF5722',
-              color: '#FFFFFF',
+              background: 'var(--x9-orange, #FF5722)',
+              color: 'var(--x9-card, #FFFFFF)',
               fontSize: 10.5,
               fontWeight: 800,
               display: 'grid',
@@ -133,13 +133,13 @@ export default function HeaderNotificationBell({ acct }: { acct: Account }) {
           aria-label="Notifications"
           className="x9-bell-pop"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 14px', borderBottom: '1px solid #E7E2D8' }}>
-            <b style={{ fontSize: 13.5, color: '#1A1A1A' }}>Notifications</b>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 14px', borderBottom: '1px solid var(--x9-dk-line2, #E7E2D8)' }}>
+            <b style={{ fontSize: 13.5, color: 'var(--x9-dk-ink3, #1A1A1A)' }}>Notifications</b>
             {items.length > 0 && (
               <button
                 type="button"
                 onClick={markAll}
-                style={{ background: 'none', border: 0, color: '#FF5722', fontSize: 12, fontWeight: 800, cursor: 'pointer', fontFamily: FONT, padding: 0 }}
+                style={{ background: 'none', border: 0, color: 'var(--x9-orange, #FF5722)', fontSize: 12, fontWeight: 800, cursor: 'pointer', fontFamily: FONT, padding: 0 }}
               >
                 Mark all seen
               </button>
@@ -147,16 +147,16 @@ export default function HeaderNotificationBell({ acct }: { acct: Account }) {
           </div>
 
           {loading ? (
-            <p style={{ margin: 0, padding: 14, fontSize: 13, color: '#8A8275' }}>Checking your follows…</p>
+            <p style={{ margin: 0, padding: 14, fontSize: 13, color: 'var(--x9-dk-mute2, #8A8275)' }}>Checking your follows…</p>
           ) : items.length === 0 ? (
             <div style={{ padding: '14px 14px 16px' }}>
-              <p style={{ margin: 0, fontSize: 13.5, color: '#5B5347', lineHeight: 1.45 }}>
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--x9-body, #5B5347)', lineHeight: 1.45 }}>
                 Nothing new for your follows in the last 30 days.
               </p>
               <Link
                 href="/me/rules"
                 onClick={() => setOpen(false)}
-                style={{ display: 'inline-block', marginTop: 8, fontSize: 13, fontWeight: 800, color: '#FF5722', textDecoration: 'none' }}
+                style={{ display: 'inline-block', marginTop: 8, fontSize: 13, fontWeight: 800, color: 'var(--x9-orange, #FF5722)', textDecoration: 'none' }}
               >
                 Set up Watch Rules →
               </Link>
@@ -178,18 +178,18 @@ export default function HeaderNotificationBell({ acct }: { acct: Account }) {
                       gridTemplateColumns: '8px minmax(0, 1fr) auto',
                       gap: 10,
                       padding: '10px 14px',
-                      borderTop: '1px solid #F1EEE6',
-                      background: fresh ? '#FAF8F3' : 'transparent',
+                      borderTop: '1px solid var(--x9-dk-soft2, #F1EEE6)',
+                      background: fresh ? 'var(--x9-cream, #FAF8F3)' : 'transparent',
                       textDecoration: 'none',
-                      color: '#1A1A1A',
+                      color: 'var(--x9-dk-ink3, #1A1A1A)',
                     }}
                   >
                     <span style={{ width: 7, height: 7, borderRadius: 4, background: TONE[item.tone], marginTop: 6 }} />
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1A1A1A', lineHeight: 1.35 }}>{item.title}</span>
-                      <span style={{ display: 'block', fontSize: 11.5, color: '#8A8275', lineHeight: 1.38, marginTop: 2 }}>{item.detail}</span>
+                      <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--x9-dk-ink3, #1A1A1A)', lineHeight: 1.35 }}>{item.title}</span>
+                      <span style={{ display: 'block', fontSize: 11.5, color: 'var(--x9-dk-mute2, #8A8275)', lineHeight: 1.38, marginTop: 2 }}>{item.detail}</span>
                     </span>
-                    <span style={{ fontSize: 11, color: '#A89E8C', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontSize: 11, color: 'var(--x9-dk-faint2, #A89E8C)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                       {item.date ? shortDate(item.date) : ''}
                     </span>
                   </Link>
@@ -198,11 +198,11 @@ export default function HeaderNotificationBell({ acct }: { acct: Account }) {
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', borderTop: '1px solid #E7E2D8', background: '#FAF8F3' }}>
-            <Link href="/me" onClick={() => setOpen(false)} style={{ fontSize: 12.5, fontWeight: 800, color: '#1A1A1A', textDecoration: 'none' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', borderTop: '1px solid var(--x9-dk-line2, #E7E2D8)', background: 'var(--x9-cream, #FAF8F3)' }}>
+            <Link href="/me" onClick={() => setOpen(false)} style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--x9-dk-ink3, #1A1A1A)', textDecoration: 'none' }}>
               My x9Lab →
             </Link>
-            <Link href="/me/rules" onClick={() => setOpen(false)} style={{ fontSize: 12.5, fontWeight: 800, color: '#FF5722', textDecoration: 'none' }}>
+            <Link href="/me/rules" onClick={() => setOpen(false)} style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--x9-orange, #FF5722)', textDecoration: 'none' }}>
               Watch Rules →
             </Link>
           </div>

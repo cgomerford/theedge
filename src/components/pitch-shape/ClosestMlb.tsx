@@ -61,13 +61,13 @@ export default function ClosestMlb({ p, level, type, hand, pitchName, armAngle }
   return (
       <div>
         <div className="pv-k" style={{ color: ORANGE_TEXT }}>Closest MLB shape<InfoTip k="closest" /></div>
-        <p style={{ margin: '2px 0 8px', fontSize: 12.5, color: '#5b5347', lineHeight: 1.5 }}>Major-league {lc}s nearest to this one on physical shape alone: speed, ride, run{armAngle ? ' and arm angle' : ''}. Below is what MLB pitches of this shape have done, and how speed changes it. These are MLB results for MLB pitches, shown for comparison; none of them is counted as his.</p>
+        <p style={{ margin: '2px 0 8px', fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5 }}>Major-league {lc}s nearest to this one on physical shape alone: speed, ride, run{armAngle ? ' and arm angle' : ''}. Below is what MLB pitches of this shape have done, and how speed changes it. These are MLB results for MLB pitches, shown for comparison; none of them is counted as his.</p>
         {closest === undefined ? <div style={{ fontSize: 13, color: C.mute }}>Finding the closest MLB shapes…</div>
           : closest === null || closest.closest.length === 0 ? <div style={{ fontSize: 13, color: C.mute }}>No major-league {lc}s to compare with yet.</div>
           : (
             <>
               {closest.movement && (
-                <div style={{ background: C.soft, borderRadius: 6, padding: '10px 12px', marginBottom: 10, fontSize: 13.5, lineHeight: 1.55, color: '#3a352c' }}>
+                <div style={{ background: C.soft, borderRadius: 6, padding: '10px 12px', marginBottom: 10, fontSize: 13.5, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)' }}>
                   <b>What this movement has produced in MLB.</b> MLB {lc}s within 1 in of his ride and run ({closest.movement.pitches.toLocaleString()} pitches, any speed): {closest.movement.whiff != null ? <><b>{pc(closest.movement.whiff)}</b> whiffs per swing ({closest.movement.swings.toLocaleString()} swings)</> : 'too few swings for a whiff rate'}{closest.movement.saved != null ? <>, <b>{sg(closest.movement.saved, 2)}</b> runs saved per 100 pitches</> : ''}{closest.movement.woba != null ? <>, wOBA <b>{w3(closest.movement.woba)}</b></> : ''}{closest.movement.xwoba != null ? <> and xwOBA <b>{w3(closest.movement.xwoba)}</b></> : ''}.
                   {closest.speed && closest.speed.typicalVelo != null && closest.speed.veloDiff != null && (
                     <> <b>Speed.</b> MLB {lc}s with this movement are thrown at about <b>{closest.speed.typicalVelo.toFixed(1)} mph</b>; he throws {p.velo.toFixed(1)}, which is <b>{Math.abs(closest.speed.veloDiff).toFixed(1)} mph</b> {closest.speed.veloDiff < 0 ? 'slower' : 'faster'}.{' '}
@@ -87,7 +87,7 @@ export default function ClosestMlb({ p, level, type, hand, pitchName, armAngle }
                         <tr key={c.pitcherId}>
                           <td style={td}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Headshot id={c.pitcherId} size={34} /><span><b>{c.name}</b><span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: C.mute }}>{tm && <TeamBadge id={tm.id} size={18} disc={false} />}{c.teamAbbr}</span></span></span></td>
                           <td style={td}>{c.velo.toFixed(1)}</td>
-                          <td style={{ ...td, fontWeight: 700, color: Math.abs(c.velo - p.velo) < 0.05 ? C.mute : '#3a352c' }}>{sg(c.velo - p.velo)}</td>
+                          <td style={{ ...td, fontWeight: 700, color: Math.abs(c.velo - p.velo) < 0.05 ? C.mute : 'var(--x9-dk-3A352C, #3a352c)' }}>{sg(c.velo - p.velo)}</td>
                           <td style={td}>{c.ivb.toFixed(1)}</td><td style={td}>{c.hb.toFixed(1)}</td>{armAngle && <td style={td}>{Math.round(c.slot)}°</td>}
                           <td style={td}>{c.mlb ? c.mlb.pitches.toLocaleString() : '—'}</td>
                           <td style={td}>{c.mlb && c.mlb.whiff != null && c.mlb.swings >= swingMin ? pc(c.mlb.whiff) : <span style={{ color: C.mute }}>pending</span>}</td>

@@ -139,14 +139,14 @@ export default function LocationPanel({ pitchType, hand, probe, radius, span, sc
   return (
     <div style={{ minWidth: 0 }}>
       <div className="pv-k" style={{ marginBottom: 4 }}>Where these cross the plate</div>
-      {described?.sentence && <p style={{ fontSize: 14, color: '#1A1A1A', fontWeight: 600, lineHeight: 1.5, margin: '0 0 10px' }}>{described.sentence}</p>}
+      {described?.sentence && <p style={{ fontSize: 14, color: 'var(--x9-ink, #1A1A1A)', fontWeight: 600, lineHeight: 1.5, margin: '0 0 10px' }}>{described.sentence}</p>}
       <div style={{ position: 'relative', aspectRatio: explainHeight ? '400 / 520' : `${W} / ${H}`, maxWidth: explainHeight ? 300 : undefined, border: `1px solid ${C.line}`, borderRadius: 10, overflow: 'hidden', background: C.soft }}>
         {explainHeight ? (
           <>
-            <canvas ref={smoothRef} width={SGW} height={SGH} role="img" aria-label={`Smoothed plate locations of ${lc}s near HB ${probe.hb.toFixed(1)} in, IVB ${probe.ivb.toFixed(1)} in, batter's view, with the strike zone outlined`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#fff' }} />
+            <canvas ref={smoothRef} width={SGW} height={SGH} role="img" aria-label={`Smoothed plate locations of ${lc}s near HB ${probe.hb.toFixed(1)} in, IVB ${probe.ivb.toFixed(1)} in, batter's view, with the strike zone outlined`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: 'var(--x9-card, #fff)' }} />
             <svg viewBox="0 0 400 520" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} aria-hidden>
-              <rect x={((-0.83 - SX0) / (SX1 - SX0)) * 400} y={((SZ1 - 3.45) / (SZ1 - SZ0)) * 520} width={(1.66 / (SX1 - SX0)) * 400} height={(1.9 / (SZ1 - SZ0)) * 520} fill="none" stroke="#1A1A1A" strokeOpacity={0.7} strokeWidth={2} />
-              <polygon points={`${((-0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.25) / (SZ1 - SZ0)) * 520} ${((0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.25) / (SZ1 - SZ0)) * 520} ${((0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.1) / (SZ1 - SZ0)) * 520} 200,${((SZ1 + 0.1) / (SZ1 - SZ0)) * 520 - 2} ${((-0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.1) / (SZ1 - SZ0)) * 520}`} fill="#fff" stroke="#8a8275" />
+              <rect x={((-0.83 - SX0) / (SX1 - SX0)) * 400} y={((SZ1 - 3.45) / (SZ1 - SZ0)) * 520} width={(1.66 / (SX1 - SX0)) * 400} height={(1.9 / (SZ1 - SZ0)) * 520} fill="none" stroke="var(--x9-ink, #1A1A1A)" strokeOpacity={0.7} strokeWidth={2} />
+              <polygon points={`${((-0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.25) / (SZ1 - SZ0)) * 520} ${((0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.25) / (SZ1 - SZ0)) * 520} ${((0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.1) / (SZ1 - SZ0)) * 520} 200,${((SZ1 + 0.1) / (SZ1 - SZ0)) * 520 - 2} ${((-0.708 - SX0) / (SX1 - SX0)) * 400},${((SZ1 - 0.1) / (SZ1 - SZ0)) * 520}`} fill="var(--x9-card, #fff)" stroke="var(--x9-dk-8A8275, #8a8275)" />
             </svg>
           </>
         ) : (
@@ -160,7 +160,7 @@ export default function LocationPanel({ pitchType, hand, probe, radius, span, sc
               <line y1={zy0 + ((zy1 - zy0) * i) / 3} y2={zy0 + ((zy1 - zy0) * i) / 3} x1={zx0} x2={zx1} stroke={C.ink} strokeOpacity={0.35} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             </g>
           ))}
-          <polygon points={`${W / 2 - 42},${H - 16} ${W / 2 + 42},${H - 16} ${W / 2 + 42},${H - 8} ${W / 2},${H - 1} ${W / 2 - 42},${H - 8}`} fill="#fff" stroke={C.ink} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+          <polygon points={`${W / 2 - 42},${H - 16} ${W / 2 + 42},${H - 16} ${W / 2 + 42},${H - 8} ${W / 2},${H - 1} ${W / 2 - 42},${H - 8}`} fill="var(--x9-card, #fff)" stroke={C.ink} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
           <text x={6} y={14} fontSize={9} fontWeight={800} fill={C.mute}>INSIDE ←</text>
           <text x={W - 6} y={14} fontSize={9} fontWeight={800} textAnchor="end" fill={C.mute}>→ AWAY</text>
         </svg>
@@ -175,12 +175,12 @@ export default function LocationPanel({ pitchType, hand, probe, radius, span, sc
         )}
       </div>
       {explainHeight && win && !thin && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, fontSize: 12, color: '#8a8275' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, fontSize: 12, color: 'var(--x9-dk-8A8275, #8a8275)' }}>
           Smoothness
-          <input type="range" min="0.12" max="0.5" step="0.02" value={bw} onChange={e => setBw(Number(e.target.value))} style={{ flex: 1, maxWidth: 220, accentColor: '#FF5722' }} aria-label="Smoothness of the heatmap" />
+          <input type="range" min="0.12" max="0.5" step="0.02" value={bw} onChange={e => setBw(Number(e.target.value))} style={{ flex: 1, maxWidth: 220, accentColor: 'var(--x9-orange, #FF5722)' }} aria-label="Smoothness of the heatmap" />
         </label>
       )}
-      <div style={{ fontSize: 12.5, color: '#5b5347', marginTop: 8 }}>
+      <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginTop: 8 }}>
         {win && !thin ? (
           <>
             {[['Inside the zone', share(inZone)], ['Above the zone', share(above)], ['Below the zone', share(below)]].map(([k, v]) => (
@@ -191,7 +191,7 @@ export default function LocationPanel({ pitchType, hand, probe, radius, span, sc
         ) : null}
       </div>
       {explainHeight && win && !thin && (
-        <p style={{ fontSize: 13, color: '#3a352c', lineHeight: 1.55, margin: '10px 0 0' }}>
+        <p style={{ fontSize: 13, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.55, margin: '10px 0 0' }}>
           <b>{share(upperThird)}</b> of these pitches crossed in the upper third of the zone. High {lc}s get more misses anyway, so part of this rate comes from <i>where</i> they were thrown, not only how they moved.
         </p>
       )}

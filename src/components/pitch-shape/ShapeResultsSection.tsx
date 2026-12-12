@@ -65,7 +65,7 @@ function Card({ t, lgd, placeRate, lc, pitchName, onShow, onOpen, shownId, tint 
   const loaded = t.diag.zonePct != null
   const g = lines(t, lgd, refRate, own)
   return (
-    <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderLeft: `4px solid ${tint}`, borderRadius: R, padding: 14 }}>
+    <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderLeft: `4px solid ${tint}`, borderRadius: R, padding: 14 }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={headshotCutoutUrl(t.pitcherId, 240)} alt="" width={56} height={56} loading="lazy" style={{ width: 56, height: 56, flex: 'none', objectFit: 'contain', objectPosition: 'center bottom' }} />
@@ -75,19 +75,19 @@ function Card({ t, lgd, placeRate, lc, pitchName, onShow, onOpen, shownId, tint 
         </div>
         <div style={{ flex: 'none', color: C.ink }}><FollowIsland kind="player" refId={String(t.pitcherId)} name={t.name} /></div>
       </div>
-      <div style={{ fontSize: 12.5, color: '#5b5347', margin: '6px 0 8px' }}>{pc(t.own)} whiffs per swing ({t.nSwings.toLocaleString()} swings){own ? ` · his shape usually gets ${pc(refRate)}` : ` · about ${t.estPitches.toLocaleString()} of his ${t.nPitches.toLocaleString()} ${lc}s land in this area`}</div>
+      <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', margin: '6px 0 8px' }}>{pc(t.own)} whiffs per swing ({t.nSwings.toLocaleString()} swings){own ? ` · his shape usually gets ${pc(refRate)}` : ` · about ${t.estPitches.toLocaleString()} of his ${t.nPitches.toLocaleString()} ${lc}s land in this area`}</div>
 
       <div style={{ background: C.cream, borderRadius: R, padding: '9px 11px', fontSize: 13, lineHeight: 1.5 }}>
         <div className="pv-k" style={{ marginBottom: 3 }}>What the numbers suggest</div>
         {clues.length > 0
           ? <ul style={{ margin: 0, paddingLeft: 18 }}>{clues.map(c => <li key={c.id} style={{ marginBottom: 3 }}>{c.text}</li>)}</ul>
-          : <span style={{ color: '#5b5347' }}>{loaded || t.diag.nBbe > 0 ? 'Nothing in these numbers stands out against the league. The difference may come from sequencing, deception or how hitters see it, which the map cannot show.' : 'Not enough here yet to say.'}</span>}
+          : <span style={{ color: 'var(--x9-body, #5b5347)' }}>{loaded || t.diag.nBbe > 0 ? 'Nothing in these numbers stands out against the league. The difference may come from sequencing, deception or how hitters see it, which the map cannot show.' : 'Not enough here yet to say.'}</span>}
         {!loaded && <div style={{ fontSize: 11.5, color: C.mute, marginTop: 4 }}>Location and contact-result numbers load with the next data refresh.</div>}
       </div>
 
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ marginTop: 8, minHeight: 44, background: 'none', border: 0, color: ORANGE_TEXT, fontWeight: 800, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{open ? 'Hide all the numbers' : 'See all the numbers →'}</button>
-      <button type="button" onClick={() => onOpen(t.pitcherId, t.name)} style={{ marginLeft: 14, minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1px solid ${C.orange}`, background: C.orange, color: '#fff', fontWeight: 800, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>Open all his pitches →</button>
-      <button type="button" aria-pressed={shownId === t.pitcherId} onClick={() => onShow(t.pitcherId)} style={{ marginLeft: 14, minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1px solid ${shownId === t.pitcherId ? C.ink : C.line}`, background: shownId === t.pitcherId ? C.ink : '#fff', color: shownId === t.pitcherId ? '#fff' : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>{shownId === t.pitcherId ? 'Hide from map' : 'Show on map'}</button>
+      <button type="button" onClick={() => onOpen(t.pitcherId, t.name)} style={{ marginLeft: 14, minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1px solid ${C.orange}`, background: C.orange, color: 'var(--x9-card, #fff)', fontWeight: 800, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>Open all his pitches →</button>
+      <button type="button" aria-pressed={shownId === t.pitcherId} onClick={() => onShow(t.pitcherId)} style={{ marginLeft: 14, minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1px solid ${shownId === t.pitcherId ? C.orangeBorder : C.line}`, background: shownId === t.pitcherId ? C.orangeTint : 'var(--x9-card, #fff)', color: shownId === t.pitcherId ? 'var(--x9-card, #fff)' : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>{shownId === t.pitcherId ? 'Hide from map' : 'Show on map'}</button>
 
       {open && (
         <div style={{ marginTop: 6 }}>
@@ -103,7 +103,7 @@ function Card({ t, lgd, placeRate, lc, pitchName, onShow, onOpen, shownId, tint 
                     <tr key={r.label} style={{ borderTop: `1px solid ${C.soft}` }}>
                       <td style={{ padding: '5px 0' }}>{r.label}</td>
                       <td style={{ textAlign: 'right', fontWeight: 800, color: r.flag ? ORANGE_TEXT : C.ink }}>{r.him}</td>
-                      <td style={{ textAlign: 'right', color: '#5b5347' }}>{r.lgd}</td>
+                      <td style={{ textAlign: 'right', color: 'var(--x9-body, #5b5347)' }}>{r.lgd}</td>
                       <td style={{ textAlign: 'right', fontSize: 11.5, color: r.flag ? ORANGE_TEXT : C.mute, paddingLeft: 8 }}>{r.note ?? ''}</td>
                     </tr>
                   ))}
@@ -134,7 +134,7 @@ export default function ShapeResultsSection({ split, league, placeRate, lc, pitc
     <section id="shape-vs-results" style={{ marginTop: 36, borderTop: `1px solid ${C.line}`, paddingTop: 16 }}>
       <div className="pv-k" style={{ color: ORANGE_TEXT }}>Ahead or behind the shape</div>
       <h2 style={{ margin: '4px 0 6px', fontWeight: 800, fontSize: 'clamp(26px,4vw,38px)', letterSpacing: '-.02em', lineHeight: 1.05 }}>Who gets more than the shape, and who gets less?</h2>
-      <p style={{ color: '#5b5347', fontSize: 15, maxWidth: 820, margin: '0 0 12px', lineHeight: 1.5 }}>
+      <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 15, maxWidth: 820, margin: '0 0 12px', lineHeight: 1.5 }}>
         These pitchers throw the movement you chose. When one gets fewer misses than the shape usually gets, the movement is there and something else is not. The numbers below are the ones that could say what: where the pitch ends up, how hitters respond to it, and what happens after contact.
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginBottom: 14 }}>
@@ -143,35 +143,35 @@ export default function ShapeResultsSection({ split, league, placeRate, lc, pitc
           ['Is it how it’s thrown?', 'Movement that varies a lot from pitch to pitch means he does not always get the shape. Calls on borderline pitches go in here too.'],
           ['Is it defense or luck?', 'Defense cannot change a swing and a miss. It shows up after contact: what happened (wOBA) against the quality of contact (xwOBA).'],
         ].map(([h, t]) => (
-          <div key={h} style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: R, padding: '10px 12px', fontSize: 13, lineHeight: 1.5, color: '#3a352c' }}><b style={{ display: 'block', fontSize: 14, color: C.ink }}>{h}</b>{t}</div>
+          <div key={h} style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: R, padding: '10px 12px', fontSize: 13, lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}><b style={{ display: 'block', fontSize: 14, color: C.ink }}>{h}</b>{t}</div>
         ))}
       </div>
-      {!any ? <p style={{ fontSize: 14, color: '#5b5347' }}>No pitcher with 300+ {lc}s threw enough of them into this area in {latest} to compare. Choose another spot.</p>
-        : placeRate == null ? <p style={{ fontSize: 14, color: '#5b5347' }}>This area has too few league swings to compare anyone against. Choose a coloured square.</p>
+      {!any ? <p style={{ fontSize: 14, color: 'var(--x9-body, #5b5347)' }}>No pitcher with 300+ {lc}s threw enough of them into this area in {latest} to compare. Choose another spot.</p>
+        : placeRate == null ? <p style={{ fontSize: 14, color: 'var(--x9-body, #5b5347)' }}>This area has too few league swings to compare anyone against. Choose a coloured square.</p>
         : (
           <>
-            {!locLoaded && <div style={{ background: '#FFF1EA', border: '1px solid #f3dccf', borderRadius: R, padding: '8px 12px', fontSize: 13, marginBottom: 12 }}>Location and contact-result numbers load with the next data refresh. Until then each pitcher shows whiffs, contact quality, how much the movement varies, and calls.</div>}
+            {!locLoaded && <div style={{ background: 'var(--x9-dk-FFF1EA, #FFF1EA)', border: '1px solid var(--x9-dk-F3DCCF, #f3dccf)', borderRadius: R, padding: '8px 12px', fontSize: 13, marginBottom: 12 }}>Location and contact-result numbers load with the next data refresh. Until then each pitcher shows whiffs, contact quality, how much the movement varies, and calls.</div>}
             <div className="pf2-vs" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 18, alignItems: 'start' }}>
               <style>{'@media(max-width:900px){.pf2-vs{grid-template-columns:1fr !important}}'}</style>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                  <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: '#FFE4D6', color: ORANGE_TEXT }}>GETTING MORE THAN THE SHAPE</span>
-                  <span style={{ fontSize: 12.5, color: '#5b5347' }}>{ahead.length} pitcher{ahead.length === 1 ? '' : 's'}</span>
+                  <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: 'var(--x9-dk-FFE4D6, #FFE4D6)', color: ORANGE_TEXT }}>GETTING MORE THAN THE SHAPE</span>
+                  <span style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>{ahead.length} pitcher{ahead.length === 1 ? '' : 's'}</span>
                 </div>
-                <p style={{ fontSize: 12.5, color: '#5b5347', margin: '0 0 8px', lineHeight: 1.5 }}>More misses than this shape usually gets. Something beyond movement is helping.</p>
-                <div style={{ display: 'grid', gap: 10 }}>{shownAhead.map(t => <Card key={t.pitcherId} t={t} lgd={league} placeRate={placeRate} lc={lc} pitchName={pitchName} onShow={onShow} onOpen={onOpen} shownId={shownId} tint={C.orange} />)}{ahead.length === 0 && <p style={{ fontSize: 13.5, color: '#5b5347' }}>No pitcher here is more than {ABOUT_LEVEL_PTS} points ahead.</p>}</div>
+                <p style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', margin: '0 0 8px', lineHeight: 1.5 }}>More misses than this shape usually gets. Something beyond movement is helping.</p>
+                <div style={{ display: 'grid', gap: 10 }}>{shownAhead.map(t => <Card key={t.pitcherId} t={t} lgd={league} placeRate={placeRate} lc={lc} pitchName={pitchName} onShow={onShow} onOpen={onOpen} shownId={shownId} tint={C.orange} />)}{ahead.length === 0 && <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)' }}>No pitcher here is more than {ABOUT_LEVEL_PTS} points ahead.</p>}</div>
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                  <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: '#E3EAF2', color: C.ink }}>GETTING LESS THAN THE SHAPE</span>
-                  <span style={{ fontSize: 12.5, color: '#5b5347' }}>{behind.length} pitcher{behind.length === 1 ? '' : 's'}</span>
+                  <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: 'var(--x9-dk-E3EAF2, #E3EAF2)', color: C.ink }}>GETTING LESS THAN THE SHAPE</span>
+                  <span style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>{behind.length} pitcher{behind.length === 1 ? '' : 's'}</span>
                 </div>
-                <p style={{ fontSize: 12.5, color: '#5b5347', margin: '0 0 8px', lineHeight: 1.5 }}>They have the shape but fewer misses than it usually gets. The shape is not what is holding them back.</p>
-                <div style={{ display: 'grid', gap: 10 }}>{shownBehind.map(t => <Card key={t.pitcherId} t={t} lgd={league} placeRate={placeRate} lc={lc} pitchName={pitchName} onShow={onShow} onOpen={onOpen} shownId={shownId} tint="#5E7A99" />)}{behind.length === 0 && <p style={{ fontSize: 13.5, color: '#5b5347' }}>No pitcher here is more than {ABOUT_LEVEL_PTS} points behind.</p>}</div>
+                <p style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', margin: '0 0 8px', lineHeight: 1.5 }}>They have the shape but fewer misses than it usually gets. The shape is not what is holding them back.</p>
+                <div style={{ display: 'grid', gap: 10 }}>{shownBehind.map(t => <Card key={t.pitcherId} t={t} lgd={league} placeRate={placeRate} lc={lc} pitchName={pitchName} onShow={onShow} onOpen={onOpen} shownId={shownId} tint="var(--x9-dk-5E7A99, #5E7A99)" />)}{behind.length === 0 && <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)' }}>No pitcher here is more than {ABOUT_LEVEL_PTS} points behind.</p>}</div>
               </div>
             </div>
             {(ahead.length > 3 || behind.length > 3) && <button type="button" onClick={() => setAll(a => !a)} style={{ marginTop: 12, minHeight: 44, background: 'none', border: 0, color: ORANGE_TEXT, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>{all ? 'Show fewer' : 'See every pitcher near this spot →'}</button>}
-            {level.length > 0 && <div style={{ fontSize: 13, color: '#5b5347', marginTop: 10 }}><b style={{ color: C.ink }}>About level ({level.length}):</b> {level.slice(0, 8).map(t => t.name).join(', ')}{level.length > 8 ? '…' : ''}. Within {ABOUT_LEVEL_PTS} points of the shape’s rate.</div>}
+            {level.length > 0 && <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', marginTop: 10 }}><b style={{ color: C.ink }}>About level ({level.length}):</b> {level.slice(0, 8).map(t => t.name).join(', ')}{level.length > 8 ? '…' : ''}. Within {ABOUT_LEVEL_PTS} points of the shape’s rate.</div>}
             {split.unknown.length > 0 && <div style={{ fontSize: 12, color: C.mute, marginTop: 6 }}>{split.unknown.length} more {split.unknown.length === 1 ? 'pitcher throws' : 'pitchers throw'} this shape but {split.unknown.length === 1 ? 'has' : 'have'} under {MIN_OWN_SWINGS} swings of {split.unknown.length === 1 ? 'his' : 'their'} own, too few to compare.</div>}
           </>
         )}
@@ -179,17 +179,17 @@ export default function ShapeResultsSection({ split, league, placeRate, lc, pitc
         <div style={{ marginTop: 28, borderTop: `1px solid ${C.line}`, paddingTop: 16 }}>
           <div className="pv-k" style={{ color: ORANGE_TEXT }}>Across the whole map</div>
           <h3 style={{ margin: '4px 0 6px', fontSize: 'clamp(22px,3vw,28px)', fontWeight: 800, letterSpacing: '-.015em' }}>The most ahead and the most behind of their own shape</h3>
-          <p style={{ color: '#5b5347', fontSize: 14, maxWidth: 780, margin: '0 0 12px', lineHeight: 1.5 }}>
+          <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 14, maxWidth: 780, margin: '0 0 12px', lineHeight: 1.5 }}>
             Every dot on the map is a pitcher at his average {lc}. Here are the ones who get the most and the fewest misses compared with what the league gets from pitches that move like his, wherever on the map he sits. The same numbers, and the same caution: the map shows where he differs, not why.
           </p>
           <div className="pf2-vs2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 18, alignItems: 'start' }}>
             <style>{'@media(max-width:900px){.pf2-vs2{grid-template-columns:1fr !important}}'}</style>
             <div>
-              <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: '#FFE4D6', color: ORANGE_TEXT }}>MOST AHEAD OF HIS OWN SHAPE</span>
+              <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: 'var(--x9-dk-FFE4D6, #FFE4D6)', color: ORANGE_TEXT }}>MOST AHEAD OF HIS OWN SHAPE</span>
               <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>{across.ahead.slice(0, all ? 6 : 3).map(t => <Card key={t.pitcherId} t={t} lgd={league} placeRate={placeRate} lc={lc} pitchName={pitchName} onShow={onShow} onOpen={onOpen} shownId={shownId} tint={C.orange} />)}</div>
             </div>
             <div>
-              <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: '#E3EAF2', color: C.ink }}>MOST BEHIND HIS OWN SHAPE</span>
+              <span style={{ fontSize: 11, letterSpacing: '.1em', fontWeight: 800, padding: '4px 9px', borderRadius: 4, background: 'var(--x9-dk-E3EAF2, #E3EAF2)', color: C.ink }}>MOST BEHIND HIS OWN SHAPE</span>
               <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>{across.behind.slice(0, all ? 6 : 3).map(t => <Card key={t.pitcherId} t={t} lgd={league} placeRate={placeRate} lc={lc} pitchName={pitchName} onShow={onShow} onOpen={onOpen} shownId={shownId} tint="#5E7A99" />)}</div>
             </div>
           </div>

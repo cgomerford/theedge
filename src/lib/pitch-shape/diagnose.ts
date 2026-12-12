@@ -105,13 +105,13 @@ export function processFindings(mine: Line[], league: Line[]): Process[] {
     (a, b) => `Hitters swing at ${a} of his pitches outside the zone; against league pitchers with his mix they swing at ${b}.`)
   add('repeat', 'Repeating the last pitch', m.prev_n ? m.repeat_n / m.prev_n : null,
     expected(mine, league, hand, null, null, l => (l.prev_n ? l.repeat_n / l.prev_n : null), l => l.prev_n), m.prev_n, MIN_PROCESS_N.repeat, REPEAT_PTS, false,
-    (a, b, lower) => `He throws the same pitch twice in a row ${a} of the time; league pitchers with his mix do it ${b}. ${lower ? 'He mixes his pitches more than they do, which makes the pattern harder to read.' : 'More repeats is a more predictable pattern.'}`)
+    (a, b, lower) => `He throws the same pitch twice in a row ${a} of the time; league pitchers with his mix do it ${b}. ${lower ? 'He mixed his pitches more than they did.' : 'He repeated pitches more than they did.'}`)
   // fastball use when ahead: his share of fastballs (four-seam, sinker, cutter) in counts where he is ahead, against the league's for his hand
   const mineAhead = mine.filter(l => l.count_state === 'ahead'), leagueAhead = league.filter(l => l.p_throws === hand && l.count_state === 'ahead')
   const fb = (ls: Line[]) => { const t = ls.reduce((a, l) => a + l.pitches, 0); return t ? ls.filter(l => FASTBALLS.has(l.pitch_type)).reduce((a, l) => a + l.pitches, 0) / t : null }
   const nAhead = mineAhead.reduce((a, l) => a + l.pitches, 0)
   add('aheadFb', 'Fastballs when ahead', fb(mineAhead), fb(leagueAhead), nAhead, 150, 0.08, false,
-    (a, b) => `When he is ahead in the count, ${a} of his pitches are fastballs; league ${hand === 'R' ? 'right' : 'left'}-handers throw ${b}. Relying on fastballs ahead in the count is a pattern hitters can plan for.`, true)
+    (a, b) => `When he is ahead in the count, ${a} of his pitches are fastballs; league ${hand === 'R' ? 'right' : 'left'}-handers throw ${b}.`, true)
   return out
 }
 

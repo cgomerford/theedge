@@ -53,14 +53,14 @@ export default function CookieConsent() {
   if (!mounted || !show) return null
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-stone-900 text-stone-100 border-t-2 border-yellow-300 shadow-2xl">
+    <div className="x9-cookie fixed bottom-0 left-0 right-0 z-50 bg-stone-900 text-stone-100 border-t-2 border-yellow-300 shadow-2xl">
       <div className="max-w-5xl mx-auto px-6 py-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex-1">
-            <div className="text-xs font-mono uppercase tracking-widest text-yellow-300 mb-2">
+            <div className="text-xs uppercase tracking-widest text-yellow-300 mb-2">
               Cookies
             </div>
-            <p className="text-sm font-serif leading-relaxed">
+            <p className="text-sm leading-relaxed">
               We use analytics cookies to understand how visitors use x9Lab. No advertising, no tracking pixels — just helping us build a better product.{' '}
               <a href="/privacy" className="underline hover:text-yellow-300">
                 Learn more
@@ -70,13 +70,13 @@ export default function CookieConsent() {
           <div className="flex gap-3 flex-shrink-0">
             <button
               onClick={handleReject}
-              className="px-4 py-2 text-sm font-mono uppercase tracking-wider border border-stone-600 hover:bg-stone-800 transition"
+              className="px-4 py-2 text-sm uppercase tracking-wider border border-stone-600 hover:bg-stone-800 transition"
             >
               Reject
             </button>
             <button
               onClick={handleAccept}
-              className="px-4 py-2 text-sm font-mono uppercase tracking-wider bg-yellow-300 text-stone-900 font-semibold hover:bg-yellow-200 transition"
+              className="px-4 py-2 text-sm uppercase tracking-wider bg-yellow-300 text-stone-900 font-semibold hover:bg-yellow-200 transition"
             >
               Accept
             </button>

@@ -326,8 +326,8 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
           <strong style={{ fontSize: 30, letterSpacing: '-.02em' }}>{fmt(v)}</strong>
           {g != null && <em style={{ fontStyle: 'normal', fontSize: 12, background: C.soft, borderRadius: 3, padding: '3px 7px' }}>{verdictOf(g)[0].toUpperCase() + verdictOf(g).slice(1)}</em>}
         </div>
-        <div style={{ position: 'relative', height: 5, borderRadius: 3, background: 'linear-gradient(90deg,#5E7A99,#d8d3c8 50%,#FF8A50)', margin: '12px 0 6px' }} aria-hidden>
-          {g != null && <span style={{ position: 'absolute', left: `${g * 100}%`, top: -6, width: 16, height: 16, marginLeft: -8, borderRadius: '50%', background: C.ink, border: '2px solid #fff' }} />}
+        <div style={{ position: 'relative', height: 5, borderRadius: 3, background: 'linear-gradient(90deg,var(--x9-dk-5E7A99, #5E7A99),#d8d3c8 50%,#FF8A50)', margin: '12px 0 6px' }} aria-hidden>
+          {g != null && <span style={{ position: 'absolute', left: `${g * 100}%`, top: -6, width: 16, height: 16, marginLeft: -8, borderRadius: '50%', background: C.ink, border: '2px solid var(--x9-card, #fff)' }} />}
           <span style={{ position: 'absolute', left: `${gl * 100}%`, top: -5, width: 2, height: 15, background: C.ink, opacity: 0.7 }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: C.mute }}><span>worse for the pitcher</span><span>league {fmt(lgv)}</span><span>better</span></div>
@@ -343,10 +343,10 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
   return (
     <div className="ps2-root">
       <style>{SHAPE_CSS}</style>
-      <style>{'.ps2-root .pv-pill,.ps2-root .ps-chip{border-radius:4px}.ps2-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}.ps2-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.ps2-mets{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:900px){.ps2-grid,.ps2-two{grid-template-columns:1fr}}@media(max-width:620px){.ps2-mets{grid-template-columns:1fr}}.ps2-rg{position:relative;height:34px;margin-top:4px}.ps2-rg input{position:absolute;left:0;right:0;top:0;width:100%;height:34px;margin:0;background:none;-webkit-appearance:none;appearance:none}.ps2-rg input::-webkit-slider-runnable-track{height:8px;background:transparent}.ps2-rg input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#1A1A1A;border:3px solid #fff;box-shadow:0 0 0 1px #1A1A1A;margin-top:-8px}.ps2-out input::-webkit-slider-thumb{background:#FF5722;box-shadow:0 0 0 1px #FF5722}.ps2-rg input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#1A1A1A;border:3px solid #fff}.ps2-out .ps2-rg input::-moz-range-thumb{background:#FF5722}'}</style>
+      <style>{'.ps2-root .pv-pill,.ps2-root .ps-chip{border-radius:4px}.ps2-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}.ps2-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.ps2-mets{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:900px){.ps2-grid,.ps2-two{grid-template-columns:1fr}}@media(max-width:620px){.ps2-mets{grid-template-columns:1fr}}.ps2-rg{position:relative;height:34px;margin-top:4px}.ps2-rg input{position:absolute;left:0;right:0;top:0;width:100%;height:34px;margin:0;background:none;-webkit-appearance:none;appearance:none}.ps2-rg input::-webkit-slider-runnable-track{height:8px;background:transparent}.ps2-rg input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--x9-ink, #1A1A1A);border:3px solid var(--x9-card, #fff);box-shadow:0 0 0 1px var(--x9-ink, #1A1A1A);margin-top:-8px}.ps2-out input::-webkit-slider-thumb{background:var(--x9-orange, #FF5722);box-shadow:0 0 0 1px var(--x9-orange, #FF5722)}.ps2-rg input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--x9-ink, #1A1A1A);border:3px solid var(--x9-card, #fff)}.ps2-out .ps2-rg input::-moz-range-thumb{background:var(--x9-orange, #FF5722)}'}</style>
 
       <div className="ps2-grid">
-        <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}>
+        <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}>
           <div className="pv-k">Build a pitch</div>
           <div style={{ margin: '6px 0 2px' }}><CoverageBadge level={level} caps={caps} compact /></div>
           <div className="pv-row" style={{ marginTop: 6 }}>
@@ -356,7 +356,7 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
           <label htmlFor="ps2-pitcher" style={{ display: 'block', fontWeight: 800, fontSize: 14, marginTop: 10 }}>Start from a real pitcher</label>
           <input id="ps2-pitcher" type="search" autoComplete="off" placeholder="Search a pitcher…" value={q} onChange={e => setQ(e.target.value)} style={{ width: '100%', minHeight: 44, border: `1px solid ${C.line}`, borderRadius: 4, padding: '0 12px', marginTop: 6, fontFamily: 'inherit', fontSize: 14, background: C.cream }} />
           {q.trim().length >= 2 && (
-            <div style={{ border: `1px solid ${C.line}`, borderRadius: 4, marginTop: 6, background: '#fff', maxHeight: 260, overflowY: 'auto' }}>
+            <div style={{ border: `1px solid ${C.line}`, borderRadius: 4, marginTop: 6, background: 'var(--x9-card, #fff)', maxHeight: 260, overflowY: 'auto' }}>
               {!hits && <div style={{ padding: 10, fontSize: 12, color: C.mute }}>Searching…</div>}
               {hits && hits.length === 0 && <div style={{ padding: 10, fontSize: 12, color: C.mute }}>No pitcher found{!isPro ? ' (free covers four-seam and sweeper)' : ''}.</div>}
               {hits?.map(h => (
@@ -378,7 +378,7 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
             if (off) return (
               <div key={s.k} style={{ marginTop: 16, opacity: 0.85 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 11, letterSpacing: '.12em', fontWeight: 800, textTransform: 'uppercase', color: C.mute }}>{s.label}<b style={{ fontSize: 20, letterSpacing: 0, color: C.mute }}>pending</b></div>
-                <div role="status" style={{ fontSize: 12.5, color: '#5b5347', marginTop: 4, lineHeight: 1.45 }}>Arm angle pending for this cohort: {caps?.pending.armAngle ?? `${LEVEL_LABEL[level]} pitches carry no measured arm angle.`} The other three settings are used, and nothing is estimated.</div>
+                <div role="status" style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginTop: 4, lineHeight: 1.45 }}>Arm angle pending for this cohort: {caps?.pending.armAngle ?? `${LEVEL_LABEL[level]} pitches carry no measured arm angle.`} The other three settings are used, and nothing is estimated.</div>
               </div>
             )
             return (
@@ -393,28 +393,28 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
               </div>
             )
           })}
-          <button type="button" onClick={() => { if (center) { setA(center); setFrom(null); setBase(null) } }} style={{ marginTop: 16, minHeight: 44, padding: '0 16px', border: `1.5px solid ${C.ink}`, background: '#fff', borderRadius: 4, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Reset to league-average shape</button>
+          <button type="button" onClick={() => { if (center) { setA(center); setFrom(null); setBase(null) } }} style={{ marginTop: 16, minHeight: 44, padding: '0 16px', border: `1.5px solid ${C.ink}`, background: 'var(--x9-card, #fff)', borderRadius: 4, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Reset to league-average shape</button>
         </div>
 
         <div style={{ minWidth: 0 }}>
           {locked(type) ? (
-            <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}><h4 style={{ margin: '0 0 8px', fontSize: 17, fontWeight: 800 }}>{name} shapes</h4><UpgradePrompt source="pitch_shape" /></div>
+            <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}><h4 style={{ margin: '0 0 8px', fontSize: 17, fontWeight: 800 }}>{name} shapes</h4><UpgradePrompt source="pitch_shape" /></div>
           ) : state === 'loading' ? <div style={{ padding: 24, color: C.mute, fontSize: 13 }}>Loading league shapes…</div>
           : state === 'failed' || !bins || !index || !league || !L || !A ? (
             <div style={{ border: `1.5px dashed ${C.line}`, borderRadius: 6, padding: 16, textAlign: 'center', color: C.mute, fontSize: 13 }}><b style={{ display: 'block', color: C.ink, fontSize: 14 }}>No league sample for this pitch yet</b>The shape table has no rows for {lc}s thrown {hand === 'R' ? 'right' : 'left'}-handed. We don’t estimate. Choose another pitch type or hand.</div>
           ) : thin ? (
-            <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 18, background: '#fff' }}>
+            <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 18, background: 'var(--x9-card, #fff)' }}>
               <div className="pv-k" style={{ color: ORANGE_TEXT }}>{headLine}</div>
               <h3 style={{ fontSize: 32, margin: '10px 0 8px', fontWeight: 800, letterSpacing: '-.02em' }}>Almost no one throws this</h3>
-              <p style={{ fontSize: 14, color: '#5b5347', lineHeight: 1.5, margin: 0 }}>Only {fmtN(L.swings)} swings in the ±2-bin neighbourhood (needs {GATE.swings}). We don’t estimate. Try a shape closer to where real pitches live.</p>
+              <p style={{ fontSize: 14, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, margin: 0 }}>Only {fmtN(L.swings)} swings in the ±2-bin neighbourhood (needs {GATE.swings}). We don’t estimate. Try a shape closer to where real pitches live.</p>
               <p style={{ fontSize: 12, color: C.faint, margin: '8px 0 0' }}>Sample gates: {GATE.swings} swings for whiff%, {GATE.pitches} pitches for CSW%, {GATE.bbe} balls in play for GB% and damage on contact.</p>
-              <button type="button" onClick={snapNearest} style={{ marginTop: 12, minHeight: 44, padding: '0 16px', border: `1.5px solid ${C.ink}`, background: '#fff', borderRadius: 4, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Move to the nearest shape with enough data</button>
+              <button type="button" onClick={snapNearest} style={{ marginTop: 12, minHeight: 44, padding: '0 16px', border: `1.5px solid ${C.ink}`, background: 'var(--x9-card, #fff)', borderRadius: 4, fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>Move to the nearest shape with enough data</button>
             </div>
           ) : (
-            <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, background: '#fff' }}>
+            <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, background: 'var(--x9-card, #fff)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className="pv-k" style={{ color: ORANGE_TEXT, margin: 0 }}>{headLine}</span>
-                <span style={{ fontSize: 11, letterSpacing: '.08em', fontWeight: 800, padding: '4px 8px', borderRadius: 3, background: L.reach === 1 ? '#FFE4D6' : C.soft, color: L.reach === 1 ? ORANGE_TEXT : C.ink }}>{L.reach === 1 ? `STRONG SAMPLE · ${fmtN(L.swings)} SWINGS` : `THIN SAMPLE · WIDENED TO ±2 BINS · ${fmtN(L.swings)} SWINGS`}</span>
+                <span style={{ fontSize: 11, letterSpacing: '.08em', fontWeight: 800, padding: '4px 8px', borderRadius: 3, background: L.reach === 1 ? 'var(--x9-dk-FFE4D6, #FFE4D6)' : C.soft, color: L.reach === 1 ? ORANGE_TEXT : C.ink }}>{L.reach === 1 ? `STRONG SAMPLE · ${fmtN(L.swings)} SWINGS` : `THIN SAMPLE · WIDENED TO ±2 BINS · ${fmtN(L.swings)} SWINGS`}</span>
               </div>
               <h3 style={{ fontSize: 'clamp(22px,3vw,30px)', lineHeight: 1.2, letterSpacing: '-.015em', margin: '12px 0 14px', fontWeight: 800 }}>
                 {hand === 'L' ? 'Left' : 'Right'}-handed {lc}s shaped like this have been <b style={{ color: ORANGE_TEXT }}>{verdictOf(gw ?? 0.5)}</b> at getting misses{gg == null ? '.' : <>, and <b style={{ color: ORANGE_TEXT }}>{verdictOf(gg)}</b> at getting ground balls.</>}
@@ -425,7 +425,7 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
                 {card('GB%', 'ground balls per batted ball', 'gb', L.gb.value, f1, league.gb)}
                 {card('Damage on contact', 'xwOBAcon, lower is better', 'xw', L.xwobaCon.value, w3, league.xw)}
               </div>
-              {way && <div style={{ display: 'flex', gap: 10, alignItems: 'center', background: '#FFF1EA', border: '1px solid #f3dccf', color: C.ink, borderRadius: 6, padding: '12px 14px', marginTop: 12, fontSize: 14, lineHeight: 1.4 }}><span style={{ fontSize: 22, color: ORANGE_TEXT }}>↑</span><span><b style={{ color: ORANGE_TEXT }}>Which way helps:</b> shapes with 2 more inches of {way.text} than this have got <b>{way.d >= 0 ? '+' : '−'}{Math.abs(way.d).toFixed(1)} points</b> {way.d >= 0 ? 'more' : 'fewer'} whiffs per swing. Extra {way.other} has mattered less here.</span></div>}
+              {way && <div style={{ display: 'flex', gap: 10, alignItems: 'center', background: 'var(--x9-dk-FFF1EA, #FFF1EA)', border: '1px solid var(--x9-dk-F3DCCF, #f3dccf)', color: C.ink, borderRadius: 6, padding: '12px 14px', marginTop: 12, fontSize: 14, lineHeight: 1.4 }}><span style={{ fontSize: 22, color: ORANGE_TEXT }}>↑</span><span><b style={{ color: ORANGE_TEXT }}>Which way helps:</b> shapes with 2 more inches of {way.text} than this have got <b>{way.d >= 0 ? '+' : '−'}{Math.abs(way.d).toFixed(1)} points</b> {way.d >= 0 ? 'more' : 'fewer'} whiffs per swing. Extra {way.other} has mattered less here.</span></div>}
               {compare && L.whiff.value != null && (
                 <div style={{ marginTop: 10, background: C.soft, borderRadius: 6, padding: '10px 12px', fontSize: 13.5 }}>
                   <b>Compare, shape B:</b> adding{' '}
@@ -436,17 +436,17 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
               )}
               {!isPro && from && <div style={{ fontSize: 12, color: C.mute, marginTop: 8 }}>Pro opens a compare for a real pitcher: try adding velocity or ride and see the whiff rate move.</div>}
               {report && (
-                <div className="ps2-report" style={{ marginTop: 14, border: `1.5px solid ${C.ink}`, borderRadius: 6, padding: 14, background: '#fff' }}>
+                <div className="ps2-report" style={{ marginTop: 14, border: `1.5px solid ${C.ink}`, borderRadius: 6, padding: 14, background: 'var(--x9-card, #fff)' }}>
                   <style>{'@media print{body *{visibility:hidden}.ps2-report,.ps2-report *{visibility:visible}.ps2-report{position:absolute;left:0;top:0;width:100%;border:0 !important}.ps2-noprint{display:none !important}}'}</style>
                   <div className="pv-k" style={{ color: ORANGE_TEXT }}>Shape report</div>
                   <h4 style={{ margin: '4px 0 6px', fontSize: 20, fontWeight: 800 }}>{base!.name}’s {lc}, with changes</h4>
-                  <div style={{ fontSize: 13, color: '#5b5347', marginBottom: 8 }}>As thrown: {base!.shape.velo.toFixed(1)} mph · {base!.shape.ivb.toFixed(1)} in ride · {base!.shape.hb.toFixed(1)} in run · {Math.round(base!.shape.slot)}° arm angle{base!.ownWhiff != null ? <> · his own {lc}s this season: {f1(base!.ownWhiff)} whiffs per swing ({fmtN(base!.ownSwings)} swings)</> : null}</div>
+                  <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', marginBottom: 8 }}>As thrown: {base!.shape.velo.toFixed(1)} mph · {base!.shape.ivb.toFixed(1)} in ride · {base!.shape.hb.toFixed(1)} in run · {Math.round(base!.shape.slot)}° arm angle{base!.ownWhiff != null ? <> · his own {lc}s this season: {f1(base!.ownWhiff)} whiffs per swing ({fmtN(base!.ownSwings)} swings)</> : null}</div>
                   {report.changes.length === 0 ? (
-                    <div style={{ fontSize: 13.5, color: '#3a352c' }}>No changes yet. Move a slider on the left, and this report sets his shape as thrown against the shape you dial in.</div>
+                    <div style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}>No changes yet. Move a slider on the left, and this report sets his shape as thrown against the shape you dial in.</div>
                   ) : (
                     <>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                        {report.changes.map(c => <span key={c.sl.k} style={{ background: '#FFF1EA', color: ORANGE_TEXT, fontWeight: 800, fontSize: 12.5, borderRadius: 3, padding: '3px 8px' }}>{c.sl.label.split(' (')[0]} {c.to >= c.from ? '+' : '−'}{Math.abs(c.to - c.from).toFixed(c.sl.digits)} {c.sl.unit} ({c.from.toFixed(c.sl.digits)} → {c.to.toFixed(c.sl.digits)})</span>)}
+                        {report.changes.map(c => <span key={c.sl.k} style={{ background: 'var(--x9-dk-FFF1EA, #FFF1EA)', color: ORANGE_TEXT, fontWeight: 800, fontSize: 12.5, borderRadius: 3, padding: '3px 8px' }}>{c.sl.label.split(' (')[0]} {c.to >= c.from ? '+' : '−'}{Math.abs(c.to - c.from).toFixed(c.sl.digits)} {c.sl.unit} ({c.from.toFixed(c.sl.digits)} → {c.to.toFixed(c.sl.digits)})</span>)}
                       </div>
                       {report.lead && <p style={{ fontSize: 14.5, lineHeight: 1.5, margin: '0 0 10px', fontWeight: 700 }}>{report.lead}</p>}
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
@@ -459,7 +459,7 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
                                 <td style={{ padding: '7px 4px', fontWeight: 700 }}>{r.label}</td>
                                 <td style={{ padding: '7px 4px', textAlign: 'right' }}>{r.fmt(r.a)}</td>
                                 <td style={{ padding: '7px 4px', textAlign: 'right', fontWeight: 800 }}>{r.fmt(r.b)}</td>
-                                <td style={{ padding: '7px 4px', textAlign: 'right', fontWeight: 800, color: d == null || Math.abs(d) < (r.unit === 'pts' ? 0.05 : 0.0005) ? C.mute : good ? '#13694F' : '#A8391F' }}>{report.diffText(r)}</td>
+                                <td style={{ padding: '7px 4px', textAlign: 'right', fontWeight: 800, color: d == null || Math.abs(d) < (r.unit === 'pts' ? 0.05 : 0.0005) ? C.mute : good ? 'var(--x9-dk-13694F, #13694F)' : 'var(--x9-dk-A8391F, #A8391F)' }}>{report.diffText(r)}</td>
                               </tr>
                             )
                           })}
@@ -480,34 +480,34 @@ export default function ShapeSandboxV2({ isPro, lookLeft = false, pitchTypes, lo
 
           {state === 'ready' && !locked(type) && (
             <div className="ps2-two">
-              <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}>
+              <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}>
                 <h3 style={{ margin: '0 0 8px', fontSize: 19, fontWeight: 800 }}>Where it sits</h3>
                 {cells === undefined ? <div style={{ color: C.mute, fontSize: 13 }}>Loading the map…</div> : !grid || lw == null ? <div style={{ color: C.mute, fontSize: 13 }}>The league map isn’t built for this pitch yet.</div> : (
-                  <div style={{ position: 'relative', aspectRatio: '1 / 1', border: `1px solid ${C.line}`, borderRadius: 6, overflow: 'hidden', background: '#EDE8DC' }}>
+                  <div style={{ position: 'relative', aspectRatio: '1 / 1', border: `1px solid ${C.line}`, borderRadius: 6, overflow: 'hidden', background: 'var(--x9-dk-EDE8DC, #EDE8DC)' }}>
                     <canvas ref={canvasRef} role="img" aria-label={`League ${lc} movement map with your shape marked. The squares are movement (ride up, run right), not the strike zone.`} style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated' }} />
-                    {ring && <svg viewBox={`0 0 ${N} ${N}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} aria-hidden><circle cx={ring.x} cy={ring.y} r={N / 28} fill={C.orange} fillOpacity=".9" stroke="#fff" strokeWidth={N / 90} /></svg>}
+                    {ring && <svg viewBox={`0 0 ${N} ${N}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} aria-hidden><circle cx={ring.x} cy={ring.y} r={N / 28} fill={C.orange} fillOpacity=".9" stroke="var(--x9-card, #fff)" strokeWidth={N / 90} /></svg>}
                   </div>
                 )}
                 <div style={{ fontSize: 12, color: C.mute, marginTop: 6 }}>↑ ride · run → · each square is a way a pitch moves (not the strike zone) · the ring is your shape (velocity and arm angle are not on this map)</div>
               </div>
-              <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}>
+              <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }}>
                 <h3 style={{ margin: '0 0 8px', fontSize: 19, fontWeight: 800 }}>Pitchers who throw something close</h3>
                 {near === null ? <div style={{ color: C.mute, fontSize: 13 }}>Finding pitchers…</div> : nearest.length === 0 ? <div style={{ color: C.mute, fontSize: 13 }}>No pitcher with 300+ {lc}s moves like this.</div> : nearest.map(p => (
                   <div key={p.pitcherId} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderTop: `1px solid ${C.soft}`, fontSize: 13.5 }}>
                     <button type="button" onClick={() => { pending.current = null; const sh = { velo: p.velo, ivb: p.ivb, hb: p.hb, slot: p.slot }; setA(sh); setBase({ name: p.name, pitchType: type, hand, shape: sh, ownWhiff: null, ownSwings: 0 }); setFrom(`${p.name} · ${name}`); setCmp({ dv: 1, di: 2 }) }} style={{ background: 'none', border: 0, padding: 0, color: ORANGE_TEXT, fontWeight: 800, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, textAlign: 'left', minHeight: 44 }}>{p.name} · {p.teamAbbr}</button>
-                    <span style={{ color: '#5b5347', fontSize: 12.5, textAlign: 'right' }}>{p.velo.toFixed(1)} mph · {p.ivb.toFixed(1)} in ride · {p.hb.toFixed(1)} in run</span>
+                    <span style={{ color: 'var(--x9-body, #5b5347)', fontSize: 12.5, textAlign: 'right' }}>{p.velo.toFixed(1)} mph · {p.ivb.toFixed(1)} in ride · {p.hb.toFixed(1)} in run</span>
                   </div>
                 ))}
                 <div style={{ fontSize: 12, color: C.mute, marginTop: 8 }}>Click a name to load his pitch as shape A. Closest on velocity, ride, run and arm angle among pitchers who throw near this movement.</div>
               </div>
             </div>
           )}
-          <div style={{ fontSize: 12.5, color: '#5b5347', marginTop: 12 }}>Looking for one pitcher? <Link href="/mlb/lab/pitching-lab" style={{ color: ORANGE_TEXT, fontWeight: 700 }}>Open the Pitching Lab</Link> and use its Shape tab.</div>
+          <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginTop: 12 }}>Looking for one pitcher? <Link href="/mlb/lab/pitching-lab" style={{ color: ORANGE_TEXT, fontWeight: 700 }}>Open the Pitching Lab</Link> and use its Shape tab.</div>
         </div>
       </div>
     </div>
   )
 }
 
-const stepBtnWide: React.CSSProperties = { minHeight: 40, padding: '0 14px', border: `1.5px solid ${C.ink}`, background: '#fff', borderRadius: 4, fontWeight: 800, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }
-const stepBtn: React.CSSProperties = { minHeight: 36, minWidth: 36, border: `1px solid ${C.line}`, background: '#fff', borderRadius: 4, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }
+const stepBtnWide: React.CSSProperties = { minHeight: 40, padding: '0 14px', border: `1.5px solid ${C.ink}`, background: 'var(--x9-card, #fff)', borderRadius: 4, fontWeight: 800, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }
+const stepBtn: React.CSSProperties = { minHeight: 36, minWidth: 36, border: `1px solid ${C.line}`, background: 'var(--x9-card, #fff)', borderRadius: 4, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }

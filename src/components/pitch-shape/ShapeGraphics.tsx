@@ -63,7 +63,7 @@ export default function ShapeGraphic({ d, kind, size }: { d: ShapeGraphicData; k
       <div>
         {d.shapeWord && <div style={{ fontWeight: 800, fontSize: portrait ? 26 : 20, color: GT.accent }}>{d.shapeWord}</div>}
         {verdictText(d.verdict) && <div style={{ fontWeight: 800, fontSize: portrait ? 21 : 17, color: verdictCol(d.verdict) }}>{verdictText(d.verdict)}</div>}
-        {d.small && <div style={{ fontSize: portrait ? 16 : 12, color: '#7A5B00', fontWeight: 700 }}>Small sample · {d.ownPitches.toLocaleString()} pitches</div>}
+        {d.small && <div style={{ fontSize: portrait ? 16 : 12, color: 'var(--x9-dk-7A5B00, #7A5B00)', fontWeight: 700 }}>Small sample · {d.ownPitches.toLocaleString()} pitches</div>}
       </div>
     </div>
   )
@@ -99,7 +99,7 @@ export default function ShapeGraphic({ d, kind, size }: { d: ShapeGraphicData; k
           {whyRows.map(r => (
             <div key={r.id} style={{ background: STATUS[r.status].bg, borderRadius: 8, padding: portrait ? '10px 16px' : '5px 11px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontWeight: 800, fontSize: portrait ? 22 : 15, color: STATUS[r.status].fg }}><span>{r.label}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{r.number}</span></div>
-              <div style={{ fontSize: portrait ? 17 : 12.5, color: '#3a352c' }}>{STATUS[r.status].word}</div>
+              <div style={{ fontSize: portrait ? 17 : 12.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}>{STATUS[r.status].word}</div>
             </div>
           ))}
         </div>
@@ -113,7 +113,7 @@ export default function ShapeGraphic({ d, kind, size }: { d: ShapeGraphicData; k
       {wi && wi.changes.length > 0 ? (
         <>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: portrait ? 16 : 10 }}>
-            {wi.changes.map(c => <span key={c.label} style={{ background: '#FFE4D6', color: '#B83A0E', fontWeight: 800, fontSize: portrait ? 22 : 16, borderRadius: 6, padding: portrait ? '6px 14px' : '3px 10px' }}>{c.label} {c.to >= c.from ? '+' : '−'}{Math.abs(c.to - c.from).toFixed(c.digits)} {c.unit}</span>)}
+            {wi.changes.map(c => <span key={c.label} style={{ background: 'var(--x9-dk-FFE4D6, #FFE4D6)', color: 'var(--x9-dk-B83A0E, #B83A0E)', fontWeight: 800, fontSize: portrait ? 22 : 16, borderRadius: 6, padding: portrait ? '6px 14px' : '3px 10px' }}>{c.label} {c.to >= c.from ? '+' : '−'}{Math.abs(c.to - c.from).toFixed(c.digits)} {c.unit}</span>)}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', gap: portrait ? '10px 22px' : '4px 20px', fontSize: fs, fontVariantNumeric: 'tabular-nums', alignItems: 'baseline' }}>
             <span style={label}>League {p}s</span><span style={{ ...label, textAlign: 'right' }}>As thrown</span><span style={{ ...label, textAlign: 'right' }}>With changes</span><span style={{ ...label, textAlign: 'right' }}>Change</span>
@@ -122,7 +122,7 @@ export default function ShapeGraphic({ d, kind, size }: { d: ShapeGraphicData; k
                 <span style={{ fontWeight: 700 }}>{r.label}</span>
                 <span style={{ textAlign: 'right', color: GT.muted }}>{r.before}</span>
                 <b style={{ textAlign: 'right' }}>{r.after}</b>
-                <b style={{ textAlign: 'right', color: r.better == null ? GT.muted : r.better ? '#13694F' : '#A8391F' }}>{r.diff}</b>
+                <b style={{ textAlign: 'right', color: r.better == null ? GT.muted : r.better ? 'var(--x9-dk-13694F, #13694F)' : 'var(--x9-dk-A8391F, #A8391F)' }}>{r.diff}</b>
               </div>
             ))}
           </div>

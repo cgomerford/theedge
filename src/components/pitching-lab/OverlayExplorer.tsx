@@ -15,6 +15,7 @@
 // Data: the pitcher's per-pitch log (/api/mlb/pitch-log) and the hitter's (/api/mlb/batter-pitch-log, this season and last). Zone maths:
 // src/lib/zone-stats.ts. The hitter is chosen by search, or from the next game's lineup when one is scheduled.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Headshot } from '@/components/home/Logo'
 import SpinBall, { SpinBallStyles } from '@/components/home/SpinBall'
@@ -26,6 +27,7 @@ import type { PitcherPitchLog, RawPitch } from '@/lib/pitcher-pitch-log'
 import { ALL_ZONES, IN_ZONE, OUT_ZONE, aggregate, metric, smallFor, type Agg, type MetricKey, type ZonePitch } from '@/lib/zone-stats'
 import { SmoothHeatmap } from './ArsenalExtras'
 import { buildPaths } from './PitchFlight'
+import { looksLike, profileOf } from '@/lib/pitching-lab/lookalike'
 import { BLUE, IX, IZ, NEUTRAL, Pills, RED, SC, VH, VW, cellRect, kick, labelAt, mix, note, px, pz, star, tile, zoneName } from './LocationExplorer'
 
 type Person = { id: number; fullName: string; primaryPosition?: string }
@@ -43,42 +45,6 @@ const MEASURES: [Measure, string][] = [['whiff', 'Whiff'], ['xwoba', 'xwOBA'], [
 const MIN_CHANCES: Record<Measure, number> = { whiff: 6, xwoba: 5, slg: 5, ba: 5 }
 const SPREAD: Record<Measure, number> = { whiff: 0.15, xwoba: 0.15, slg: 0.25, ba: 0.1 }
 const TIGHT: [string, string][] = [['1', 'Close (±1 SD)'], ['1.5', 'Standard (±1½ SD)'], ['2', 'Wide (±2 SD)']]
-const FLOOR = { v: 1.5, s: 150, i: 2.5, a: 2.5 }   // a standard deviation never counts as narrower than this: speed mph, spin rpm, break inches (one pitcher's own game-to-game spread is tighter than hitters can tell apart)
-
-const mean = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null)
-function spread(a: number[], floor: number): [number, number] | null {
-  const m = mean(a)
-  if (m == null || a.length < 5) return null
-  const v = a.reduce((s, x) => s + (x - m) * (x - m), 0) / a.length
-  return [m, Math.max(Math.sqrt(v), floor)]
-}
-
-type Profile = { type: string; n: number; v: [number, number] | null; s: [number, number] | null; i: [number, number] | null; a: [number, number] | null }
-
-/** The pitcher's spread of speed, spin, rise and arm-side break for one pitch type. */
-function profileOf(type: string, ps: RawPitch[], throws: 'L' | 'R'): Profile {
-  const mine = ps.filter(p => p.pitchType === type)
-  const sign = throws === 'L' ? 1 : -1
-  return {
-    type, n: mine.length,
-    v: spread(mine.flatMap(p => (p.velo != null ? [p.velo] : [])), FLOOR.v),
-    s: spread(mine.flatMap(p => (p.spinRate != null ? [p.spinRate] : [])), FLOOR.s),
-    i: spread(mine.flatMap(p => (p.pfx ? [p.pfx[1] * 12] : [])), FLOOR.i),
-    a: spread(mine.flatMap(p => (p.pfx ? [sign * p.pfx[0] * 12] : [])), FLOOR.a),
-  }
-}
-
-/** True when the hitter's pitch sits within k standard deviations of the profile on speed, spin, rise and arm-side break. */
-function looksLike(b: RawBatterPitch, pr: Profile, k: number): boolean {
-  if (!pr.v || !pr.s || !pr.i || !pr.a) return false
-  if (b.releaseSpeed == null || b.spinRate == null || b.pfxX == null || b.pfxZ == null) return false
-  const sign = b.pitcherThrows === 'L' ? 1 : -1
-  return Math.abs(b.releaseSpeed - pr.v[0]) <= k * pr.v[1]
-    && Math.abs(b.spinRate - pr.s[0]) <= k * pr.s[1]
-    && Math.abs(b.pfxZ * 12 - pr.i[0]) <= k * pr.i[1]
-    && Math.abs(sign * b.pfxX * 12 - pr.a[0]) <= k * pr.a[1]
-}
-
 const toZP = (b: RawBatterPitch): ZonePitch => ({ zone: b.zone, description: b.description, result: b.result, isHit: b.isHit, exitVelo: b.launchSpeed, woba: b.woba, xwoba: b.xwoba, wobaDen: b.wobaDen })
 
 const f3 = (v: number | null) => (v == null ? '—' : v.toFixed(3).replace(/^0\./, '.'))
@@ -127,7 +93,7 @@ export default function OverlayExplorer({ id, role = 'pitcher', fixedName = '', 
   useEffect(() => {
     if (pid == null) return
     let off = false
-    Promise.all(seasonList.map(y => fetch(`/api/mlb/pitch-log?playerId=${pid}&season=${y}`).then(r => r.json()).then(j => (j.error ? null : (j as PitcherPitchLog))).catch(() => null))).then(all => {
+    Promise.all(seasonList.map(y => labJson(`/api/mlb/pitch-log?playerId=${pid}&season=${y}`).then(j => (j.error ? null : (j as PitcherPitchLog))).catch(() => null))).then(all => {
       if (off) return
       const got = all.filter((x): x is PitcherPitchLog => !!x)
       if (got.length === 0) { setLog('error'); return }

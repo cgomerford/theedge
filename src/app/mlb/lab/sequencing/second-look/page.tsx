@@ -16,6 +16,8 @@ import { getKStructure } from '@/lib/k-structure/data'
 import { getSecondLook, RESULT_CLASSES, type ResultClass, type Scope, type SlFilters } from '@/lib/second-look/data'
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Second Look',
@@ -27,6 +29,7 @@ export const dynamic = 'force-dynamic'
 type SP = { hand?: string; stand?: string; ended?: string; pitch?: string; opened?: string; scope?: string; id?: string }
 
 export default async function SecondLookPage({ searchParams }: { searchParams: Promise<SP> }) {
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/sequencing" />   // held back from the live site (src/lib/release-flags.ts)
   if (!(await isSignedIn())) {
     return <SignUpGate
       title="Sign up to open Second Look"

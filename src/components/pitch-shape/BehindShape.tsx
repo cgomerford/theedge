@@ -2,9 +2,9 @@
 
 // src/components/pitch-shape/BehindShape.tsx
 //
-// "Behind their shape" tab of the Pitch Shape Lab (v3). Every shape map the lab has (whiffs, wOBA, xwOBA, average, slugging, runs saved) is stacked into ONE map: a spot is blue when the measures agree that
-// league pitches with that movement have done better than the league average pitch of this type (hitters missed more, or hit it worse), red when they agree it has done worse. Then the pitchers whose
-// average shape sits in the blue but whose season ERA is high are listed and marked: the ones whose results are behind the shape they throw.
+// "Behind their shape" tab of the Pitch Shape Lab (v3). Every shape map the lab has (whiffs, wOBA, xwOBA, average, slugging, runs saved) is stacked into ONE map: a spot is red when the measures agree that
+// league pitches with that movement have done better than the league average pitch of this type (hitters missed more, or hit it worse), blue when they agree it has done worse. Then the pitchers whose
+// average shape sits in the red but whose season ERA is high are listed and marked: the ones whose results are behind the shape they throw.
 //   shape    what league pitches with his average movement have produced, all seasons added up (the board's `shape`, the same numbers the maps are built from)
 //   results  his ERA, xERA, FIP and innings this season, for ALL his pitches. The shape is for THIS pitch only, so a high ERA can come from his other pitches: the table also says how this pitch's own
 //            results compare with its shape.
@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { C, Empty, Foot } from '@/components/team/ui'
 import { placeLabels } from './labelLayout'
-import { HEAT_COLORS, HEAT_HALF, heatRgbAt, stats, type Grid } from './heatGrid'
+import { HEAT_GRADIENT_REV_CSS, HEAT_HALF, heatRgbAt, stats, type Grid } from './heatGrid'
 import { METRICS, type MetricKey } from './metrics'
 import { shapeMetric } from '@/app/mlb/lab/pitch-shape/actions'
 import { LATTICE_STEP } from '@/lib/pitch-shape/filtered-heat'
@@ -144,24 +144,24 @@ export default function BehindShape({ board, grid, hb0, ivb0, type, hand, level,
 
   const idx = types.findIndex(t => t.code === type)
   const prev = idx > 0 ? types[idx - 1] : null, next = idx >= 0 && idx < types.length - 1 ? types[idx + 1] : null
-  const btn = (disabled = false): React.CSSProperties => ({ minHeight: 40, padding: '0 14px', borderRadius: 6, border: `1.5px solid ${C.ink}`, background: '#fff', color: C.ink, fontWeight: 800, fontSize: 13.5, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1, fontFamily: 'inherit' })
-  const sel: React.CSSProperties = { padding: '8px 10px', border: `1px solid ${C.line}`, borderRadius: 6, background: '#fff', fontSize: 13.5, fontWeight: 600, fontFamily: 'inherit', color: C.ink, minHeight: 40 }
-  const k: React.CSSProperties = { fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: '#6b6355', textTransform: 'uppercase', display: 'block', marginBottom: 4 }
+  const btn = (disabled = false): React.CSSProperties => ({ minHeight: 40, padding: '0 14px', borderRadius: 6, border: `1.5px solid ${C.ink}`, background: 'var(--x9-card, #fff)', color: C.ink, fontWeight: 800, fontSize: 13.5, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.4 : 1, fontFamily: 'inherit' })
+  const sel: React.CSSProperties = { padding: '8px 10px', border: `1px solid ${C.line}`, borderRadius: 6, background: 'var(--x9-card, #fff)', fontSize: 13.5, fontWeight: 600, fontFamily: 'inherit', color: C.ink, minHeight: 40 }
+  const k: React.CSSProperties = { fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: 'var(--x9-dk-6B6355, #6b6355)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }
   const th: React.CSSProperties = { padding: '6px 8px', fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: C.mute, fontWeight: 800, textAlign: 'right', borderBottom: `1px solid ${C.line}`, whiteSpace: 'nowrap' }
   const td: React.CSSProperties = { padding: '7px 8px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', borderTop: `1px solid ${C.soft}`, whiteSpace: 'nowrap' }
 
   return (
     <div>
-      <p style={{ margin: '0 0 12px', fontSize: 14, color: '#3d382f', lineHeight: 1.55, maxWidth: 1000 }}>
-        The six maps (whiffs, wOBA, xwOBA, average, slugging, runs saved) are stacked into one. <b>Blue</b> is where they agree that league {lc}s with that movement did better than the league average {lc}; <b>red</b> is where they agree they did worse.
-        The pitchers marked are the ones whose average {lc} sits in the blue but whose ERA is high: their results are behind the shape they throw.
+      <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--x9-dk-3D382F, #3d382f)', lineHeight: 1.55, maxWidth: 1000 }}>
+        The six maps (whiffs, wOBA, xwOBA, average, slugging, runs saved) are stacked into one. <b>Red</b> is where they agree that league {lc}s with that movement did better than the league average {lc}; <b>blue</b> is where they agree they did worse.
+        The pitchers marked are the ones whose average {lc} sits in the red but whose ERA is high: their results are behind the shape they throw.
       </p>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 18px', alignItems: 'flex-end', marginBottom: 12 }}>
         <div>
           <span style={k}>Maps stacked</span>
           <div role="group" aria-label="Maps stacked" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {LAYERS.map(m => <button key={m} type="button" aria-pressed={!!on[m]} onClick={() => setOn(o => ({ ...o, [m]: !o[m] }))} style={{ ...btn(), minHeight: 36, padding: '0 12px', background: on[m] ? C.ink : '#fff', color: on[m] ? C.cream : C.ink, borderColor: on[m] ? C.ink : C.line }}>{LAYER_WORD[m]}</button>)}
+            {LAYERS.map(m => <button key={m} type="button" aria-pressed={!!on[m]} onClick={() => setOn(o => ({ ...o, [m]: !o[m] }))} style={{ ...btn(), minHeight: 36, padding: '0 12px', background: on[m] ? C.orangeTint : 'var(--x9-card, #fff)', color: on[m] ? C.orangeText : C.ink, borderColor: on[m] ? C.orangeBorder : C.line }}>{LAYER_WORD[m]}</button>)}
           </div>
         </div>
         <label><span style={k}>Maps that must agree</span>
@@ -178,7 +178,7 @@ export default function BehindShape({ board, grid, hb0, ivb0, type, hand, level,
         <button type="button" disabled={!prev} onClick={() => prev && onType(prev.code)} style={btn(!prev)}>← {prev ? prev.name : 'Previous pitch'}</button>
         <b style={{ fontSize: 14 }}>{idx >= 0 ? types[idx].name : lc}</b>
         <button type="button" disabled={!next} onClick={() => next && onType(next.code)} style={btn(!next)}>{next ? next.name : 'Next pitch'} →</button>
-        <span style={{ fontSize: 13, color: '#5b5347' }}>
+        <span style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>
           {team ? <>Team: <b style={{ color: C.ink }}>{team}</b> stays chosen as you move through the pitches. <button type="button" onClick={onClearTeam} style={{ border: 0, background: 'none', color: C.orange, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Clear team</button></>
             : 'Choose a team in the right-hand column and it stays chosen as you move through the pitches.'}
         </span>
@@ -192,24 +192,24 @@ export default function BehindShape({ board, grid, hb0, ivb0, type, hand, level,
             <style>{`@media(max-width:1250px){.psl-behind{grid-template-columns:minmax(0,1fr) !important}}`}</style>
             <div style={{ minWidth: 0 }}>
               <StackMap stack={stack} hb0={hb0} ivb0={ivb0} marks={(onlyMatches ? matches : inScope).map(x => ({ id: x.r.pitcherId, hb: x.r.hb, ivb: x.r.ivb, label: `${x.r.name.split(' ').slice(-1)[0]}${x.r.stats?.era != null ? ` ${x.r.stats.era.toFixed(2)}` : ''}`, hot: isMatch.has(x.r.pitcherId), name: x.r.name }))}
-                onOpen={onOpen} label={`${lc} movement map: ${layers.length} measures stacked, blue where they agree the shape is good`} />
+                onOpen={onOpen} label={`${lc} movement map: ${layers.length} measures stacked, red where they agree the shape is good`} />
               <div style={{ marginTop: 10, maxWidth: 520 }}>
-                <div aria-hidden style={{ height: 12, borderRadius: 3, background: `linear-gradient(to right, ${[...HEAT_COLORS].reverse().join(', ')})`, border: `1px solid ${C.line}` }} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700, color: '#5b5347', marginTop: 3 }}><span>Red: the maps agree it did worse</span><span>Blue: the maps agree it did better</span></div>
+                <div aria-hidden style={{ height: 12, borderRadius: 3, background: HEAT_GRADIENT_REV_CSS, border: `1px solid ${C.line}` }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700, color: 'var(--x9-body, #5b5347)', marginTop: 3 }}><span>Blue: the maps agree it did worse</span><span>Red: the maps agree it did better</span></div>
               </div>
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 4 }}>
-                {matches.length} {team ? `${team} ` : ''}pitcher{matches.length === 1 ? '' : 's'} {agree === 'all' ? 'in all the blue' : `in the blue on ${agree === 'five' ? '5+' : '4+'} maps`} with ERA {eraMin.toFixed(2)}+
+                {matches.length} {team ? `${team} ` : ''}pitcher{matches.length === 1 ? '' : 's'} {agree === 'all' ? 'in all the red' : `in the red on ${agree === 'five' ? '5+' : '4+'} maps`} with ERA {eraMin.toFixed(2)}+
               </div>
-              <div style={{ fontSize: 12.5, color: '#5b5347', marginBottom: 8 }}>
+              <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginBottom: 8 }}>
                 of {inScope.length} {team ? `${team} ` : ''}pitcher{inScope.length === 1 ? '' : 's'} with 100+ {lc}s.{' '}
                 <label style={{ cursor: 'pointer', fontWeight: 700 }}><input type="checkbox" checked={onlyMatches} onChange={e => setOnlyMatches(e.target.checked)} /> Only the ones that fit</label>
               </div>
               {shown.length === 0 ? <Empty>{team ? `No ${team} pitcher fits on the ${lc}. Untick “Only the ones that fit” to see every ${team} pitcher, or move to another pitch.` : `No pitcher fits on the ${lc} with these settings. Loosen the ERA, innings or the number of maps that must agree.`}</Empty> : (
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
-                    <thead><tr><th style={{ ...th, textAlign: 'left' }}>Pitcher</th><th style={th}>Maps blue</th><th style={th}>{lc} n</th><th style={th}>ERA</th><th style={th}>xERA</th><th style={th}>FIP</th><th style={th}>IP</th><th style={th}>This pitch vs its shape</th></tr></thead>
+                    <thead><tr><th style={{ ...th, textAlign: 'left' }}>Pitcher</th><th style={th}>Maps red</th><th style={th}>{lc} n</th><th style={th}>ERA</th><th style={th}>xERA</th><th style={th}>FIP</th><th style={th}>IP</th><th style={th}>This pitch vs its shape</th></tr></thead>
                     <tbody>{shown.map(x => {
                       const r = x.r, hot = isMatch.has(r.pitcherId)
                       return (
@@ -221,7 +221,7 @@ export default function BehindShape({ board, grid, hb0, ivb0, type, hand, level,
                           <td style={td}>{f2(r.stats?.xera)}</td>
                           <td style={td}>{f2(r.stats?.fip)}</td>
                           <td style={td}>{r.stats?.ip != null ? r.stats.ip.toFixed(1) : '—'}</td>
-                          <td style={{ ...td, color: r.verdict === 'behind' ? '#A8391F' : r.verdict === 'ahead' ? '#13694F' : '#5b5347', fontWeight: 700 }}>{r.verdict === 'behind' ? 'Below it' : r.verdict === 'ahead' ? 'Above it' : r.verdict === 'level' ? 'In line' : '—'}</td>
+                          <td style={{ ...td, color: r.verdict === 'behind' ? 'var(--x9-dk-A8391F, #A8391F)' : r.verdict === 'ahead' ? 'var(--x9-dk-13694F, #13694F)' : 'var(--x9-body, #5b5347)', fontWeight: 700 }}>{r.verdict === 'behind' ? 'Below it' : r.verdict === 'ahead' ? 'Above it' : r.verdict === 'level' ? 'In line' : '—'}</td>
                         </tr>
                       )
                     })}</tbody>
@@ -253,7 +253,7 @@ function StackMap({ stack, hb0, ivb0, marks, onOpen, label }: {
     for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) {
       const s = stack.share[iy * n + ix]
       if (s == null) continue
-      const c = heatRgbAt(0.5 - s / 2)   // +1 (all maps say better) is the blue end, 0 the pale middle, -1 the red end
+      const c = heatRgbAt(0.5 + s / 2)   // +1 (all maps say better for the pitcher) is the red end, as on every lab map; 0 the pale middle, -1 the blue end
       ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`
       ctx.fillRect(ix, n - 1 - iy, 1, 1)
     }
@@ -269,16 +269,16 @@ function StackMap({ stack, hb0, ivb0, marks, onOpen, label }: {
   const ticks = (c: number) => { const out: number[] = []; for (let v = Math.ceil((c - HEAT_HALF) / 5) * 5; v <= c + HEAT_HALF; v += 5) out.push(v); return out }
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} style={{ width: '100%', maxWidth: 640, height: 'auto', display: 'block' }}>
-      <rect x={ML} y={MT} width={PW} height={PH} rx={6} fill="#EDE8DC" stroke={C.line} />
+      <rect x={ML} y={MT} width={PW} height={PH} rx={6} fill="var(--x9-dk-EDE8DC, #EDE8DC)" stroke={C.line} />
       {url && <image href={url} x={ML} y={MT} width={PW} height={PH} preserveAspectRatio="none" style={{ imageRendering: 'pixelated' }} opacity={0.92} />}
-      {ticks(hb0).map(v => <g key={`x${v}`}><line x1={X(v)} x2={X(v)} y1={MT} y2={MT + PH} stroke="#fff" strokeOpacity={0.55} /><text x={X(v)} y={MT + PH + 20} textAnchor="middle" fontSize="13" fontWeight={800} fill={C.ink}>{v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : '0'}</text></g>)}
-      {ticks(ivb0).map(v => <g key={`y${v}`}><line x1={ML} x2={ML + PW} y1={Y(v)} y2={Y(v)} stroke="#fff" strokeOpacity={0.55} /><text x={ML - 7} y={Y(v) + 4.5} textAnchor="end" fontSize="13" fontWeight={800} fill={C.ink}>{v}</text></g>)}
+      {ticks(hb0).map(v => <g key={`x${v}`}><line x1={X(v)} x2={X(v)} y1={MT} y2={MT + PH} stroke="var(--x9-card, #fff)" strokeOpacity={0.55} /><text x={X(v)} y={MT + PH + 20} textAnchor="middle" fontSize="13" fontWeight={800} fill={C.ink}>{v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : '0'}</text></g>)}
+      {ticks(ivb0).map(v => <g key={`y${v}`}><line x1={ML} x2={ML + PW} y1={Y(v)} y2={Y(v)} stroke="var(--x9-card, #fff)" strokeOpacity={0.55} /><text x={ML - 7} y={Y(v) + 4.5} textAnchor="end" fontSize="13" fontWeight={800} fill={C.ink}>{v}</text></g>)}
       <text x={ML + 8} y={MT + 16} fontSize="10" fontWeight={800} letterSpacing=".1em" fill={C.ink}>↑ RIDE (IN)</text>
       <text x={ML + PW - 8} y={MT + PH - 8} fontSize="10" fontWeight={800} letterSpacing=".1em" fill={C.ink} textAnchor="end">RUN (IN) →</text>
-      {inside.filter(m => !m.hot).map(m => <circle key={m.id} cx={X(m.hb)} cy={Y(m.ivb)} r={3.2} fill="#1A1A1A" fillOpacity={0.45} onClick={() => onOpen(m.id)} style={{ cursor: 'pointer' }}><title>{m.name}</title></circle>)}
+      {inside.filter(m => !m.hot).map(m => <circle key={m.id} cx={X(m.hb)} cy={Y(m.ivb)} r={3.2} fill="var(--x9-ink, #1A1A1A)" fillOpacity={0.45} onClick={() => onOpen(m.id)} style={{ cursor: 'pointer' }}><title>{m.name}</title></circle>)}
       {hotOnes.map(m => { const l = at(m.id); return l && l.leader ? <line key={`l${m.id}`} x1={X(m.hb)} y1={Y(m.ivb)} x2={l.x} y2={l.y - 3} stroke={C.ink} strokeWidth={0.8} strokeOpacity={0.5} /> : null })}
       {hotOnes.map(m => <circle key={m.id} cx={X(m.hb)} cy={Y(m.ivb)} r={7} fill={C.orange} fillOpacity={0.9} stroke={C.ink} strokeWidth={2} onClick={() => onOpen(m.id)} style={{ cursor: 'pointer' }}><title>{m.name}</title></circle>)}
-      {hotOnes.map(m => { const l = at(m.id); return l ? <text key={`t${m.id}`} x={l.x} y={l.y} textAnchor={l.anchor} fontSize="11" fontWeight={800} fill={C.ink} stroke="#fff" strokeWidth={3} paintOrder="stroke">{m.label}</text> : null })}
+      {hotOnes.map(m => { const l = at(m.id); return l ? <text key={`t${m.id}`} x={l.x} y={l.y} textAnchor={l.anchor} fontSize="11" fontWeight={800} fill={C.ink} stroke="var(--x9-card, #fff)" strokeWidth={3} paintOrder="stroke">{m.label}</text> : null })}
     </svg>
   )
 }

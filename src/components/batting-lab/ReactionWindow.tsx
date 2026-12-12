@@ -25,6 +25,7 @@
 // release -> the real human-reaction-time mark (paused, with the real
 // remaining distance shown), then reaction -> plate.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PitcherPitchLog } from '@/lib/pitcher-pitch-log'
 
@@ -80,8 +81,7 @@ export default function ReactionWindow() {
   useEffect(() => {
     if (!pitcher) return // effectiveLog derives null from pitcher below, no reset needed here
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcher.id}&season=${SEASON}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcher.id}&season=${SEASON}`)
       .then(json => { if (!cancelled) setLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setLog('error') })
     return () => { cancelled = true }

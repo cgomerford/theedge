@@ -40,11 +40,11 @@ export default function AcrossLevels({ pitcherId, type, pitchName, level, levelA
   const levels = usePitcherLevels(pitcherId)
   const lc = pitchName.toLowerCase()
   if (levels === undefined) return <div style={{ fontSize: 13, color: C.mute }}>Loading his shape at each level…</div>
-  if (levels === null) return <div style={{ fontSize: 13, color: '#5b5347' }}>His levels could not be read right now.</div>
+  if (levels === null) return <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>His levels could not be read right now.</div>
   const rows: Row[] = levels
     .flatMap(l => { const r = l.repertoire?.rows.find(x => x.pitchType === type); return r ? [{ level: l.level, season: l.season, r }] : [] })
     .sort((a, b) => PROGRESSION.indexOf(a.level) - PROGRESSION.indexOf(b.level))
-  if (rows.length === 0) return <div style={{ fontSize: 13, color: '#5b5347' }}>He has no tracked {lc}s at any level in the data.</div>
+  if (rows.length === 0) return <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>He has no tracked {lc}s at any level in the data.</div>
 
   const low = rows[0], high = rows[rows.length - 1]
   const moved = rows.length > 1 ? { velo: high.r.velo - low.r.velo, ivb: high.r.ivb - low.r.ivb, hb: high.r.hb - low.r.hb } : null
@@ -66,7 +66,7 @@ export default function AcrossLevels({ pitcherId, type, pitchName, level, levelA
               const tone = diff == null ? null : diff >= ABOUT_LEVEL_PTS ? 'good' : diff <= -ABOUT_LEVEL_PTS ? 'bad' : 'level'
               const arm = !isExhibition(lv)
               return (
-                <tr key={lv} style={{ background: lv === level ? '#FFF3EA' : undefined }}>
+                <tr key={lv} style={{ background: lv === level ? 'var(--x9-dk-FFF3EA, #FFF3EA)' : undefined }}>
                   <td style={{ ...td, fontWeight: 800 }}>{LEVEL_LABEL[lv]}{season ? <span style={{ color: C.mute, fontWeight: 600 }}> · {season}</span> : null}</td>
                   <td style={td}>{r.nPitches.toLocaleString()}</td>
                   <td style={td}><b>{r.velo.toFixed(1)}</b>{avg && <span style={{ color: C.mute, fontSize: 11.5 }}> avg {avg.velo.toFixed(1)}</span>}</td>
@@ -76,7 +76,7 @@ export default function AcrossLevels({ pitcherId, type, pitchName, level, levelA
                   <td style={td}>{whiff != null ? <b>{pc(whiff)}</b> : <span style={{ color: C.mute }}>pending</span>}<span style={{ color: C.mute, fontSize: 11.5 }}> {r.nWhiffs.toLocaleString()} of {r.nSwings.toLocaleString()}</span></td>
                   <td style={td}>
                     {diff == null || tone == null ? <span style={{ color: C.mute }}>{whiff == null ? 'too few swings' : 'no level average'}</span> : (
-                      <span style={{ background: tone === 'good' ? '#E3F3EC' : tone === 'bad' ? '#FBE6E1' : C.soft, color: tone === 'good' ? '#13694F' : tone === 'bad' ? '#A8391F' : '#5b5347', fontWeight: 800, borderRadius: 3, padding: '2px 8px' }}>
+                      <span style={{ background: tone === 'good' ? 'var(--x9-dk-E3F3EC, #E3F3EC)' : tone === 'bad' ? 'var(--x9-dk-FBE6E1, #FBE6E1)' : C.soft, color: tone === 'good' ? 'var(--x9-dk-13694F, #13694F)' : tone === 'bad' ? 'var(--x9-dk-A8391F, #A8391F)' : 'var(--x9-body, #5b5347)', fontWeight: 800, borderRadius: 3, padding: '2px 8px' }}>
                         {tone === 'level' ? 'about the same' : `${sg(diff)} pts`}
                       </span>
                     )}
@@ -88,7 +88,7 @@ export default function AcrossLevels({ pitcherId, type, pitchName, level, levelA
           </tbody>
         </table>
       </div>
-      <p style={{ fontSize: 13, color: '#3a352c', lineHeight: 1.55, margin: '10px 0 0' }}>
+      <p style={{ fontSize: 13, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.55, margin: '10px 0 0' }}>
         {moved == null
           ? <>He has thrown his {lc} at one level in the data ({LEVEL_LABEL[low.level]}), so there is no change to show yet. The row above sets his shape and his misses against that level’s average.</>
           : steady

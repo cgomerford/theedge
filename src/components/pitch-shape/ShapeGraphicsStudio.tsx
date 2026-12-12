@@ -22,8 +22,8 @@ const CHANGES: { k: 'velo' | 'ivb' | 'hb' | 'slot'; label: string; unit: string;
   { k: 'velo', label: 'Velocity', unit: 'mph', min: -4, max: 4, step: 0.5 }, { k: 'ivb', label: 'Ride', unit: 'in', min: -6, max: 6, step: 0.5 },
   { k: 'hb', label: 'Run', unit: 'in', min: -6, max: 6, step: 0.5 }, { k: 'slot', label: 'Arm angle', unit: '°', min: -15, max: 15, step: 1 },
 ]
-const btn: React.CSSProperties = { minHeight: 40, padding: '0 14px', borderRadius: 6, border: '1px solid #d8d2c4', background: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }
-const on: React.CSSProperties = { ...btn, background: '#1A1A1A', color: '#FAF8F3', borderColor: '#1A1A1A' }
+const btn: React.CSSProperties = { minHeight: 40, padding: '0 14px', borderRadius: 6, border: '1px solid var(--x9-dk-D8D2C4, #d8d2c4)', background: 'var(--x9-card, #fff)', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }
+const on: React.CSSProperties = { ...btn, background: 'var(--x9-ink, #1A1A1A)', color: 'var(--x9-cream, #FAF8F3)', borderColor: 'var(--x9-ink, #1A1A1A)' }
 
 export default function ShapeGraphicsStudio() {
   const [q, setQ] = useState('')
@@ -101,11 +101,11 @@ export default function ShapeGraphicsStudio() {
         <span style={{ width: 12 }} />
         <button type="button" style={size === 'landscape' ? on : btn} onClick={() => setSize('landscape')}>16:9 · 1200×675</button>
         <button type="button" style={size === 'portrait' ? on : btn} onClick={() => setSize('portrait')}>4:5 · 1080×1350</button>
-        <button type="button" disabled={!data || busy} onClick={() => void download()} style={{ ...btn, background: '#FF5722', color: '#fff', borderColor: '#FF5722', opacity: !data || busy ? 0.5 : 1 }}>{busy ? 'Exporting…' : 'Download PNG'}</button>
+        <button type="button" disabled={!data || busy} onClick={() => void download()} style={{ ...btn, background: 'var(--x9-orange, #FF5722)', color: 'var(--x9-card, #fff)', borderColor: 'var(--x9-orange, #FF5722)', opacity: !data || busy ? 0.5 : 1 }}>{busy ? 'Exporting…' : 'Download PNG'}</button>
       </div>
-      <div style={{ fontSize: 13, color: '#5b5347' }}>{KINDS.find(k => k.id === kind)?.blurb}</div>
+      <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>{KINDS.find(k => k.id === kind)?.blurb}</div>
       {kind === 'whatif' && (
-        <div style={{ display: 'flex', gap: '12px 24px', flexWrap: 'wrap', background: '#F1EEE6', borderRadius: 8, padding: 12 }}>
+        <div style={{ display: 'flex', gap: '12px 24px', flexWrap: 'wrap', background: 'var(--x9-dk-F1EEE6, #F1EEE6)', borderRadius: 8, padding: 12 }}>
           {CHANGES.map(c => (
             <label key={c.k} style={{ display: 'grid', gap: 2, fontSize: 12, fontWeight: 800, minWidth: 170 }}>{c.label.toUpperCase()}: {deltas[c.k] >= 0 ? '+' : '−'}{Math.abs(deltas[c.k])} {c.unit}
               <input type="range" min={c.min} max={c.max} step={c.step} value={deltas[c.k]} onChange={e => setDeltas(d => ({ ...d, [c.k]: Number(e.target.value) }))} />
@@ -113,12 +113,12 @@ export default function ShapeGraphicsStudio() {
           ))}
         </div>
       )}
-      {error && <div role="alert" style={{ color: '#A8391F', fontSize: 14 }}>{error}</div>}
-      {pid == null && <div style={{ color: '#5b5347', fontSize: 14 }}>Search for a pitcher to begin. The graphics use the same league data as the Pitch Shape Lab.</div>}
-      {data === undefined && <div style={{ color: '#8a8275', fontSize: 14 }}>Loading…</div>}
-      {data === null && pid != null && !error && <div style={{ color: '#5b5347', fontSize: 14 }}>No pitch shape on record for that pitcher yet.</div>}
+      {error && <div role="alert" style={{ color: 'var(--x9-dk-A8391F, #A8391F)', fontSize: 14 }}>{error}</div>}
+      {pid == null && <div style={{ color: 'var(--x9-body, #5b5347)', fontSize: 14 }}>Search for a pitcher to begin. The graphics use the same league data as the Pitch Shape Lab.</div>}
+      {data === undefined && <div style={{ color: 'var(--x9-dk-8A8275, #8a8275)', fontSize: 14 }}>Loading…</div>}
+      {data === null && pid != null && !error && <div style={{ color: 'var(--x9-body, #5b5347)', fontSize: 14 }}>No pitch shape on record for that pitcher yet.</div>}
       {data && (
-        <div style={{ width: dim.w * scale, height: dim.h * scale, border: '1px solid #d8d2c4', overflow: 'hidden', background: '#fff' }}>
+        <div style={{ width: dim.w * scale, height: dim.h * scale, border: '1px solid var(--x9-dk-D8D2C4, #d8d2c4)', overflow: 'hidden', background: 'var(--x9-card, #fff)' }}>
           <div ref={stage} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: dim.w, height: dim.h }}>
             <ShapeGraphic key={`${kind}-${size}-${data.pitchType}`} d={data} kind={kind} size={size} />
           </div>

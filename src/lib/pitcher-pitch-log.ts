@@ -75,11 +75,17 @@ export type RawPitch = {
   traj: number[] | null
   stand: 'L' | 'R' | null // the batter's side
   topBot: 'T' | 'B' | null // top or bottom of the inning: the top means the away team is batting
+  // Savant home_team / away_team, read off the side batting (top = away). Optional: logs cached before 2026-12-08 lack it. Pro-only in /api/mlb/pitch-log.
+  opp?: string | null
+  tto?: number | null // Savant n_thruorder_pitcher: 1 = the first time this hitter has faced him in the game. Pro-only, like opp.
+  spinAxis?: number | null // Savant spin_axis, degrees (180 = pure backspin from the catcher's view)
   // Results on a pitch that ended the plate appearance (null otherwise). woba: Savant's woba_value; xwoba: expected value from exit speed and angle on a ball in play; wobaDen: woba_denom (1 for a plate appearance that counts).
   woba: number | null; xwoba: number | null; wobaDen: number | null
   exitVelo: number | null
-  // Only on a batter's pitches seen through src/lib/lab-log.ts (the Batting Lab): launch angle, bat speed and swing length, null on a pitcher's log.
+  // Launch angle on a ball in play (pitcher logs parsed from 2026-12-08 on; older cached logs lack it). Bat speed and swing length only on a batter's pitches seen through src/lib/lab-log.ts.
   launchAngle?: number | null
+  // Savant launch_speed_angle: the batted-ball class from exit speed and angle, 1 to 6; 6 = a barrel. Pitcher logs parsed from 2026-12-08 on.
+  lsa?: number | null
   // Where a ball in play landed (Savant hc_x / hc_y, 0 to 250 with home plate near 125, 205) and its batted-ball type; null on a pitch that was not put in play.
   hcX?: number | null; hcY?: number | null; bbType?: string | null
   batSpeed?: number | null
@@ -116,7 +122,7 @@ function parseCSVLine(line: string): string[] {
   return cells
 }
 
-async function resolveBatters(ids: number[]): Promise<{ names: Record<number, string>; active: Record<number, boolean> }> {
+export async function resolveBatters(ids: number[]): Promise<{ names: Record<number, string>; active: Record<number, boolean> }> {
   if (ids.length === 0) return { names: {}, active: {} }
   try {
     // MLB's /people endpoint caps how many ids one request handles well —
@@ -203,8 +209,9 @@ export async function getPitcherPitchLog(pitcherId: number, season = SEASON_FALL
   const iTraj = ['vx0', 'vy0', 'vz0', 'ax', 'ay', 'az', 'release_pos_y'].map(idx)
   const iThrows = idx('p_throws')
   const iPfxX = idx('pfx_x'), iPfxZ = idx('pfx_z')
-  const iTopBot = idx('inning_topbot')
+  const iTopBot = idx('inning_topbot'), iHome = idx('home_team'), iAway = idx('away_team'), iTto = idx('n_thruorder_pitcher'), iAxis = idx('spin_axis')
   const iStand = idx('stand'), iWv = idx('woba_value'), iXw = idx('estimated_woba_using_speedangle'), iWd = idx('woba_denom'), iEv = idx('launch_speed'), iHcX = idx('hc_x'), iHcY = idx('hc_y'), iBbt = idx('bb_type')
+  const iLA = idx('launch_angle'), iLsa = idx('launch_speed_angle')
   const cellNum = (i: number, cells: string[]) => (i !== -1 && cells[i] !== '' && cells[i] !== 'null' && Number.isFinite(Number(cells[i])) ? Number(cells[i]) : null)
   let throws: 'L' | 'R' | null = null
   if (iDate === -1 || iPitchType === -1 || iPlateX === -1 || iPlateZ === -1) return null
@@ -279,8 +286,10 @@ export async function getPitcherPitchLog(pitcherId: number, season = SEASON_FALL
       extension: Number.isNaN(extension) ? null : extension,
       traj, pfx,
       topBot: iTopBot !== -1 ? (cells[iTopBot] === 'Top' ? 'T' : cells[iTopBot] === 'Bot' ? 'B' : null) : null,
+      opp: iTopBot === -1 ? null : cells[iTopBot] === 'Top' ? (cells[iAway] || null) : cells[iTopBot] === 'Bot' ? (cells[iHome] || null) : null,
+      tto: cellNum(iTto, cells), spinAxis: cellNum(iAxis, cells),
       stand: iStand !== -1 && (cells[iStand] === 'L' || cells[iStand] === 'R') ? (cells[iStand] as 'L' | 'R') : null,
-      woba: cellNum(iWv, cells), xwoba: cellNum(iXw, cells), wobaDen: cellNum(iWd, cells), exitVelo: cellNum(iEv, cells), hcX: cellNum(iHcX, cells), hcY: cellNum(iHcY, cells), bbType: iBbt !== -1 && cells[iBbt] ? cells[iBbt] : null,
+      woba: cellNum(iWv, cells), xwoba: cellNum(iXw, cells), wobaDen: cellNum(iWd, cells), exitVelo: cellNum(iEv, cells), launchAngle: cellNum(iLA, cells), lsa: cellNum(iLsa, cells), hcX: cellNum(iHcX, cells), hcY: cellNum(iHcY, cells), bbType: iBbt !== -1 && cells[iBbt] ? cells[iBbt] : null,
       effectiveSpeed: Number.isNaN(effectiveSpeed) ? null : effectiveSpeed,
     })
   }

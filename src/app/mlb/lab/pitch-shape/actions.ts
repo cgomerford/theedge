@@ -26,6 +26,7 @@ import { FREE_SANDBOX_TYPES, PITCH_NAMES, type Hand, type ShapeBin } from '@/lib
 import { handsOf, mergeBoards, type ViewHand } from '@/components/pitch-shape/bothHands'
 import { limitsFor } from '@/lib/milb-shape/limits'
 import { isMilb, parseLevel } from '@/lib/milb-shape/levels'
+import { latestMlbSeason } from '@/lib/pitch-shape/season'
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback }
 const cleanFilter = (f: Partial<BinFilter> | undefined): BinFilter => ({
@@ -270,7 +271,7 @@ export async function pitcherYears(input: { id: number; type: string; level: str
   if (g !== 'ok') return { ok: false, error: g }
   const level = parseLevel(input.level)
   const pro = await isProViewer()
-  const to = new Date().getFullYear()
+  const to = await latestMlbSeason()
   const years = Array.from({ length: to - YEARS_FROM + 1 }, (_, i) => YEARS_FROM + i)
   const reps = await Promise.all(years.map(y => getPitcherRepertoire(id, y, pro, level)))
   const rows: YearRow[] = []
@@ -359,7 +360,7 @@ export async function pitcherMonths(input: { id: number; type: string }): Promis
   if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'bad' }
   const g = await gate(input.type, 'R')
   if (g !== 'ok') return { ok: false, error: g }
-  const now = new Date().getFullYear()
+  const now = await latestMlbSeason()
   const out: { season: number; months: MonthRow[] }[] = []
   for (const season of [now - 1, now]) {
     const byType = await getPitchViewMonths(id, season)
@@ -376,6 +377,6 @@ export async function pitcherWhy(input: { id: number; type: string; level: strin
   if (!Number.isInteger(id) || id <= 0 || !(input.type in PITCH_NAMES)) return { ok: false, error: 'bad' }
   if (parseLevel(input.level) !== 'mlb') return { ok: false, error: 'bad' }
   if (!(await isProViewer())) return { ok: false, error: 'pro' }
-  const half = num(input.half, 0.5, 2, 1), season = new Date().getFullYear()
+  const half = num(input.half, 0.5, 2, 1), season = await latestMlbSeason()
   return { ok: true, why: await getWhy(id, season, input.type, half, half), season }
 }

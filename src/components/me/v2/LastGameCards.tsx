@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { LastGameShape, Pair } from '@/lib/follows/last-game-shape'
 import { C, GREY, NUMS, SANS } from '../ui'
+import { plural } from '@/lib/formatters'
 
 export type FantasyLine = { id: number; name: string; date: string; line: string; kind: string; pts: number | null; href: string }
 const KEY = 'x9.me.v2.fantasy'
@@ -57,7 +58,7 @@ export default function LastGameCards({ shapes, locked, fantasy, isPro, followin
             <article key={s.pitcherId} style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                 <b style={{ fontSize: 17, letterSpacing: '-0.01em' }}>{s.name}</b>
-                <span style={{ fontSize: 12.5, color: GREY, ...NUMS }}>{date(s.gameDate)} · {s.pitches} pitches</span>
+                <span style={{ fontSize: 12.5, color: GREY, ...NUMS }}>{date(s.gameDate)} · {plural(s.pitches, 'pitch', 'pitches')}</span>
               </div>
               <div style={{ overflowX: 'auto', marginTop: 6 }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>

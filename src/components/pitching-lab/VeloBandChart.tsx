@@ -7,6 +7,7 @@
 // tab (below the pitch-mix donut) since that's where usage/mix context
 // already lives; same real per-pitch log as everywhere else in this app.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts'
 import { pitchColor } from '@/lib/mlb'
@@ -51,8 +52,7 @@ export default function VeloBandChart({ pitcherId }: { pitcherId: number }) {
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
       .then(json => { if (!cancelled) setLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setLog('error') })
     return () => { cancelled = true }

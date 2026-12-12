@@ -31,10 +31,10 @@ export default function TranslationBanner({ t, levelLabel }: { t: Translation | 
       <summary style={{ cursor: 'pointer', display: 'flex', gap: '2px 12px', alignItems: 'baseline', flexWrap: 'wrap', minHeight: 30 }}>
         <span style={{ fontSize: 10, letterSpacing: '.12em', fontWeight: 800, color: tone.fg, textTransform: 'uppercase' }}>Carry from {levelLabel} to MLB?</span>
         <span style={{ fontSize: 14, fontWeight: 700, color: C.ink, lineHeight: 1.4 }}>{t.headline}</span>
-        <span style={{ fontSize: 11.5, color: '#5b5347' }}>(the numbers)</span>
+        <span style={{ fontSize: 11.5, color: 'var(--x9-body, #5b5347)' }}>(the numbers)</span>
       </summary>
-      {t.reasons.length > 0 && <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 13, lineHeight: 1.5, color: '#3a352c' }}>{t.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
-      <div style={{ fontSize: 11.5, color: '#5b5347', marginTop: 6, lineHeight: 1.45 }}>This compares what has already happened: pitches shaped like his at {levelLabel} against MLB pitches with the same movement. It is not a forecast of how he would pitch in MLB: command, deception and sequencing stay his own.</div>
+      {t.reasons.length > 0 && <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}>{t.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
+      <div style={{ fontSize: 11.5, color: 'var(--x9-body, #5b5347)', marginTop: 6, lineHeight: 1.45 }}>This compares what has already happened: pitches shaped like his at {levelLabel} against MLB pitches with the same movement. It is not a forecast of how he would pitch in MLB: command, deception and sequencing stay his own.</div>
     </details>
   )
 }

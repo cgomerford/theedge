@@ -23,6 +23,7 @@ import { labPath, playerPath } from '@/lib/player-slug'
 import { C, DISPLAY, SANS } from '@/components/team/ui'
 import PitchTunnelSimulator, { type TunnelPitcher } from './PitchTunnelSimulator'
 import ParkSprayCard, { type ParkProfileData } from './ParkSprayCard'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 const NAVY = '#0D3B66'
 const BORDER = '#ECE8E0'
@@ -724,7 +725,7 @@ export default function EditorialGamePreviewClient({ data }: { data: EditorialGa
                   >
                     Upgrade to Pro · Full zone maps &amp; sequencing →
                   </Link>
-                ) : (
+                ) : PRERELEASE_HIDDEN ? null : (   // the Game Plan is held back from the live site for now (src/lib/release-flags.ts)
                   <Link
                     href={`/mlb/lab/sequencing/game-plan/${data.gamePk}`}
                     style={{

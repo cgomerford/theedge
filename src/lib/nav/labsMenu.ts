@@ -12,6 +12,8 @@
 // Every href is clickable, including 'soon' items — they must resolve to a stub page,
 // never a dead link. Stub routes for the 'soon' items still need to be created.
 
+import { COMING_SOON_LABS, HIDDEN_PITCHING_TABS, PRERELEASE_HIDDEN } from '@/lib/release-flags'
+
 export type LabStatus = 'live' | 'new' | 'soon'
 /** which header menu a lab sits under: Pitching Tools, Batting Tools or Team Centric Tools */
 export type LabGroup = 'pitching' | 'batting' | 'team'
@@ -36,7 +38,7 @@ export type LabsMenuItem = {
   art?: 'shape' | 'zones' | 'bars' | 'field' | 'chat'
 }
 
-export const LABS_MENU: LabsMenuItem[] = [
+const ALL_LABS: LabsMenuItem[] = [
   {
     label: 'Pitching Lab', group: 'pitching', href: '/mlb/lab/pitching-lab', status: 'live',
     question: 'How does he get hitters out?', opener: 'Choose any pitcher: what he throws, where he throws it, how each pitch moves and what he does in each count. Every number shows its sample.',
@@ -75,6 +77,12 @@ export const LABS_MENU: LabsMenuItem[] = [
     blurb: 'Any club\'s rotation as a dashboard: fastball speed, pitch counts, rest and arm slot for each starter, with the signals that point to fatigue.',
   },
   {
+    label: 'Bullpen Lab', group: 'team', href: '/mlb/lab/bullpen', status: 'new', badge: 'Pro',
+    question: 'How did each club chain its bullpen?', opener: 'Who handed the ball to whom, in which innings and situations, and whether relievers came in for the handedness matchup or the high-pressure spots.',
+    tabs: ['Relay web', 'MLB view'],
+    blurb: 'Any club\'s relay web: who handed the ball to whom and in which innings, the situations and pressure behind each handoff, and which clubs chased the platoon matchup.',
+  },
+  {
     label: 'Three True Outcomes Lab', group: 'batting', href: '/mlb/lab/true-outcomes', status: 'new',
     question: 'How much do strikeouts, walks and home runs explain?', opener: 'Every hitter placed between the three outcomes no fielder touches, on one map you can repaint with other measures.',
     tabs: ['The triangle', 'Every measure', 'What explains production', 'Trait or result', 'Leaderboard'],
@@ -108,5 +116,11 @@ export const LABS_MENU: LabsMenuItem[] = [
     blurb: 'Ask a plain-English question about any pitcher, hitter or matchup and get an answer built from the same Statcast data behind the labs.',
   },
 ]
+
+// On the live site, labs held back for now (src/lib/release-flags.ts) read "Coming soon", and the Pitching Lab's hidden tabs leave its tab list.
+const HIDDEN_TAB_LABELS = new Set(HIDDEN_PITCHING_TABS.map(s => ({ shape: 'Shape', similar: 'Similar pitchers', levels: 'Levels' } as Record<string, string>)[s]))
+export const LABS_MENU: LabsMenuItem[] = !PRERELEASE_HIDDEN ? ALL_LABS : ALL_LABS.map(i =>
+  COMING_SOON_LABS.includes(i.href) ? { ...i, status: 'soon' as const, badge: 'Coming soon' }
+  : i.href === '/mlb/lab/pitching-lab' && i.tabs ? { ...i, tabs: i.tabs.filter(t => !HIDDEN_TAB_LABELS.has(t)) } : i)
 
 export const STATUS_LABEL: Record<LabStatus, string> = { live: 'Live', new: 'New', soon: 'We are working on it' }

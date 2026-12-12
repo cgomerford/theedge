@@ -16,6 +16,10 @@ import { MLB_TEAMS } from '@/lib/teams'
 import type { MlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 import { PitchingLabProvider, usePitchingLabData } from '@/lib/pitching-lab-context'
 import LabLevelBar from '@/components/pitching-lab/LabLevelBar'
+import { HIDDEN_PITCHING_TABS, PRERELEASE_HIDDEN } from '@/lib/release-flags'
+
+/** Tabs held back from the live site (src/lib/release-flags.ts). */
+const LIVE_TABS = PRERELEASE_HIDDEN ? PITCHING_LAB_TABS.filter(t => !HIDDEN_PITCHING_TABS.includes(t.seg)) : PITCHING_LAB_TABS
 
 /** The tabs that read a level: they show the Pitching Lab's level selector. */
 const LEVEL_TABS = ['location', 'sequencing', 'levels']
@@ -42,8 +46,8 @@ function PitchingWorkspace({
   const base = pathname.split('/').slice(0, 5).join('/') || `/mlb/lab/pitching-lab/${playerId}`
   const name = data?.name ?? playerName
   const shown = minorsOnly
-    ? PITCHING_LAB_TABS.filter(t => t.seg === '' || t.seg === 'shape' || (hasMilbShape && (LEVEL_TABS.includes(t.seg) || t.seg === 'similar')))
-    : PITCHING_LAB_TABS
+    ? LIVE_TABS.filter(t => t.seg === '' || t.seg === 'shape' || t.seg === 'career' || (hasMilbShape && (LEVEL_TABS.includes(t.seg) || t.seg === 'similar')))
+    : LIVE_TABS
   const activeSeg = PITCHING_LAB_TABS.find(t => (t.seg ? `${base}/${t.seg}` : base) === pathname)?.seg ?? ''
   const tabOrder = shown.map(t => t.seg)
 

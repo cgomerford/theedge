@@ -21,7 +21,7 @@ export default function RangeSlider({ label, unit, min, max, step = 1, value, on
   const nBars = hist?.length ?? 0
   return (
     <div style={{ fontVariantNumeric: 'tabular-nums' }}>
-      <style>{`.rs-in{position:absolute;left:0;right:0;width:100%;margin:0;height:22px;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}.rs-in::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:18px;height:18px;border-radius:50%;background:#1A1A1A;border:2px solid #fff;box-shadow:0 0 0 1px #1A1A1A;cursor:grab}.rs-in::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border-radius:50%;background:#1A1A1A;border:2px solid #fff;cursor:grab}.rs-in::-webkit-slider-runnable-track{background:none}.rs-in::-moz-range-track{background:none}.rs-in:focus-visible::-webkit-slider-thumb{outline:2px solid #FF5722;outline-offset:2px}`}</style>
+      <style>{`.rs-in{position:absolute;left:0;right:0;width:100%;margin:0;height:22px;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}.rs-in::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:18px;height:18px;border-radius:50%;background:var(--x9-ink, #1A1A1A);border:2px solid var(--x9-card, #fff);box-shadow:0 0 0 1px var(--x9-ink, #1A1A1A);cursor:grab}.rs-in::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border-radius:50%;background:var(--x9-ink, #1A1A1A);border:2px solid var(--x9-card, #fff);cursor:grab}.rs-in::-webkit-slider-runnable-track{background:none}.rs-in::-moz-range-track{background:none}.rs-in:focus-visible::-webkit-slider-thumb{outline:2px solid var(--x9-orange, #FF5722);outline-offset:2px}`}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
         <span style={{ fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: C.mute, textTransform: 'uppercase' }}>{label}</span>
         <b style={{ fontSize: 13.5 }}>{lo === min && hi === max ? `All (${min}–${max} ${unit})` : `${lo}–${hi} ${unit}`}</b>
@@ -32,7 +32,7 @@ export default function RangeSlider({ label, unit, min, max, step = 1, value, on
             {hist!.map((n, i) => {
               const from = bandWidth != null ? min + i * bandWidth : min + (i * (max - min)) / Math.max(1, nBars - 1)
               const on = bandWidth != null ? from >= lo && from + bandWidth <= hi : from >= lo && from <= hi
-              return <span key={i} style={{ flex: 1, height: `${Math.max(2, (n / peak) * 100)}%`, background: on ? '#8a8275' : '#e3dfd3', borderRadius: '2px 2px 0 0' }} />
+              return <span key={i} style={{ flex: 1, height: `${Math.max(2, (n / peak) * 100)}%`, background: on ? 'var(--x9-dk-8A8275, #8a8275)' : '#e3dfd3', borderRadius: '2px 2px 0 0' }} />
             })}
           </div>
         )}

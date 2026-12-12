@@ -15,6 +15,7 @@
 // retired/inactive ones. Career pulls are fetched lazily, once, the first
 // time either career scope is selected.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import type { PitcherPitchLog } from '@/lib/pitcher-pitch-log'
 
@@ -48,8 +49,7 @@ export default function TopBattersFaced({ pitcherId }: { pitcherId: number }) {
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
       .then(json => { if (!cancelled) setSeasonLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setSeasonLog('error') })
     return () => { cancelled = true }
@@ -60,8 +60,7 @@ export default function TopBattersFaced({ pitcherId }: { pitcherId: number }) {
   useEffect(() => {
     if (scope === 'current' || careerLog !== null) return
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}&range=career`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}&range=career`)
       .then(json => { if (!cancelled) setCareerLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setCareerLog('error') })
     return () => { cancelled = true }

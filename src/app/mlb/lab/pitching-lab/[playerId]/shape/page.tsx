@@ -19,6 +19,8 @@ import { getPitcherRepertoire } from '@/lib/pitch-shape/data'
 import { seasonFor } from '@/lib/pitch-shape/cells-for'
 import { isProViewer } from '@/lib/require-pro'
 import { LEVELS, parseLevel, type Level } from '@/lib/milb-shape/levels'
+import { redirect } from 'next/navigation'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 async function sampleShape() {
   const data = demoSnapshot<Awaited<ReturnType<typeof getShapeLabData>>>('shape')   // stored sample, never a live read
@@ -27,6 +29,7 @@ async function sampleShape() {
 
 export default async function ShapeTab({ params, searchParams }: { params: Promise<{ playerId: string }>; searchParams: Promise<SP> }) {
   const { playerId } = await params
+  if (PRERELEASE_HIDDEN) redirect(`/mlb/lab/pitching-lab/${playerId}`)   // tab held back from the live site (src/lib/release-flags.ts)
   const sp = await searchParams
   const person = await getMlbPerson(Number(playerId))
   const name = person?.fullName ?? 'this player'

@@ -108,27 +108,27 @@ export default function ShapeLab({ data, isPro }: { data: ShapeLabData; isPro: b
           </>) },
           { id: 'map', label: 'League map', question: `Where does his ${lc} land among every ${lc} in the league, and what does the league do against that spot?`, node: (<>
         <details style={{ marginBottom: 14 }}><summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 13.5, color: C.orange }}>Where this comes from</summary><Card title="Where this comes from" style={{ marginTop: 8 }}>
-          <p style={{ color: '#3a352c', fontSize: 14, lineHeight: 1.6, margin: '0 0 8px' }}>
+          <p style={{ color: 'var(--x9-dk-3A352C, #3a352c)', fontSize: 14, lineHeight: 1.6, margin: '0 0 8px' }}>
             <b>A pitch is, first, a shape:</b> speed, movement, release and arm angle. Pitches with the same shape have tended to get similar results, so the fair comparison for his {lc} is every other {lc} shaped like it. That is the same core move behind Statcast’s movement leaderboard (movement judged against pitches at a similar velocity and release point), MLB.com’s pitch-similarity work, FanGraphs’ Stuff+ and SABR research that groups pitches by shape.
           </p>
-          <p style={{ color: '#5b5347', fontSize: 12.5, lineHeight: 1.55, margin: '0 0 8px' }}>
+          <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 12.5, lineHeight: 1.55, margin: '0 0 8px' }}>
             Clubs keep their own pitch models private, so we only cite public work. Shape is not everything: command, deception and sequencing are not in the map. It describes what happened; it does not predict.
           </p>
           <Link href="/mlb/lab/pitch-map" style={{ color: C.orange, fontWeight: 700, fontSize: 13 }}>Read where this comes from, with the sources →</Link>
         </Card></details>
         <div style={{ display: 'grid', gap: 14 }}>
           <Card title="Movement map · 0.1 in">
-            <p style={{ color: '#5b5347', fontSize: 13, margin: '0 0 12px' }}>Every league {lc} by how it moves, in 0.1-inch boxes, coloured by whiffs per swing. His pitches go on top as dots, so you can see where they are grouped and what the league has done from that spot.</p>
+            <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13, margin: '0 0 12px' }}>Every league {lc} by how it moves, in 0.1-inch boxes, coloured by whiffs per swing. His pitches go on top as dots, so you can see where they are grouped and what the league has done from that spot.</p>
             <MovementHeat pitchType={P.pitchType} pitchName={name} hand={data.hand} avg={{ hb: cur.hb, ivb: cur.ivb, sdHb: cur.sdHb, sdIvb: cur.sdIvb }} points={P.points} season={data.season} isPro={isPro} pitcherId={data.pitcherId} />
           </Card>
           <details style={{ minWidth: 0 }}><summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 13.5, color: C.orange, marginBottom: 8 }}>More detail: outcome profile and arm-angle slots</summary><div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
             <Card title="Outcome profile">
-              <p style={{ color: '#5b5347', fontSize: 13, margin: '0 0 12px' }}>Separates “the shape misses bats” from “the shape suppresses damage”. Neighborhood vs league average for {lc}s.</p>
+              <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13, margin: '0 0 12px' }}>Separates “the shape misses bats” from “the shape suppresses damage”. Neighborhood vs league average for {lc}s.</p>
               <OutcomeBars look={L} league={league} />
               <Foot>Black tick = league average for this pitch type. Each row has its own sample gate.</Foot>
             </Card>
             <Card title="Slot context">
-              <p style={{ color: '#5b5347', fontSize: 13, margin: '0 0 12px' }}>The same shape from other arm angles. Ride reads differently from a 30° slot than a 60° slot.</p>
+              <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13, margin: '0 0 12px' }}>The same shape from other arm angles. Ride reads differently from a 30° slot than a 60° slot.</p>
               <SlotStrip reads={slots} />
             </Card>
           </div></details>
@@ -181,7 +181,7 @@ export default function ShapeLab({ data, isPro }: { data: ShapeLabData; isPro: b
           <>
             <div className="ps-shift">
               {([['Velocity (mph)', P.prev.velo, cur.velo, 1], ['Induced vert. (in)', P.prev.ivb, cur.ivb, 1], ['Horiz. break (in)', P.prev.hb, cur.hb, 1], ['Arm angle (°)', P.prev.slot, cur.slot, 0]] as [string, number, number, number][]).map(([k, a, b, d]) => (
-                <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, background: '#fff' }}>
+                <div key={k} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, background: 'var(--x9-card, #fff)' }}>
                   <div style={{ fontSize: 10, letterSpacing: '.12em', fontWeight: 700, color: C.mute, textTransform: 'uppercase' }}>{k}</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 3 }}>
                     <span style={{ color: C.faint, fontSize: 15, fontWeight: 600 }}>{a.toFixed(d)}</span><span>→</span><b style={{ fontSize: 24, fontWeight: 800 }}>{b.toFixed(d)}</b>
@@ -193,7 +193,7 @@ export default function ShapeLab({ data, isPro }: { data: ShapeLabData; isPro: b
             </div>
             <div className="ps-grid2e" style={{ marginTop: 14 }}>
               <Card title="Same neighborhood, two seasons">
-                <p style={{ color: '#5b5347', fontSize: 13, margin: '0 0 12px' }}>Whiff% of the bin his average shape fell in each year.</p>
+                <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13, margin: '0 0 12px' }}>Whiff% of the bin his average shape fell in each year.</p>
                 <table className="ps-tbl"><tbody>
                   <tr><td>{data.prevSeason} shape</td><td className="r"><b>{pct(Lprev?.whiff.value ?? null)}</b></td><td className="r">n = {fmtN(Lprev?.swings ?? 0)}</td></tr>
                   <tr><td>{data.season} shape</td><td className="r"><b>{pct(L.whiff.value)}</b></td><td className="r">n = {fmtN(L.swings)}</td></tr>
@@ -208,7 +208,7 @@ export default function ShapeLab({ data, isPro }: { data: ShapeLabData; isPro: b
                         <LineChart data={monthly} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
                           <XAxis dataKey="label" tick={{ fontSize: 10, fill: C.mute }} tickLine={false} axisLine={false} />
                           <YAxis domain={['dataMin - 0.5', 'dataMax + 0.5']} hide />
-                          <Line type="monotone" dataKey="velo" stroke={C.orange} strokeWidth={2} dot={{ r: 3.5, fill: C.orange, stroke: '#fff', strokeWidth: 1.5 }} isAnimationActive={false} />
+                          <Line type="monotone" dataKey="velo" stroke={C.orange} strokeWidth={2} dot={{ r: 3.5, fill: C.orange, stroke: 'var(--x9-card, #fff)', strokeWidth: 1.5 }} isAnimationActive={false} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
@@ -228,14 +228,14 @@ export default function ShapeLab({ data, isPro }: { data: ShapeLabData; isPro: b
         <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 13.5, color: C.orange }}>How this is measured</summary>
         <div style={{ marginTop: 8 }}>
         <Card>
-          <p style={{ color: '#5b5347', fontSize: 13.5, margin: '6px 0' }}><b style={{ color: C.ink }}>Neighborhood lookup.</b> We take the bin his average shape falls in, plus one bin either side in velocity (1 mph), IVB (2 in) and HB (2 in) — at most 27 bins, same pitch type, hand and arm-slot band (10°). Bins closer to his shape count a little more. Rates come from summed counts, never from averaging rates.</p>
+          <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13.5, margin: '6px 0' }}><b style={{ color: C.ink }}>Neighborhood lookup.</b> We take the bin his average shape falls in, plus one bin either side in velocity (1 mph), IVB (2 in) and HB (2 in) — at most 27 bins, same pitch type, hand and arm-slot band (10°). Bins closer to his shape count a little more. Rates come from summed counts, never from averaging rates.</p>
           <div className="ps-gates">
             {[[`${GATE.swings} swings`, 'before we show whiff%'], [`${GATE.pitches} pitches`, 'before we show CSW%'], [`${GATE.bbe} batted balls`, 'before we show xwOBA on contact']].map(([b, s]) => (
-              <div key={b} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 12px', background: '#fff' }}><b style={{ fontSize: 20, fontWeight: 800, display: 'block' }}>{b}</b><span style={{ fontSize: 11, color: C.mute }}>{s}</span></div>
+              <div key={b} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 12px', background: 'var(--x9-card, #fff)' }}><b style={{ fontSize: 20, fontWeight: 800, display: 'block' }}>{b}</b><span style={{ fontSize: 11, color: C.mute }}>{s}</span></div>
             ))}
           </div>
-          <p style={{ color: '#5b5347', fontSize: 13.5, margin: '6px 0' }}>If a neighborhood is too thin we widen to ±2 bins and say so. If it is still too thin we show an empty state — no number.</p>
-          <p style={{ color: '#5b5347', fontSize: 13.5, margin: '6px 0' }}><b style={{ color: C.ink }}>How closely this description matches what happened.</b> Two public checks, recomputed by the validation job:</p>
+          <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13.5, margin: '6px 0' }}>If a neighborhood is too thin we widen to ±2 bins and say so. If it is still too thin we show an empty state — no number.</p>
+          <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13.5, margin: '6px 0' }}><b style={{ color: C.ink }}>How closely this description matches what happened.</b> Two public checks, recomputed by the validation job:</p>
           <div className="ps-grid2e" style={{ marginTop: 8 }}>
             <Tile label="Stability across seasons" value={data.validation.stability ? `r = ${data.validation.stability.r.toFixed(2)}` : '—'} sub={data.validation.stability?.detail ?? 'Not computed yet'} />
             <Tile label="Match within a season" value={data.validation.within ? `r = ${data.validation.within.r.toFixed(2)}` : '—'} sub={data.validation.within?.detail ?? 'Not computed yet'} />

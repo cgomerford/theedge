@@ -42,6 +42,7 @@ export type RawBatterPitch = {
   szBot: number | null
   launchSpeed: number | null // real exit velo, only on balls in play
   launchAngle: number | null // real launch angle, only on balls in play
+  lsa?: number | null // Savant launch_speed_angle class 1-6 on a ball in play (6 = barrel); logs parsed from 2026-12-08 on
   hcX: number | null; hcY: number | null; bbType: string | null // where the ball in play landed (Savant hc_x / hc_y) and its type
   batSpeed: number | null // real, only on swings
   swingLength: number | null // real feet, only on swings — Savant's own definition: sweet-spot travel distance, downswing start to contact
@@ -164,7 +165,7 @@ async function fetchBatterPitchLog(batterId: number, season: number, level: Leve
   const iDesc = idx('description'), iEvents = idx('events')
   const iPitcher = idx('pitcher'), iPThrows = idx('p_throws')
   const iStand = idx('stand'), iSzTop = idx('sz_top'), iSzBot = idx('sz_bot')
-  const iLS = idx('launch_speed'), iLA = idx('launch_angle'), iHcX = idx('hc_x'), iHcY = idx('hc_y'), iBbt = idx('bb_type')
+  const iLS = idx('launch_speed'), iLA = idx('launch_angle'), iHcX = idx('hc_x'), iHcY = idx('hc_y'), iBbt = idx('bb_type'), iLsa = idx('launch_speed_angle')
   const iBatSpeed = idx('bat_speed'), iSwingLen = idx('swing_length')
   const iZone = idx('zone')
   const iBalls = idx('balls'), iStrikes = idx('strikes'), iInning = idx('inning')
@@ -224,6 +225,7 @@ async function fetchBatterPitchLog(batterId: number, season: number, level: Leve
       szBot: Number.isNaN(szBot) ? null : szBot,
       launchSpeed: Number.isNaN(launchSpeed) ? null : launchSpeed,
       launchAngle: Number.isNaN(launchAngle) ? null : launchAngle,
+      lsa: iLsa !== -1 && cells[iLsa] !== '' && Number.isFinite(Number(cells[iLsa])) ? Number(cells[iLsa]) : null,
       hcX: iHcX !== -1 && Number.isFinite(numOrNaN(cells[iHcX])) ? numOrNaN(cells[iHcX]) : null, hcY: iHcY !== -1 && Number.isFinite(numOrNaN(cells[iHcY])) ? numOrNaN(cells[iHcY]) : null, bbType: iBbt !== -1 && cells[iBbt] ? cells[iBbt] : null,
       batSpeed: Number.isNaN(batSpeed) ? null : batSpeed,
       swingLength: Number.isNaN(swingLength) ? null : swingLength,

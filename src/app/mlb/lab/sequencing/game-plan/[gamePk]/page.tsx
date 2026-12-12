@@ -13,6 +13,8 @@ import { Empty } from '@/components/team/ui'
 import { isSignedIn } from '@/lib/require-signup'
 import { getCardsForGame } from '@/lib/game-plan/data'
 import { pageMeta } from '@/lib/seo'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Game Plan Card',
@@ -22,6 +24,7 @@ export const metadata = pageMeta({
 export const dynamic = 'force-dynamic'
 
 export default async function GamePlanPage({ params, searchParams }: { params: Promise<{ gamePk: string }>; searchParams: Promise<{ pitcher?: string }> }) {
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/sequencing" />   // held back from the live site (src/lib/release-flags.ts)
   if (!(await isSignedIn())) {
     return <SignUpGate
       title="Sign up to open the Game Plan Card"

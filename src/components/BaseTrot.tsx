@@ -18,11 +18,14 @@ const LINES = [
 // home (50, 88), first (88, 50), second (50, 12), third (12, 50), a little rounded
 const PATH = 'M50 88 L88 50 L50 12 L12 50 L50 88'
 
-export default function BaseTrot({ what = 'the breakdown' }: { what?: string }) {
+/** `note` replaces the default "This one takes a few seconds." with what the wait is and how long it runs; past 3 seconds a running count of seconds shows, so a long read never looks stuck. */
+export default function BaseTrot({ what = 'the breakdown', note }: { what?: string; note?: string }) {
   const [i, setI] = useState(0)
+  const [secs, setSecs] = useState(0)
   useEffect(() => {
     const t = setInterval(() => setI(v => (v + 1) % LINES.length), 3200)
-    return () => clearInterval(t)
+    const start = Date.now(), s = setInterval(() => setSecs(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => { clearInterval(t); clearInterval(s) }
   }, [])
   return (
     <div role="status" aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: 16, background: C.soft, borderRadius: 6, padding: '14px 18px', margin: '8px 0' }}>
@@ -37,7 +40,7 @@ export default function BaseTrot({ what = 'the breakdown' }: { what?: string }) 
       </svg>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 800, color: C.ink }}>{LINES[i]}</div>
-        <div style={{ fontSize: 12.5, color: '#5b5347', marginTop: 2 }}>Reading {what}. This one takes a few seconds.</div>
+        <div style={{ fontSize: 13, color: C.body, marginTop: 4, lineHeight: 1.5 }}>Reading {what}. {note ?? 'This one takes a few seconds.'}{secs >= 3 && <span style={{ color: C.mute, fontVariantNumeric: 'tabular-nums' }}> · {secs}s</span>}</div>
       </div>
     </div>
   )

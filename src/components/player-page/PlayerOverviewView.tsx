@@ -201,12 +201,10 @@ export function LatestGame({ o }: { o: PlayerOverview }) {
       aria-label="Latest game"
       style={{
         background: SURFACE,
-        border: `1px solid ${LINE}`,
-        borderLeft: `4px solid ${ORANGE}`,
-        borderRadius: 12,
+        border: `2px solid ${ORANGE}`,   // one complete border, not a left accent (George, 2026-12-08)
+        borderRadius: 6,
         padding: '16px 20px',
         marginBottom: 22,
-        boxShadow: '0 6px 20px rgba(92, 68, 42, 0.04)',
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',

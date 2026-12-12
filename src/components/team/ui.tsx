@@ -17,7 +17,73 @@ import Link from 'next/link'
 import type { Metric } from '@/lib/team-profile'
 import { ordinal } from '@/lib/ordinal'
 
+/** Raw hex values of the light theme. Use only where CSS variables cannot be read: canvas drawing, OG images, emails, hex maths. */
+export const C_HEX = {
+  cream: '#FAF8F3',
+  card: '#FFFFFF',
+  surface: '#FFFFFF',
+  sand: '#F5F2EB',
+  line: '#ECE8E0',
+  lineStrong: '#E2DDD3',
+  soft: '#F4F1EA',
+  ink: '#231F1B',
+  body: '#5B5347',
+  mute: '#7B7266',
+  faint: '#9A9083',
+  orange: '#FF5722',
+  orangeText: '#C83B0E',
+  orangeTint: '#FFF4EF',
+  orangeBorder: '#F2D8CC',
+  blue: '#3F7CC4',
+  blueTint: '#EAF2FB',
+  blueText: '#245A99',
+  stone: '#B5AC9D',
+  yellow: '#FDE047',
+  good: '#1D9E75',
+  goodTint: '#E3F4EC',
+  goodText: '#137959',
+  bad: '#D4533B',
+  badTint: '#FBEAE4',
+  badText: '#9E3119',
+  onOrange: '#231F1B',
+} as const
+
+const v = (name: string, hex: string) => `var(--x9-${name}, ${hex})`
+
+/** Theme-aware colour tokens (CSS variables from globals.css, light or dark). Safe in inline styles, CSS strings and SVG fill/stroke.
+ *  Not for canvas or hex maths: use C_HEX there, or resolveColor() from '@/lib/theme' to read the live theme. */
 export const C = {
+  cream: v('cream', C_HEX.cream),
+  card: v('card', C_HEX.card),
+  surface: v('card', C_HEX.surface),
+  sand: v('sand', C_HEX.sand),
+  line: v('line', C_HEX.line),
+  lineStrong: v('line-strong', C_HEX.lineStrong),
+  soft: v('soft', C_HEX.soft),
+  ink: v('ink', C_HEX.ink),
+  body: v('body', C_HEX.body),
+  mute: v('mute', C_HEX.mute),
+  faint: v('faint', C_HEX.faint),
+  orange: v('orange', C_HEX.orange),
+  orangeText: v('orange-text', C_HEX.orangeText),
+  orangeTint: v('orange-tint', C_HEX.orangeTint),
+  orangeBorder: v('orange-border', C_HEX.orangeBorder),
+  blue: v('blue', C_HEX.blue),
+  blueTint: v('blue-tint', C_HEX.blueTint),
+  blueText: v('blue-text', C_HEX.blueText),
+  stone: v('stone', C_HEX.stone),
+  // Chart-only series accent (never use in UI chrome, pills, or badges)
+  yellow: v('yellow', C_HEX.yellow),
+  good: v('good', C_HEX.good),
+  goodTint: v('good-tint', C_HEX.goodTint),
+  goodText: v('good-text', C_HEX.goodText),
+  bad: v('bad', C_HEX.bad),
+  badTint: v('bad-tint', C_HEX.badTint),
+  badText: v('bad-text', C_HEX.badText),
+  onOrange: v('on-orange', C_HEX.onOrange),
+}
+
+const C_OLD_UNUSED = {
   cream: '#FAF8F3',
   card: '#FFFFFF',
   surface: '#FFFFFF',
@@ -56,6 +122,16 @@ export function percentileTone(pct: number): { bar: string; fg: string; bg: stri
   if (pct >= 67) return { bar: C.orange, fg: C.orangeText, bg: C.orangeTint }
   if (pct >= 34) return { bar: C.stone, fg: C.body, bg: C.sand }
   return { bar: C.blue, fg: C.blueText, bg: C.blueTint }
+}
+
+/** The five-band percentile ramp from DESIGN_SYSTEM §0.5 (0-9, 10-33, 34-66, 67-89, 90-99; higher always better).
+ *  percentileTone keeps the older three bands for the pages already using it. Token colours only. */
+export function percentileBand(pct: number): { bar: string; fg: string; bg: string } {
+  if (pct >= 90) return { bar: C.orangeText, fg: C.orangeText, bg: C.orangeTint }
+  if (pct >= 67) return { bar: C.orange, fg: C.orangeText, bg: C.orangeTint }
+  if (pct >= 34) return { bar: C.stone, fg: C.body, bg: C.sand }
+  if (pct >= 10) return { bar: C.blue, fg: C.blueText, bg: C.blueTint }
+  return { bar: C.blueText, fg: C.blueText, bg: C.blueTint }
 }
 
 export function rankTone(rank: number | null, of: number): { fg: string; bg: string; bar: string } {

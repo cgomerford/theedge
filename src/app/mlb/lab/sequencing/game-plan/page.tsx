@@ -15,6 +15,8 @@ import { getCardDates, getLatestCards } from '@/lib/game-plan/data'
 import { getCurrentSubscriber } from '@/lib/auth'
 import { etDate } from '@/lib/mlb-home-dashboard'
 import { pageMeta } from '@/lib/seo'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Game Plan Card',
@@ -28,6 +30,7 @@ const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:0
 const label = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 export default async function GamePlanIndex({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/sequencing" />   // held back from the live site (src/lib/release-flags.ts)
   if (!(await isSignedIn())) {
     return <SignUpGate
       title="Sign up to open the Game Plan Card"

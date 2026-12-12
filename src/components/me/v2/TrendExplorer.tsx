@@ -13,6 +13,7 @@ import { useMemo, useState } from 'react'
 import type { ShapeMonth, TrendGame } from '@/lib/follows/trend-data'
 import { PITCH_NAMES } from '@/lib/pitch-shape/model'
 import { C, GREY, NUMS, SANS } from '../ui'
+import { plural } from '@/lib/formatters'
 
 type Win = '5' | '10' | '20' | 'season'
 const WINS: [Win, string][] = [
@@ -535,7 +536,7 @@ function PitchSmallMultiple({
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: color }} />
           <b style={{ fontSize: 15, color: INK }}>{PITCH_NAMES[pitchType] ?? pitchType}</b>
-          <span style={{ fontSize: 11.5, color: GREY, ...NUMS }}>{totalN.toLocaleString()} pitches</span>
+          <span style={{ fontSize: 11.5, color: GREY, ...NUMS }}>{plural(totalN, 'pitch', 'pitches')}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, ...NUMS }}>
           <b style={{ fontSize: 16, color: INK }}>{last.toFixed(1)} {unit}</b>
@@ -734,7 +735,7 @@ function Fantasy({ games, isPitcher }: { games: TrendGame[]; isPitcher: boolean 
       {/* Summary hairline strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', borderTop: `1px solid ${LINE}`, borderBottom: `1px solid ${LINE}`, marginBottom: 14 }}>
         {[
-          { l: 'Season total', v: total.toFixed(1), s: `${rows.length} games` },
+          { l: 'Season total', v: total.toFixed(1), s: plural(rows.length, 'game') },
           { l: 'Per game', v: mean.toFixed(1), s: 'season average' },
           { l: 'Best outing', v: String(Math.max(...rows.map(r => r.fp as number))), s: 'single-game high' },
           { l: 'Latest', v: String(data[data.length - 1].pts), s: `${fmtDate(data[data.length - 1].date)} · ${data[data.length - 1].opp}` },

@@ -11,6 +11,7 @@
 //   - Arm angle by game, over the season — a real drift here is a
 //     mechanical/fatigue signal; a flat line means his slot hasn't moved.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import { ScatterChart, Scatter, LineChart, Line, XAxis, YAxis, ZAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts'
 import { pitchColor } from '@/lib/mlb'
@@ -30,8 +31,7 @@ export default function ReleaseChart({ pitcherId, hideScatter = false }: { pitch
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
       .then(json => { if (!cancelled) setLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setLog('error') })
     return () => { cancelled = true }

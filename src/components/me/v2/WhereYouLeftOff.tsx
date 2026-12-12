@@ -45,9 +45,12 @@ function timeAgo(iso: string): string {
 export default function WhereYouLeftOff({
   serverItems,
   variant = 'panel',
+  bare = false,
 }: {
   serverItems: JumpBackItem[]
   variant?: 'bar' | 'panel'
+  /** 'bar' only: no card chrome, for the v3 Nerve Center header. */
+  bare?: boolean
 }) {
   const [items, setItems] = useState<RecentVisit[]>(() => mergeRecent(serverItems, [], 6))
 
@@ -65,10 +68,10 @@ export default function WhereYouLeftOff({
         aria-label="Where you were last"
         style={{
           scrollMarginTop: 84,
-          background: '#FFFFFF',
-          border: `1px solid ${D.line}`,
+          background: bare ? 'transparent' : '#FFFFFF',
+          border: bare ? 'none' : `1px solid ${D.line}`,
           borderRadius: 6,
-          padding: '14px 18px',
+          padding: bare ? 0 : '14px 18px',
           fontFamily: SANS,
         }}
       >

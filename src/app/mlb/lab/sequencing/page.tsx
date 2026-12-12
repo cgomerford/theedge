@@ -17,6 +17,8 @@ import { getPitcherShape, getSeqBoard, getSeqDetail, getSeqEvents, MIN_SEQ, type
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import RecordView from '@/components/mlb-hub/RecordView'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Sequencing Lab',
@@ -26,6 +28,7 @@ export const metadata = pageMeta({
 export const dynamic = 'force-dynamic'
 
 export default async function SequencingLabPage({ searchParams }: { searchParams: Promise<{ pitcher?: string; split?: string }> }) {
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/sequencing" />   // held back from the live site (src/lib/release-flags.ts)
   if (!(await isSignedIn())) {
     return <SignUpGate
       title="Sign up to open the Sequencing Lab"

@@ -40,9 +40,9 @@ export default function ShapeCard({ d }: { d: ShapeCardData }) {
         </div>
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-        {d.shapeWord && <span style={{ background: '#FFE4D6', color: '#B83A0E', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{d.shapeWord}</span>}
-        {verdict && <span style={{ background: d.verdict === 'ahead' ? '#E3F3EC' : d.verdict === 'behind' ? '#FBE6E1' : '#F1EEE6', color: vcol, fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{verdict}{d.gap != null ? ` · ${d.gap >= 0 ? '+' : '−'}${Math.abs(d.gap).toFixed(2)} runs per 100` : ''}</span>}
-        {d.small && <span style={{ background: '#FFF4CC', color: '#7A5B00', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Small sample · {d.ownPitches.toLocaleString()} pitches</span>}
+        {d.shapeWord && <span style={{ background: 'var(--x9-dk-FFE4D6, #FFE4D6)', color: 'var(--x9-dk-B83A0E, #B83A0E)', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{d.shapeWord}</span>}
+        {verdict && <span style={{ background: d.verdict === 'ahead' ? 'var(--x9-dk-E3F3EC, #E3F3EC)' : d.verdict === 'behind' ? 'var(--x9-dk-FBE6E1, #FBE6E1)' : 'var(--x9-dk-F1EEE6, #F1EEE6)', color: vcol, fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{verdict}{d.gap != null ? ` · ${d.gap >= 0 ? '+' : '−'}${Math.abs(d.gap).toFixed(2)} runs per 100` : ''}</span>}
+        {d.small && <span style={{ background: 'var(--x9-dk-FFF4CC, #FFF4CC)', color: 'var(--x9-dk-7A5B00, #7A5B00)', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Small sample · {d.ownPitches.toLocaleString()} pitches</span>}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.15fr)', gap: 16, marginTop: 10, alignItems: 'start' }}>
         <div>
@@ -50,7 +50,7 @@ export default function ShapeCard({ d }: { d: ShapeCardData }) {
           <div style={{ fontSize: 9.5, color: C.mute, marginTop: 4, lineHeight: 1.3 }}>League {lc}s by movement, orange where hitters miss more than average. Dots are his pitches, the ring his average: {d.shape.ivb.toFixed(1)} in of ride, {d.shape.hb.toFixed(1)} in of run{d.shape.velo ? `, ${d.shape.velo.toFixed(1)} mph` : ''}.</div>
         </div>
         <div>
-          {whiff && <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.4, color: '#3a352c' }}><b style={{ color: C.ink }}>{whiff.his}</b> of swings miss his {lc}, against {whiff.shape} for league {lc}s shaped like his{d.leagueWhiff != null ? ` and ${(d.leagueWhiff * 100).toFixed(1)}% for the average ${lc}` : ''}.</p>}
+          {whiff && <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.4, color: 'var(--x9-dk-3A352C, #3a352c)' }}><b style={{ color: C.ink }}>{whiff.his}</b> of swings miss his {lc}, against {whiff.shape} for league {lc}s shaped like his{d.leagueWhiff != null ? ` and ${(d.leagueWhiff * 100).toFixed(1)}% for the average ${lc}` : ''}.</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'auto auto auto auto', gap: '4px 12px', fontSize: 12.5, fontVariantNumeric: 'tabular-nums', alignItems: 'baseline' }}>
             <span /><span style={{ ...k, textAlign: 'right' }}>Him</span><span style={{ ...k, textAlign: 'right' }}>Same shape</span><span style={{ ...k, textAlign: 'right' }}>League</span>
             {d.lines.map(l => (
@@ -63,13 +63,13 @@ export default function ShapeCard({ d }: { d: ShapeCardData }) {
             <div style={{ marginTop: 10 }}>
               <div style={{ ...k, marginBottom: 4 }}>What the data points to</div>
               <div style={{ display: 'grid', gap: 4 }}>
-                {reasons.map(r => <div key={r.id} style={{ background: STATUS[r.status].bg, borderRadius: 6, padding: '4px 9px', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 }}><b style={{ color: STATUS[r.status].fg }}>{r.label} · {STATUS[r.status].word}</b><span style={{ fontVariantNumeric: 'tabular-nums', color: '#3a352c' }}>{r.number}</span></div>)}
+                {reasons.map(r => <div key={r.id} style={{ background: STATUS[r.status].bg, borderRadius: 6, padding: '4px 9px', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 }}><b style={{ color: STATUS[r.status].fg }}>{r.label} · {STATUS[r.status].word}</b><span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--x9-dk-3A352C, #3a352c)' }}>{r.number}</span></div>)}
               </div>
             </div>
           )}
         </div>
       </div>
-      <div style={{ fontSize: 9.5, color: '#8A8275', marginTop: 10, lineHeight: 1.4 }}>
+      <div style={{ fontSize: 9.5, color: 'var(--x9-dk-8A8275, #8A8275)', marginTop: 10, lineHeight: 1.4 }}>
         “Same shape” is every league {lc} thrown {d.hand === 'R' ? 'right' : 'left'}-handed within 1 in of his average ride and run, {d.season}. For wOBA and xwOBA lower is better for the pitcher. {d.ownSwings.toLocaleString()} swings on his {lc}. Describes what has happened, not a forecast. Source: Baseball Savant.
       </div>
     </div>

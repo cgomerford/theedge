@@ -108,7 +108,7 @@ export default async function PitchShapeContent({ sp, base = '/mlb/lab/pitch-sha
     const s = q.toString()
     return `${base}${s ? `?${s}` : ''}`
   }
-  const card: React.CSSProperties = { background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 12 }
+  const card: React.CSSProperties = { background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 12 }
   const diff = (x: number, base: number) => `${x - base >= 0 ? '+' : '−'}${Math.abs(x - base).toFixed(1)} in`
 
   return (
@@ -153,7 +153,7 @@ export default async function PitchShapeContent({ sp, base = '/mlb/lab/pitch-sha
               lockedType(type) ? (
                 <div style={{ maxWidth: 520 }}><LockedCard title={`${PITCH_NAMES[type] ?? type} map`} /></div>
               ) : (
-                <section style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '16px 18px 14px' }}>
+                <section style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '16px 18px 14px' }}>
                   <b style={{ display: 'block', fontSize: 17, marginBottom: 12 }}>{rep ? `${rep.name}: ` : ''}{PITCH_NAMES[type] ?? type}, {handText} pitchers · {LEVEL_LABEL[level]}</b>
                   <LeagueHeatMap embedded={embedded} key={`${ui}|${level}|${type}|${hand}|${rep?.pitcherId ?? ''}`} payload={payload} summary={summary} focus={focus} type={type} pitchName={PITCH_NAMES[type] ?? type} hand={hand} level={level} levelName={LEVEL_LABEL[level]} ui={ui} team={team} tabInit={sp.tab} pitchTypes={types.map(t => ({ code: t, name: PITCH_NAMES[t] ?? t, locked: lockedType(t) }))} />
                 </section>
@@ -184,7 +184,7 @@ export default async function PitchShapeContent({ sp, base = '/mlb/lab/pitch-sha
               <section>
                 <div style={{ ...card, padding: '14px 18px', marginBottom: 14 }}>
                   <b style={{ display: 'block', fontSize: 17, marginBottom: 4 }}>{PITCH_NAMES[type] ?? type}, {handText} pitchers, across levels</b>
-                  <div style={{ fontSize: 13, color: '#5b5347', lineHeight: 1.5, marginBottom: 12 }}>Every map is drawn on the same window, centred on the MLB average shape (the white cross), so where the colour sits is a real difference between levels. The yellow dot marks each level&apos;s own average shape.</div>
+                  <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, marginBottom: 12 }}>Every map is drawn on the same window, centred on the MLB average shape (the white cross), so where the colour sits is a real difference between levels. The yellow dot marks each level&apos;s own average shape.</div>
                   <HeatLegend />
                 </div>
                 <div className="psl-tiles">
@@ -193,7 +193,7 @@ export default async function PitchShapeContent({ sp, base = '/mlb/lab/pitch-sha
                       <b style={{ display: 'block', fontSize: 15, marginBottom: 8 }}>{LEVEL_LABEL[t.level]}</b>
                       {t.heat ? <>
                         <MiniHeat heat={t.heat} label={`${PITCH_NAMES[type] ?? type} league movement map at ${LEVEL_LABEL[t.level]}, coloured by how often hitters swing and miss`}
-                          marks={[...(mlbTile ? [{ hb: mlbTile.meanHb, ivb: mlbTile.meanIvb, color: '#ffffff', ring: true }] : []), { hb: t.heat.meanHb, ivb: t.heat.meanIvb, color: '#FDE047' }]} />
+                          marks={[...(mlbTile ? [{ hb: mlbTile.meanHb, ivb: mlbTile.meanIvb, color: 'var(--x9-card, #ffffff)', ring: true }] : []), { hb: t.heat.meanHb, ivb: t.heat.meanIvb, color: '#FDE047' }]} />
                         <div style={{ fontSize: 12, color: C.mute, marginTop: 6, fontVariantNumeric: 'tabular-nums', lineHeight: 1.5 }}>
                           {t.heat.swings > 0 ? `${((100 * t.heat.whiffs) / t.heat.swings).toFixed(1)}% of swings miss` : 'no swings'} · n {t.heat.swings.toLocaleString('en-US')} swings<br />
                           Average shape: ride {t.heat.meanIvb.toFixed(1)} in, run {t.heat.meanHb.toFixed(1)} in
@@ -209,7 +209,7 @@ export default async function PitchShapeContent({ sp, base = '/mlb/lab/pitch-sha
           </div>
           {sidebar && (
             <aside className="psl-side" aria-label="Filters and how to use" style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
-              <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px', display: 'grid', gap: 12 }}>
+              <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px', display: 'grid', gap: 12 }}>
                 <div style={{ fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: C.orange, textTransform: 'uppercase' }}>Filters</div>
                 <PitcherSearch level={level} levelName={LEVEL_LABEL[level]} current={null} />
                 <ShapeControls variant="column" teams={teams} team={team} level={level} type={type ?? null} hand={hand} view={view} pitcher={null} levels={LEVELS.map(l => ({ value: l, label: LEVEL_LABEL[l] }))} levelName={LEVEL_LABEL[level]} handName={`${handText} pitchers`} types={types.map(t => ({ code: t, name: PITCH_NAMES[t] ?? t, locked: lockedType(t) }))} />

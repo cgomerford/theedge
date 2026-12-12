@@ -1,13 +1,16 @@
 // scripts/load_ask_stats_gcp.mjs
 //
-// Populates GCP Cloud SQL (x9lab-db) tables for "Ask the Stats":
-//   1. public.players          (MLB Stats API all players for 2024-2026)
-//   2. public.games            (MLB Stats API full schedule + scores + winning_team for 2024-2026)
-//   3. public.statcast_pitches (Baseball Savant pitch-level CSVs)
+// Populates GCP Cloud SQL (x9lab-db) lookup tables for "Ask the Stats":
+//   1. public.players  (MLB Stats API players, one call per season)
+//   2. public.games    (MLB Stats API schedule + scores + winning_team, R + postseason)
+//
+// TABLE OWNERSHIP: sole writer of public.players and public.games.
+// public.statcast_pitches is written ONLY by scripts/load_statcast_pitches.py (2026-12-10);
+// the old --seed-core demo pull (which TRUNCATEd that table) was removed.
 //
 // Usage:
-//   node scripts/load_ask_stats_gcp.mjs --seed-demo
-//   node scripts/load_ask_stats_gcp.mjs --from 2024-03-20 --to 2026-11-05
+//   node scripts/load_ask_stats_gcp.mjs --years 2015-2026
+//   node scripts/load_ask_stats_gcp.mjs            (defaults to the current season)
 
 import 'dotenv/config'
 import dotenv from 'dotenv'
@@ -22,41 +25,6 @@ const TEAM_ID_TO_STATCAST = {
   137: 'SF',  138: 'STL', 139: 'TB',  140: 'TEX', 141: 'TOR', 142: 'MIN',
   143: 'PHI', 144: 'ATL', 145: 'CWS', 146: 'MIA', 147: 'NYY', 158: 'MIL',
 }
-
-function parseCsvLine(line) {
-  const out = []
-  let cur = ''
-  let inQuotes = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        cur += '"'
-        i++
-      } else {
-        inQuotes = !inQuotes
-      }
-    } else if (ch === ',' && !inQuotes) {
-      out.push(cur)
-      cur = ''
-    } else {
-      cur += ch
-    }
-  }
-  out.push(cur)
-  return out
-}
-
-const numOrNull = v => {
-  if (v == null || v === '' || v === 'null' || v === 'NA') return null
-  const n = Number(v)
-  return Number.isFinite(n) ? n : null
-}
-const intOrNull = v => {
-  const n = numOrNull(v)
-  return n == null ? null : Math.trunc(n)
-}
-const strOrNull = v => (v == null || v === '' || v === 'null' || v === 'NA' ? null : v.trim())
 
 async function loadPlayers(pool, years) {
   const seen = new Map()
@@ -158,130 +126,6 @@ async function loadGames(pool, years) {
   console.log(`  -> games upserted: ${rows.length}`)
 }
 
-async function fetchAndInsertSavantCsv(pool, label, queryParams) {
-  const url = `https://baseballsavant.mlb.com/statcast_search/csv?all=true&type=details&${queryParams}`
-  console.log(`Fetching Savant CSV: ${label}...`)
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'x9Lab-Statcast-Loader/1.0' },
-    signal: AbortSignal.timeout(45_000),
-  })
-  if (!res.ok) {
-    console.warn(`  ! Savant HTTP ${res.status} for ${label}`)
-    return 0
-  }
-  const text = await res.text()
-  const lines = text.split(/\r?\n/).filter(Boolean)
-  if (lines.length < 2) {
-    console.log(`  -> 0 rows for ${label}`)
-    return 0
-  }
-
-  const header = parseCsvLine(lines[0]).map(h => h.replace(/^\uFEFF/, '').trim())
-  const idx = name => header.indexOf(name)
-
-  const col = {
-    game_pk: idx('game_pk'),
-    game_date: idx('game_date'),
-    game_year: idx('game_year'),
-    game_type: idx('game_type'),
-    home_team: idx('home_team'),
-    away_team: idx('away_team'),
-    inning: idx('inning'),
-    inning_topbot: idx('inning_topbot'),
-    batter: idx('batter'),
-    pitcher: idx('pitcher'),
-    stand: idx('stand'),
-    p_throws: idx('p_throws'),
-    balls: idx('balls'),
-    strikes: idx('strikes'),
-    outs_when_up: idx('outs_when_up'),
-    on_1b: idx('on_1b'),
-    on_2b: idx('on_2b'),
-    on_3b: idx('on_3b'),
-    pitch_type: idx('pitch_type'),
-    release_speed: idx('release_speed'),
-    events: idx('events'),
-    description: idx('description'),
-    launch_speed: idx('launch_speed'),
-    launch_angle: idx('launch_angle'),
-    est_woba: idx('estimated_woba_using_speedangle'),
-    woba_val: idx('woba_value'),
-    woba_den: idx('woba_denom'),
-    delta_re: idx('delta_run_exp'),
-  }
-
-  const parsed = []
-  for (let i = 1; i < lines.length; i++) {
-    const f = parseCsvLine(lines[i])
-    const game_pk = intOrNull(f[col.game_pk])
-    const game_date = strOrNull(f[col.game_date])
-    const game_year = intOrNull(f[col.game_year])
-    const batter = intOrNull(f[col.batter])
-    const pitcher = intOrNull(f[col.pitcher])
-    const home_team = strOrNull(f[col.home_team])
-    const away_team = strOrNull(f[col.away_team])
-    const inning = intOrNull(f[col.inning])
-    const inning_topbot = strOrNull(f[col.inning_topbot])
-    if (!game_pk || !game_date || !game_year || !batter || !pitcher || !home_team || !away_team || !inning || !inning_topbot) {
-      continue
-    }
-    parsed.push([
-      game_pk,
-      game_date,
-      game_year,
-      strOrNull(f[col.game_type]) || 'R',
-      home_team,
-      away_team,
-      inning,
-      inning_topbot,
-      batter,
-      pitcher,
-      strOrNull(f[col.stand]),
-      strOrNull(f[col.p_throws]),
-      intOrNull(f[col.balls]),
-      intOrNull(f[col.strikes]),
-      intOrNull(f[col.outs_when_up]),
-      intOrNull(f[col.on_1b]),
-      intOrNull(f[col.on_2b]),
-      intOrNull(f[col.on_3b]),
-      strOrNull(f[col.pitch_type]),
-      numOrNull(f[col.release_speed]),
-      strOrNull(f[col.events]),
-      strOrNull(f[col.description]),
-      numOrNull(f[col.launch_speed]),
-      numOrNull(f[col.launch_angle]),
-      numOrNull(f[col.est_woba]),
-      numOrNull(f[col.woba_val]),
-      intOrNull(f[col.woba_den]),
-      numOrNull(f[col.delta_re]),
-    ])
-  }
-
-  const COLS = 28
-  const batchSize = 400
-  for (let i = 0; i < parsed.length; i += batchSize) {
-    const slice = parsed.slice(i, i + batchSize)
-    const vals = []
-    const ph = slice.map((row, rIdx) => {
-      const base = rIdx * COLS
-      for (const v of row) vals.push(v)
-      return `(${Array.from({ length: COLS }, (_, k) => `$${base + k + 1}`).join(',')})`
-    })
-    await pool.query(
-      `INSERT INTO public.statcast_pitches (
-        game_pk, game_date, game_year, game_type, home_team, away_team, inning, inning_topbot,
-        batter, pitcher, stand, p_throws, balls, strikes, outs_when_up, on_1b, on_2b, on_3b,
-        pitch_type, release_speed, events, description, launch_speed, launch_angle,
-        estimated_woba_using_speedangle, woba_value, woba_denom, delta_run_exp
-      ) VALUES ${ph.join(',')}`,
-      vals,
-    )
-  }
-
-  console.log(`  -> inserted ${parsed.length} pitches for ${label}`)
-  return parsed.length
-}
-
 async function main() {
   const connectionString =
     process.env.GCP_DATABASE_URL ||
@@ -293,19 +137,15 @@ async function main() {
   const pool = new Pool({ connectionString, max: 5 })
 
   try {
-    await loadPlayers(pool, [2024, 2025, 2026])
-    await loadGames(pool, [2024, 2025, 2026])
-
     const args = process.argv.slice(2)
-    if (args.includes('--seed-core')) {
-      // Clear existing seed pitches to avoid duplicates on re-run
-      await pool.query('TRUNCATE TABLE public.statcast_pitches')
-      // Targeted real Statcast pulls covering all 4 starter queries + key MLB clubs
-      await fetchAndInsertSavantCsv(pool, 'PHI batting 2024-2026 (2-2 count)', 'hfSea=2026|2025|2024|&hfGT=R|&player_type=batter&hfTeam=PHI|&hfC=22|&min_pitches=0')
-      await fetchAndInsertSavantCsv(pool, 'Bryce Harper vs SD (career)', 'hfSea=2026|2025|2024|2023|2022|2021|2020|2019|&hfGT=R|&player_type=batter&batters_lookup[]=547180&hfOpponent=SD|&min_pitches=0')
-      await fetchAndInsertSavantCsv(pool, 'Shohei Ohtani sliders 2-strike (2024-2026)', 'hfSea=2026|2025|2024|&hfGT=R|&player_type=batter&batters_lookup[]=660271&hfPT=SL|&hfC=02|12|22|32|&min_pitches=0')
-      await fetchAndInsertSavantCsv(pool, 'LAD pitching bases loaded 2025', 'hfSea=2025|&hfGT=R|&player_type=pitcher&hfTeam=LAD|&hfRO=1|2|3|&min_pitches=0')
-    }
+    const yi = args.indexOf('--years')
+    const spec = yi >= 0 ? args[yi + 1] : String(new Date().getUTCFullYear())
+    const [lo, hi] = spec.split('-').map(Number)
+    const years = []
+    for (let y = lo; y <= (hi || lo); y++) years.push(y)
+    console.log(`Seasons: ${years.join(', ')}`)
+    await loadPlayers(pool, years)
+    await loadGames(pool, years)
 
     const counts = await pool.query(
       'SELECT (SELECT count(*) FROM public.players) AS players, (SELECT count(*) FROM public.games) AS games, (SELECT count(*) FROM public.statcast_pitches) AS pitches',

@@ -50,7 +50,7 @@ export default function DamageAndFip({ pitcherId, season, pitchType, pitchName, 
 
   let body: React.ReactNode
   if (log === undefined) body = <div style={{ fontSize: 13, color: C.mute }}>Counting the damage his {lc}s did…</div>
-  else if (log === null) body = <div style={{ fontSize: 13, color: '#5b5347' }}>His pitch-by-pitch log could not be read right now, so the damage this pitch did is not shown.</div>
+  else if (log === null) body = <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>His pitch-by-pitch log could not be read right now, so the damage this pitch did is not shown.</div>
   else {
     const ended = log.pitches.filter(p => eventOf(p) != null)
     const hrAll = ended.filter(p => eventOf(p) === 'home_run').length
@@ -69,17 +69,17 @@ export default function DamageAndFip({ pitcherId, season, pitchType, pitchName, 
     body = (
       <>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
-          <div style={{ background: '#FFF1EA', borderRadius: 6, padding: '7px 10px', flex: '1 1 110px' }}><div style={k}>Home runs on his {lc}</div><b style={{ fontSize: 20 }}>{hrs.length}</b><div style={{ fontSize: 11, color: C.mute }}>of {hrAll} he has allowed</div></div>
+          <div style={{ background: 'var(--x9-dk-FFF1EA, #FFF1EA)', borderRadius: 6, padding: '7px 10px', flex: '1 1 110px' }}><div style={k}>Home runs on his {lc}</div><b style={{ fontSize: 20 }}>{hrs.length}</b><div style={{ fontSize: 11, color: C.mute }}>of {hrAll} he has allowed</div></div>
           <div style={{ background: C.soft, borderRadius: 6, padding: '7px 10px', flex: '1 1 110px' }}><div style={k}>Runs on those</div><b style={{ fontSize: 20 }}>{detail ? runsOnHr : '—'}</b><div style={{ fontSize: 11, color: C.mute }}>{detail ? 'the batter plus runners on' : 'detail is Pro'}</div></div>
           <div style={{ background: C.soft, borderRadius: 6, padding: '7px 10px', flex: '1 1 110px' }}><div style={k}>Added to his ERA</div><b style={{ fontSize: 20 }}>{addToEra == null ? '—' : addToEra.toFixed(2)}</b><div style={{ fontSize: 11, color: C.mute }}>runs per nine, over {ip != null ? `${ip.toFixed(0)} IP` : 'his innings'}</div></div>
         </div>
         {!detail ? (
           <div style={{ background: C.soft, borderRadius: 6, padding: 12 }}>
-            <div style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.5, marginBottom: 8 }}>The home-run count is open to everyone. Which games and innings they came in, who hit them and how many runners were on is Pro.</div>
+            <div style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, marginBottom: 8 }}>The home-run count is open to everyone. Which games and innings they came in, who hit them and how many runners were on is Pro.</div>
             <UpgradePrompt source="pitch_shape" />
           </div>
         ) : hits.length === 0 ? (
-          <div style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.5 }}>His {lc} has not given up a home run or an extra-base hit with a runner in scoring position this season, so it is not what is lifting his ERA.</div>
+          <div style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5 }}>His {lc} has not given up a home run or an extra-base hit with a runner in scoring position this season, so it is not what is lifting his ERA.</div>
         ) : (
           <>
             <div style={{ display: 'grid', gap: 0 }}>
@@ -87,14 +87,14 @@ export default function DamageAndFip({ pitcherId, season, pitchType, pitchName, 
                 <div key={`${h.p.gamePk}-${h.p.atBatNumber}`} style={{ display: 'grid', gridTemplateColumns: '64px minmax(0,1fr) auto', gap: '2px 12px', alignItems: 'baseline', padding: '8px 0', borderTop: `1px solid ${C.line}`, fontSize: 13.5 }}>
                   <span style={{ color: C.mute, fontVariantNumeric: 'tabular-nums' }}>{dateWord(h.p.date)}</span>
                   <span><b>{EVENT_WORD[h.event] ?? h.event}</b> by {h.p.batterId != null ? log.batterNames[h.p.batterId] ?? 'a hitter' : 'a hitter'}{h.p.inning != null ? ` · inning ${h.p.inning}` : ''}{h.p.balls != null && h.p.strikes != null ? ` · ${h.p.balls}-${h.p.strikes} count` : ''}{h.p.velo != null ? ` · ${h.p.velo.toFixed(1)} mph` : ''}</span>
-                  <span style={{ fontWeight: 800, color: h.runs != null && h.runs >= 2 ? '#A8391F' : '#3a352c' }}>{h.runs != null ? `${h.runs} run${h.runs === 1 ? '' : 's'}` : `runner${h.runners === 1 ? '' : 's'} on`}</span>
+                  <span style={{ fontWeight: 800, color: h.runs != null && h.runs >= 2 ? 'var(--x9-dk-A8391F, #A8391F)' : 'var(--x9-dk-3A352C, #3a352c)' }}>{h.runs != null ? `${h.runs} run${h.runs === 1 ? '' : 's'}` : `runner${h.runners === 1 ? '' : 's'} on`}</span>
                 </div>
               ))}
             </div>
             <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6 }}>Home runs are counted as the batter plus every runner on base. Doubles and triples with a runner in scoring position are listed without a run count, because the log does not say how many scored.</div>
           </>
         )}
-        {addToEra != null && addToEra >= 0.15 && <p style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.5, margin: '10px 0 0', background: C.soft, borderRadius: 4, padding: '8px 10px' }}>The home runs on his {lc} alone put {runsOnHr} run{runsOnHr === 1 ? '' : 's'} on his line, about {addToEra.toFixed(2)} runs per nine. {gapE != null && gapE >= 0.4 ? 'FIP counts home runs too, so that part is in his FIP as well; the rest of the gap between his ERA and FIP is balls in play and sequencing.' : 'FIP counts every home run too, so it does not take this off.'}</p>}
+        {addToEra != null && addToEra >= 0.15 && <p style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, margin: '10px 0 0', background: C.soft, borderRadius: 4, padding: '8px 10px' }}>The home runs on his {lc} alone put {runsOnHr} run{runsOnHr === 1 ? '' : 's'} on his line, about {addToEra.toFixed(2)} runs per nine. {gapE != null && gapE >= 0.4 ? 'FIP counts home runs too, so that part is in his FIP as well; the rest of the gap between his ERA and FIP is balls in play and sequencing.' : 'FIP counts every home run too, so it does not take this off.'}</p>}
       </>
     )
   }
@@ -102,11 +102,11 @@ export default function DamageAndFip({ pitcherId, season, pitchType, pitchName, 
   return (
     <div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        <div style={{ background: '#FFF1EA', borderRadius: 6, padding: '7px 10px', flex: '1 1 110px', border: `1px solid #f3dccf` }}><div style={{ ...k, color: ORANGE_TEXT }}>FIP</div><b style={{ fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>{f2(fip)}</b><div style={{ fontSize: 11, color: C.mute }}>what we judge him on</div></div>
+        <div style={{ background: 'var(--x9-dk-FFF1EA, #FFF1EA)', borderRadius: 6, padding: '7px 10px', flex: '1 1 110px', border: `1px solid var(--x9-dk-F3DCCF, #f3dccf)` }}><div style={{ ...k, color: ORANGE_TEXT }}>FIP</div><b style={{ fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>{f2(fip)}</b><div style={{ fontSize: 11, color: C.mute }}>what we judge him on</div></div>
         <div style={{ background: C.soft, borderRadius: 6, padding: '7px 10px', flex: '1 1 110px' }}><div style={k}>ERA</div><b style={{ fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>{f2(era)}</b><div style={{ fontSize: 11, color: C.mute }}>runs per nine</div></div>
         <div style={{ background: C.soft, borderRadius: 6, padding: '7px 10px', flex: '1 1 110px' }}><div style={k}>xERA</div><b style={{ fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>{f2(xera)}</b><div style={{ fontSize: 11, color: C.mute }}>from contact quality</div></div>
       </div>
-      {fipLine && <p style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.5, margin: '8px 0 0' }}>{fipLine}</p>}
+      {fipLine && <p style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, margin: '8px 0 0' }}>{fipLine}</p>}
       <div style={{ ...k, color: ORANGE_TEXT, margin: '14px 0 0' }}>Where his {lc} did the most damage</div>
       {body}
     </div>

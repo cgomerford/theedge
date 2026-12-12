@@ -14,7 +14,7 @@ import { C, Empty, Foot } from '@/components/team/ui'
 import type { PitchViewMonth } from '@/lib/pitch-shape/model'
 import { GATES, GOLD, METRICS, MIN_N, isThinWeak, periodLabel, periodValues, standout, type Metric } from './monthStats'
 
-const COLOR: Record<Metric, string> = { whiff: '#FF5722', xw: '#1A1A1A', weak: '#1D9E75', velo: '#3B6FD4', spin: '#8A5CF6', move: '#A0722A', abs: '#8a8275' }
+const COLOR: Record<Metric, string> = { whiff: 'var(--x9-orange, #FF5722)', xw: 'var(--x9-ink, #1A1A1A)', weak: 'var(--x9-good, #1D9E75)', velo: '#3B6FD4', spin: '#8A5CF6', move: '#A0722A', abs: 'var(--x9-dk-8A8275, #8a8275)' }
 
 type Row = { label: string } & Partial<Record<Metric | `${Metric}_raw` | `${Metric}_n`, number | null>>
 
@@ -45,7 +45,7 @@ export default function MonthOutcomes({ periods, pitchName, unit }: { periods: P
     if (!active || !payload?.length) return null
     const row = payload[0].payload
     return (
-      <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', fontSize: 12, boxShadow: '0 4px 14px rgba(0,0,0,.08)' }}>
+      <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', fontSize: 12, boxShadow: '0 4px 14px rgba(0,0,0,.08)' }}>
         <div style={{ fontWeight: 800, marginBottom: 4 }}>{label}</div>
         {METRICS.filter(m => on.has(m.key)).map(m => {
           const raw = row[`${m.key}_raw`]
@@ -68,7 +68,7 @@ export default function MonthOutcomes({ periods, pitchName, unit }: { periods: P
       {!has ? (
         <Empty>Results by {unit} aren’t built for this pitch yet.</Empty>
       ) : (
-        <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
+        <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
           <div className="pv-row" style={{ marginTop: 0 }}>
             <span className="pv-k">Lines</span>
             {METRICS.map(m => {
@@ -76,7 +76,7 @@ export default function MonthOutcomes({ periods, pitchName, unit }: { periods: P
               const active = on.has(m.key)
               return (
                 <button key={m.key} type="button" className="pv-pill" onClick={() => toggle(m.key)} aria-pressed={active} disabled={!ok}
-                  style={{ opacity: ok ? 1 : 0.45, borderColor: active ? COLOR[m.key] : undefined, background: active ? '#fff' : '#f7f4ec', color: active ? COLOR[m.key] : C.mute, fontWeight: 800 }}>
+                  style={{ opacity: ok ? 1 : 0.45, borderColor: active ? COLOR[m.key] : undefined, background: active ? 'var(--x9-card, #fff)' : '#f7f4ec', color: active ? COLOR[m.key] : C.mute, fontWeight: 800 }}>
                   <i style={{ display: 'inline-block', width: 14, height: 3, borderRadius: 2, background: active ? COLOR[m.key] : C.line, marginRight: 6, verticalAlign: 'middle' }} />
                   {m.title}{m.key === 'xw' ? ' (lower = better)' : ''}
                 </button>
@@ -97,7 +97,7 @@ export default function MonthOutcomes({ periods, pitchName, unit }: { periods: P
                       const gold = stand[m.key].best === d.index
                       return gold
                         ? <circle key={`${m.key}-${d.index}`} cx={d.cx} cy={d.cy} r={7} fill={GOLD.fill} stroke={COLOR[m.key]} strokeWidth={2} />
-                        : <circle key={`${m.key}-${d.index}`} cx={d.cx} cy={d.cy} r={3.5} fill={COLOR[m.key]} stroke="#fff" strokeWidth={1.5} />
+                        : <circle key={`${m.key}-${d.index}`} cx={d.cx} cy={d.cy} r={3.5} fill={COLOR[m.key]} stroke="var(--x9-card, #fff)" strokeWidth={1.5} />
                     }} />
                 ))}
               </LineChart>

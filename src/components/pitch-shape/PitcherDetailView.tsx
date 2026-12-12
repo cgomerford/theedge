@@ -43,7 +43,7 @@ export default function PitcherDetailView({ id, type, hand, level, pitchName, on
     }
   }, [bundle, lim.gated])
 
-  const box: React.CSSProperties = { background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '14px 16px', marginTop: 18 }
+  const box: React.CSSProperties = { background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 14, padding: '14px 16px', marginTop: 18 }
   if (state === 'loading') return <div id="pitch-shape-detail" style={box}><div style={{ fontSize: 13, color: C.mute }}>Loading his full read…</div></div>
   if (state === 'pro') return <div id="pitch-shape-detail" style={box}><div style={{ fontSize: 13, color: C.mute }}>The full read for this pitch type is part of Pro.</div></div>
   if (state === 'none' || !bundle) return <div id="pitch-shape-detail" style={box}><div style={{ fontSize: 13, color: C.mute }}>There is no full read for this pitcher&apos;s {pitchName.toLowerCase()} yet: too few pitches, or it could not load. Nothing is estimated in its place. <button type="button" onClick={onClose} style={{ border: 0, background: 'none', color: C.orange, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Close</button></div></div>

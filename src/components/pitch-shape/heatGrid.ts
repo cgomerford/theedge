@@ -20,20 +20,35 @@ export const HEAT_LO = 0.05
 export const HEAT_HI = 0.26
 /** the whole-percent marks the legend labels along the gradient */
 export const HEAT_TICKS = [5, 10, 15, 20, 26] as const
-export const HEAT_GRADIENT_CSS = `linear-gradient(to right, ${HEAT_COLORS.join(', ')})`
+/** The same scale for the lab's navy dark mode (George, 2026-12-10): the ends stay blue and red, the neutral middle is the navy card colour, so a
+ *  league-average area reads as "nothing to see" on a dark page instead of a pale patch. */
+export const HEAT_COLORS_DARK = ['#4A93DE', '#3B7BC2', '#2F639F', '#264874', '#1C2A45', '#5C2C3C', '#933445', '#C9473F', '#F2604A'] as const
+/** true while the Pitch Shape Lab is in dark mode (set on <html> by dash/ThemeToggle); always false on the server */
+export const isLabDark = () => typeof document !== 'undefined' && document.documentElement.dataset.psdTheme === 'dark'
+/** the ramp for the current theme, for legends and client-drawn maps */
+export const heatColors = (dark = isLabDark()): readonly string[] => (dark ? HEAT_COLORS_DARK : HEAT_COLORS)
+/** the legend gradient; dark mode swaps it through --x9-heat-grad (dash/dashCss DARK_CSS), so server-rendered legends follow too */
+export const HEAT_GRADIENT_CSS = `var(--x9-heat-grad, linear-gradient(to right, ${HEAT_COLORS.join(', ')}))`
+/** the same legend, high end first (maps where red is the left end) */
+export const HEAT_GRADIENT_REV_CSS = `var(--x9-heat-grad-rev, linear-gradient(to left, ${HEAT_COLORS.join(', ')}))`
+export const HEAT_GRADIENT_DARK_CSS = `linear-gradient(to right, ${HEAT_COLORS_DARK.join(', ')})`
 
-const HEAT_RGB: [number, number, number][] = HEAT_COLORS.map(h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] })
+const toRgb = (h: string): [number, number, number] => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
+const HEAT_RGB_LIGHT: [number, number, number][] = HEAT_COLORS.map(toRgb)
+const HEAT_RGB_DARK: [number, number, number][] = HEAT_COLORS_DARK.map(toRgb)
 /** where a rate (0 to 1) sits along the gradient, 0 = bluest end, 1 = reddest end */
 export const heatPos = (rate: number) => Math.max(0, Math.min(1, (rate - HEAT_LO) / (HEAT_HI - HEAT_LO)))
 /** the colour at a position along the gradient (0 = bluest end, 1 = reddest end): the blend every measure's scale maps onto */
-export function heatRgbAt(pos: number): [number, number, number] {
+export function heatRgbAt(pos: number, dark = isLabDark()): [number, number, number] {
+  const HEAT_RGB = dark ? HEAT_RGB_DARK : HEAT_RGB_LIGHT
   const x = Math.max(0, Math.min(1, pos)) * (HEAT_RGB.length - 1)
   const i = Math.min(HEAT_RGB.length - 2, Math.floor(x)), t = x - i
   const a = HEAT_RGB[i], b = HEAT_RGB[i + 1]
   return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]
 }
 /** the colour of a whiffs-per-swing rate (0 to 1): a smooth blend, not steps */
-export function heatRgb(rate: number): [number, number, number] {
+export function heatRgb(rate: number, dark = isLabDark()): [number, number, number] {
+  const HEAT_RGB = dark ? HEAT_RGB_DARK : HEAT_RGB_LIGHT
   const x = heatPos(rate) * (HEAT_RGB.length - 1)
   const i = Math.min(HEAT_RGB.length - 2, Math.floor(x)), t = x - i
   const a = HEAT_RGB[i], b = HEAT_RGB[i + 1]

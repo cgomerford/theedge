@@ -23,6 +23,7 @@
 // (PitchMovementChart, reused there per instruction) — not duplicated
 // here to avoid two panels answering the same question.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import { pitchColor } from '@/lib/mlb'
 import { computeEdgePlus, edgePlusTier } from '@/lib/edge-plus'
@@ -56,8 +57,7 @@ export default function EdgePlusPanel({
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
       .then(json => { if (!cancelled) setLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setLog('error') })
     return () => { cancelled = true }

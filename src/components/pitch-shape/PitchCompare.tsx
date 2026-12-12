@@ -99,7 +99,7 @@ export default function PitchCompare({ field, pitchName, hand, season, isPro }: 
       <style>{PC_CSS}</style>
       <div className="pv-row" style={{ marginTop: 0 }}>
         <span className="pv-k">Compared with</span>
-        <span style={{ fontSize: 12, color: '#5b5347' }}>His {lc} and the three {lc}s closest to it in speed, vertical break, horizontal break and arm angle ({season}). Closest teammate first, then the league.</span>
+        <span style={{ fontSize: 12, color: 'var(--x9-body, #5b5347)' }}>His {lc} and the three {lc}s closest to it in speed, vertical break, horizontal break and arm angle ({season}). Closest teammate first, then the league.</span>
         <button type="button" className="pv-pill" onClick={replay} style={{ marginLeft: 'auto' }}>Replay together</button>
       </div>
 
@@ -131,7 +131,7 @@ export default function PitchCompare({ field, pitchName, hand, season, isPro }: 
           <div key={k} className={i != null ? 'pc-call on' : 'pc-call'}>
             <div className="pv-k" style={{ color: i != null ? GOLD.ink : C.mute }}>{i != null ? '' : ''}{k}</div>
             <div style={{ fontWeight: 800, fontSize: 18, color: C.ink }}>{i != null ? last(four[i].name) : '—'}</div>
-            <div style={{ fontSize: 12, color: '#5b5347' }}>{i != null ? `${(vals[i] as number).toFixed(1)}%` : 'No clear leader on enough sample'}</div>
+            <div style={{ fontSize: 12, color: 'var(--x9-body, #5b5347)' }}>{i != null ? `${(vals[i] as number).toFixed(1)}%` : 'No clear leader on enough sample'}</div>
           </div>
         ))}
       </div>
@@ -196,19 +196,19 @@ export default function PitchCompare({ field, pitchName, hand, season, isPro }: 
 
 const PC_CSS = `
 .pc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px}
-.pc-card{background:#fff;border:1px solid #e7e2d8;border-radius:14px;padding:10px;min-width:0}
-.pc-name{font-weight:800;font-size:15px;color:#1A1A1A;line-height:1.15}
-.pc-sub{font-size:10px;letter-spacing:.1em;font-weight:800;text-transform:uppercase;color:#8a8275;margin-top:2px}
-.pc-stage{position:relative;aspect-ratio:4/3;margin:8px 0;border-radius:10px;overflow:hidden;border:1px solid #e7e2d8;background:#FAF8F3}
-.pc-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;font-size:12px;color:#8a8275}
-.pc-nums{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#8a8275;font-variant-numeric:tabular-nums}
-.pc-nums b{color:#1A1A1A;font-size:13px}
-.pc-select{margin-top:8px;width:100%;font:600 12px var(--font-redhat),system-ui,sans-serif;border:1px solid #e7e2d8;border-radius:8px;padding:6px 8px;background:#fff;color:#1A1A1A}
+.pc-card{background:var(--x9-card, #fff);border:1px solid var(--x9-dk-E7E2D8, #e7e2d8);border-radius:14px;padding:10px;min-width:0}
+.pc-name{font-weight:800;font-size:15px;color:var(--x9-ink, #1A1A1A);line-height:1.15}
+.pc-sub{font-size:10px;letter-spacing:.1em;font-weight:800;text-transform:uppercase;color:var(--x9-dk-8A8275, #8a8275);margin-top:2px}
+.pc-stage{position:relative;aspect-ratio:4/3;margin:8px 0;border-radius:10px;overflow:hidden;border:1px solid var(--x9-dk-E7E2D8, #e7e2d8);background:var(--x9-cream, #FAF8F3)}
+.pc-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;font-size:12px;color:var(--x9-dk-8A8275, #8a8275)}
+.pc-nums{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--x9-dk-8A8275, #8a8275);font-variant-numeric:tabular-nums}
+.pc-nums b{color:var(--x9-ink, #1A1A1A);font-size:13px}
+.pc-select{margin-top:8px;width:100%;font:600 12px var(--font-redhat),system-ui,sans-serif;border:1px solid var(--x9-dk-E7E2D8, #e7e2d8);border-radius:8px;padding:6px 8px;background:var(--x9-card, #fff);color:var(--x9-ink, #1A1A1A)}
 .pc-calls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
-.pc-call{border:1px dashed #e7e2d8;border-radius:12px;padding:10px 12px;background:#fff}
-.pc-call.on{background:#FFF4CC;border:1px solid #EBC24A}
-.pc-hint{display:block;font-size:10px;font-weight:600;color:#a89e8c;letter-spacing:0;text-transform:none}
-.pc-n{font-size:10.5px;color:#a89e8c;font-weight:500}
-.pv-tbl td.pc-gold{background:#FFF4CC;color:#7A5800;font-weight:800}
-.pc-best{margin-top:10px;font-size:11.5px;font-weight:800;color:#7A5800;background:#FFF4CC;border-radius:8px;padding:5px 8px}
+.pc-call{border:1px dashed var(--x9-dk-E7E2D8, #e7e2d8);border-radius:12px;padding:10px 12px;background:var(--x9-card, #fff)}
+.pc-call.on{background:var(--x9-dk-FFF4CC, #FFF4CC);border:1px solid #EBC24A}
+.pc-hint{display:block;font-size:10px;font-weight:600;color:var(--x9-dk-A89E8C, #a89e8c);letter-spacing:0;text-transform:none}
+.pc-n{font-size:10.5px;color:var(--x9-dk-A89E8C, #a89e8c);font-weight:500}
+.pv-tbl td.pc-gold{background:var(--x9-dk-FFF4CC, #FFF4CC);color:var(--x9-dk-7A5800, #7A5800);font-weight:800}
+.pc-best{margin-top:10px;font-size:11.5px;font-weight:800;color:var(--x9-dk-7A5800, #7A5800);background:var(--x9-dk-FFF4CC, #FFF4CC);border-radius:8px;padding:5px 8px}
 `

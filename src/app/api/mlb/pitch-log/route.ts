@@ -54,7 +54,9 @@ export async function GET(req: NextRequest) {
         else if (ev === 'walk' || ev === 'intent_walk') bb++
         else if (ev === 'home_run') hr++
       }
-      return { g: r.g, d: r.d, tb: r.tb, b: r.b, a: aggToArr(aggregate(r.ps).all), k, bb, hr }
+      // s: the side the hitter batted from in this game (H2H network "by side"); null when Savant left it blank.
+      const s = r.ps.find(p => p.stand)?.stand ?? null
+      return { g: r.g, d: r.d, tb: r.tb, b: r.b, s, a: aggToArr(aggregate(r.ps).all), k, bb, hr }
     })
     const names: Record<number, string> = {}
     for (const r of rows) names[r.b] = log.batterNames[r.b] ?? `#${r.b}`
@@ -67,10 +69,13 @@ export async function GET(req: NextRequest) {
   }
   const shaped = full ? log : {
     ...log, batterNames: {}, batterActive: {},
-    pitches: log.pitches.map(p => ({ ...p, gamePk: null, atBatNumber: null, pitchNumber: null, batterId: null, inning: null, onBase: { first: false, second: false, third: false } })),
+    pitches: log.pitches.map(p => ({ ...p, gamePk: null, atBatNumber: null, pitchNumber: null, batterId: null, inning: null, opp: null, tto: null, onBase: { first: false, second: false, third: false } })),
   }
+  // The browser may keep the season log for 10 minutes. `private`: the body depends on the viewer (Pro gets game and hitter fields),
+  // so no shared cache may store it.
+  const headers = { 'Cache-Control': 'private, max-age=600' }
   if (pitchType && pitchType !== 'ALL') {
-    return NextResponse.json({ ...shaped, pitches: shaped.pitches.filter(p => p.pitchType === pitchType) })
+    return NextResponse.json({ ...shaped, pitches: shaped.pitches.filter(p => p.pitchType === pitchType) }, { headers })
   }
-  return NextResponse.json(shaped)
+  return NextResponse.json(shaped, { headers })
 }

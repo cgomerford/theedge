@@ -23,10 +23,10 @@ import { MLB_TEAMS } from '@/lib/teams'
 import { MILB_TEAMS, type MilbLevel } from '@/lib/milb-teams'
 import { teamLogoUrl } from '@/lib/mlb'
 
-const INK = '#231F1B'
-const LINE = '#E7E2D8'
-const MUTED = '#5B5347'
-const FAINT = '#7B7266'
+const INK = 'var(--x9-ink, #231F1B)'
+const LINE = 'var(--x9-dk-line2, #E7E2D8)'
+const MUTED = 'var(--x9-body, #5B5347)'
+const FAINT = 'var(--x9-mute, #7B7266)'
 const FONT = 'var(--font-redhat), system-ui, sans-serif'
 
 type MenuId = 'games' | 'teams' | 'labs' | 'about' | null
@@ -72,9 +72,9 @@ function GamesPanel({ onClose }: { onClose: () => void }) {
         top: 'calc(100% + 6px)',
         left: 0,
         width: 340,
-        background: '#FFFFFF',
+        background: 'var(--x9-card, #FFFFFF)',
         border: `1px solid ${LINE}`,
-        borderTop: '3px solid #FF5722',
+        borderTop: '3px solid var(--x9-orange, #FF5722)',
         borderRadius: 12,
         boxShadow: '0 20px 48px rgba(35,31,27,0.12)',
         zIndex: 60,
@@ -95,7 +95,7 @@ function GamesPanel({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      <div style={{ background: '#FAF8F3', borderTop: `1px solid ${LINE}`, padding: '10px 12px 12px' }}>
+      <div style={{ background: 'var(--x9-cream, #FAF8F3)', borderTop: `1px solid ${LINE}`, padding: '10px 12px 12px' }}>
         <div style={{ fontFamily: FONT, fontSize: 11, fontWeight: 800, letterSpacing: '0.11em', textTransform: 'uppercase', color: FAINT, padding: '2px 10px 6px' }}>
           Query
         </div>
@@ -119,9 +119,9 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
         top: 'calc(100% + 6px)',
         left: 0,
         width: 340,
-        background: '#FFFFFF',
+        background: 'var(--x9-card, #FFFFFF)',
         border: `1px solid ${LINE}`,
-        borderTop: '3px solid #FF5722',
+        borderTop: '3px solid var(--x9-orange, #FF5722)',
         borderRadius: 12,
         boxShadow: '0 20px 48px rgba(35,31,27,0.12)',
         zIndex: 60,
@@ -142,7 +142,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      <div style={{ background: '#FAF8F3', borderTop: `1px solid ${LINE}`, padding: '10px 12px 12px' }}>
+      <div style={{ background: 'var(--x9-cream, #FAF8F3)', borderTop: `1px solid ${LINE}`, padding: '10px 12px 12px' }}>
         <div style={{ fontFamily: FONT, fontSize: 11, fontWeight: 800, letterSpacing: '0.11em', textTransform: 'uppercase', color: FAINT, padding: '2px 10px 6px' }}>
           x9Lab
         </div>
@@ -169,7 +169,7 @@ function SmallTeamMark({ id, abbr, name }: { id: number; abbr: string; name: str
           width: 20,
           height: 20,
           borderRadius: '50%',
-          background: '#FAF8F3',
+          background: 'var(--x9-cream, #FAF8F3)',
           border: `1px solid ${LINE}`,
           fontSize: 8.5,
           fontWeight: 800,
@@ -223,9 +223,9 @@ function TeamsPanel({ onSelect }: { onSelect?: () => void }) {
     minHeight: 34,
     padding: '0 12px',
     borderRadius: 6,
-    border: `1px solid ${active ? '#FF5722' : LINE}`,
-    background: active ? '#FFF2EC' : '#FAF8F3',
-    color: active ? '#C83B0E' : MUTED,
+    border: `1px solid ${active ? 'var(--x9-orange, #FF5722)' : LINE}`,
+    background: active ? 'var(--x9-dk-orange-tint2, #FFF2EC)' : 'var(--x9-cream, #FAF8F3)',
+    color: active ? 'var(--x9-orange-text, #C83B0E)' : MUTED,
     fontFamily: FONT,
     fontSize: 13,
     fontWeight: 800,
@@ -241,8 +241,8 @@ function TeamsPanel({ onSelect }: { onSelect?: () => void }) {
         top: '100%',
         left: 0,
         right: 0,
-        background: '#FFFFFF',
-        borderTop: '3px solid #FF5722',
+        background: 'var(--x9-card, #FFFFFF)',
+        borderTop: '3px solid var(--x9-orange, #FF5722)',
         borderBottom: `1px solid ${LINE}`,
         boxShadow: '0 22px 48px rgba(35,31,27,0.12)',
         zIndex: 55,
@@ -312,7 +312,7 @@ function TeamsPanel({ onSelect }: { onSelect?: () => void }) {
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
                       </span>
                       {org && (
-                        <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 800, color: FAINT, background: '#FAF8F3', border: `1px solid ${LINE}`, borderRadius: 4, padding: '1px 5px' }}>
+                        <span style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 800, color: FAINT, background: 'var(--x9-cream, #FAF8F3)', border: `1px solid ${LINE}`, borderRadius: 4, padding: '1px 5px' }}>
                           {org}
                         </span>
                       )}
@@ -351,9 +351,9 @@ function AccountArea({ editorial = false, showSignedOutImmediately = false }: { 
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
   }, [menu])
 
-  const inkColor = editorial ? '#231F1B' : INK
-  const mutedColor = editorial ? '#5B5347' : MUTED
-  const lineColor = editorial ? '#E7E2D8' : LINE
+  const inkColor = editorial ? 'var(--x9-ink, #231F1B)' : INK
+  const mutedColor = editorial ? 'var(--x9-body, #5B5347)' : MUTED
+  const lineColor = editorial ? 'var(--x9-dk-line2, #E7E2D8)' : LINE
 
   if (acct.state === 'loading' || acct.state === 'signed-out') {
     const hide: React.CSSProperties = acct.state === 'loading' && !showSignedOutImmediately ? { visibility: 'hidden' } : {}
@@ -361,7 +361,7 @@ function AccountArea({ editorial = false, showSignedOutImmediately = false }: { 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, ...hide }} aria-hidden={(acct.state === 'loading' && !showSignedOutImmediately) || undefined}>
         <Link href="/login" className="x9h-dsk" style={{ fontFamily: FONT, fontWeight: 700, fontSize: 14, color: inkColor, textDecoration: 'none' }}>Sign in</Link>
         <Link href={signupHref('header')} className="x9h-signup"
-          style={{ display: 'inline-flex', alignItems: 'center', fontFamily: FONT, fontWeight: 800, fontSize: 13.5, color: '#FFFFFF', background: '#FF5722', border: 0, borderRadius: 6, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+          style={{ display: 'inline-flex', alignItems: 'center', fontFamily: FONT, fontWeight: 800, fontSize: 13.5, color: 'var(--x9-card, #FFFFFF)', background: 'var(--x9-orange, #FF5722)', border: 0, borderRadius: 6, textDecoration: 'none', whiteSpace: 'nowrap' }}>
           {SIGNUP_BUTTON}
         </Link>
       </div>
@@ -371,15 +371,15 @@ function AccountArea({ editorial = false, showSignedOutImmediately = false }: { 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
       <Link href="/me" className="x9h-dsk" style={{ fontFamily: FONT, fontSize: 13.5, fontWeight: 700, color: mutedColor, textDecoration: 'none' }}>Following</Link>
-      {acct.state === 'pro' && <span style={{ fontFamily: FONT, fontWeight: 800, fontSize: 10, letterSpacing: '.1em', color: '#FF5722', border: '1px solid #FF5722', padding: '1px 5px', borderRadius: 3, lineHeight: 1.3 }}>PRO</span>}
+      {acct.state === 'pro' && <span style={{ fontFamily: FONT, fontWeight: 800, fontSize: 10, letterSpacing: '.1em', color: 'var(--x9-orange, #FF5722)', border: '1px solid var(--x9-orange, #FF5722)', padding: '1px 5px', borderRadius: 3, lineHeight: 1.3 }}>PRO</span>}
       <HeaderNotificationBell acct={acct} />
       <button type="button" onClick={() => setMenu(m => !m)} aria-haspopup="menu" aria-expanded={menu} aria-label="Account menu"
         className="x9h-avatar"
-        style={{ width: 38, height: 38, borderRadius: '50%', background: '#FF5722', color: '#fff', border: 0, fontFamily: FONT, fontWeight: 700, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
+        style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--x9-orange, #FF5722)', color: 'var(--x9-card, #fff)', border: 0, fontFamily: FONT, fontWeight: 700, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
         {acct.initials}
       </button>
       {menu && (
-        <div role="menu" style={{ position: 'absolute', top: 44, right: 0, minWidth: 180, background: '#fff', border: `1px solid ${lineColor}`, borderRadius: 8, boxShadow: '0 14px 32px rgba(35,31,27,0.12)', zIndex: 60, padding: '4px 0' }}>
+        <div role="menu" style={{ position: 'absolute', top: 44, right: 0, minWidth: 180, background: 'var(--x9-card, #fff)', border: `1px solid ${lineColor}`, borderRadius: 8, boxShadow: '0 14px 32px rgba(35,31,27,0.12)', zIndex: 60, padding: '4px 0' }}>
           <Link role="menuitem" href="/me" onClick={() => setMenu(false)} style={{ display: 'block', padding: '11px 14px', fontFamily: FONT, fontSize: 14, fontWeight: 600, color: inkColor, textDecoration: 'none' }}>My x9Lab</Link>
           <form action="/api/auth/logout" method="POST">
             <button role="menuitem" type="submit" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 14px', fontFamily: FONT, fontSize: 14, fontWeight: 600, color: inkColor, background: 'none', border: 0, borderTop: `1px solid ${lineColor}`, cursor: 'pointer' }}>Sign out</button>
@@ -408,18 +408,18 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
   const live = LABS_MENU.filter(item => item.status !== 'soon')
   const soon = LABS_MENU.filter(item => item.status === 'soon')
   const linkStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', minHeight: 44, padding: '8px 0', fontFamily: FONT, fontSize: 16, fontWeight: 700, color: INK, textDecoration: 'none' }
-  const sectionHead: React.CSSProperties = { marginTop: 18, fontFamily: FONT, fontSize: 11, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: '#C83B0E' }
+  const sectionHead: React.CSSProperties = { marginTop: 18, fontFamily: FONT, fontSize: 11, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--x9-orange-text, #C83B0E)' }
 
   return createPortal(
     <>
-      <div onClick={onClose} aria-hidden="true" style={{ position: 'fixed', top: 56, left: 0, right: 0, bottom: 0, zIndex: 48, background: 'rgba(250,248,243,0.56)', backdropFilter: 'blur(6px)' }} />
-      <div role="dialog" aria-modal="true" aria-label="Navigation menu" style={{ position: 'fixed', top: 56, left: 0, right: 0, zIndex: 49, maxHeight: 'calc(100vh - 56px)', overflowY: 'auto', background: '#FAF8F3', borderTop: `1px solid ${LINE}`, boxShadow: '0 12px 40px rgba(35,31,27,0.12)' }}>
+      <div onClick={onClose} aria-hidden="true" style={{ position: 'fixed', top: 56, left: 0, right: 0, bottom: 0, zIndex: 48, background: 'var(--x9-dk-veil, rgba(250,248,243,0.56))', backdropFilter: 'blur(6px)' }} />
+      <div role="dialog" aria-modal="true" aria-label="Navigation menu" style={{ position: 'fixed', top: 56, left: 0, right: 0, zIndex: 49, maxHeight: 'calc(100vh - 56px)', overflowY: 'auto', background: 'var(--x9-cream, #FAF8F3)', borderTop: `1px solid ${LINE}`, boxShadow: '0 12px 40px rgba(35,31,27,0.12)' }}>
         <div style={{ maxWidth: 720, margin: '0 auto', padding: '18px 20px 44px' }}>
           {signedIn ? (
             <Link href="/me" onClick={onClose} style={linkStyle}>My x9Lab</Link>
           ) : (
             <>
-              <Link href={signupHref('header')} onClick={onClose} style={{ ...linkStyle, color: '#FF5722' }}>{SIGNUP_BUTTON}</Link>
+              <Link href={signupHref('header')} onClick={onClose} style={{ ...linkStyle, color: 'var(--x9-orange, #FF5722)' }}>{SIGNUP_BUTTON}</Link>
               <Link href="/login" onClick={onClose} style={{ ...linkStyle, fontWeight: 600, color: MUTED }}>Sign in</Link>
             </>
           )}
@@ -431,7 +431,7 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
-                style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 12px', borderRadius: 6, background: '#FFFFFF', border: `1px solid ${LINE}`, fontFamily: FONT, fontSize: 13.5, fontWeight: 700, color: INK, textDecoration: 'none' }}
+                style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 12px', borderRadius: 6, background: 'var(--x9-card, #FFFFFF)', border: `1px solid ${LINE}`, fontFamily: FONT, fontSize: 13.5, fontWeight: 700, color: INK, textDecoration: 'none' }}
               >
                 {item.label}
               </Link>
@@ -447,7 +447,7 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
               {live.filter(item => item.group === g.key).map(item => (
                 <Link key={item.href} href={item.href} onClick={onClose} style={{ ...linkStyle, fontSize: 15, fontWeight: 600 }}>
                   {item.label}
-                  {item.status === 'new' && <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 800, letterSpacing: '.1em', background: '#FFF2EC', color: '#C83B0E', padding: '2px 6px', borderRadius: 4 }}>NEW</span>}
+                  {item.status === 'new' && <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 800, letterSpacing: '.1em', background: 'var(--x9-dk-orange-tint2, #FFF2EC)', color: 'var(--x9-orange-text, #C83B0E)', padding: '2px 6px', borderRadius: 4 }}>NEW</span>}
                 </Link>
               ))}
             </div>
@@ -482,7 +482,7 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
             <summary style={{ cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: 700, padding: '8px 0', color: INK }}>MiLB Affiliates (120)</summary>
             {MILB_LEVELS.map(lvl => (
               <details key={lvl.key} style={{ margin: '4px 0 6px 8px' }}>
-                <summary style={{ cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: '#C83B0E', padding: '6px 0' }}>{lvl.label}</summary>
+                <summary style={{ cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: 'var(--x9-orange-text, #C83B0E)', padding: '6px 0' }}>{lvl.label}</summary>
                 {MILB_TEAMS.filter(t => t.level === lvl.key).sort((a, b) => a.name.localeCompare(b.name)).map(t => (
                   <Link key={t.id} href={`/milb/teams/${t.slug}`} onClick={onClose} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 38, padding: '4px 0', color: INK, textDecoration: 'none', fontFamily: FONT, fontSize: 14.5 }}>
                     <span>{t.name}</span>
@@ -599,7 +599,7 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
       right: 0;
       bottom: 0;
       z-index: 44;
-      background: rgba(250, 248, 243, 0.56);
+      background: var(--x9-dk-veil, rgba(250, 248, 243, 0.56));
       backdrop-filter: blur(8px) saturate(1.06);
       -webkit-backdrop-filter: blur(8px) saturate(1.06);
       animation: x9hBlurIn 170ms cubic-bezier(0.23, 1, 0.32, 1) both;
@@ -617,19 +617,19 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
     }
     @media (hover: hover) and (pointer: fine) {
       .x9h-menu-card:hover {
-        background: #FFF2EC !important;
-        border-color: #FFD4C2 !important;
+        background: var(--x9-dk-orange-tint2, #FFF2EC) !important;
+        border-color: var(--x9-dk-orange-border2, #FFD4C2) !important;
       }
       .x9h-club-row:hover {
-        background: #FFF2EC !important;
-        color: #C83B0E !important;
+        background: var(--x9-dk-orange-tint2, #FFF2EC) !important;
+        color: var(--x9-orange-text, #C83B0E) !important;
       }
     }
     .x9h-link:focus-visible,
     .x9h-tab:focus-visible,
     .x9h-menu-card:focus-visible,
     .x9h-club-row:focus-visible {
-      outline: 2px solid #FF5722;
+      outline: 2px solid var(--x9-orange, #FF5722);
       outline-offset: -2px;
       border-radius: 4px;
     }
@@ -666,8 +666,8 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
             top: 12px;
             z-index: 80;
             padding: 10px 16px;
-            background: #FF5722;
-            color: #FFFFFF;
+            background: var(--x9-orange, #FF5722);
+            color: var(--x9-card, #FFFFFF);
             font-family: ${FONT};
             font-size: 14px;
             font-weight: 800;
@@ -679,7 +679,7 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
             position: sticky;
             top: 0;
             z-index: 50;
-            background: #FAF8F3;
+            background: var(--x9-cream, #FAF8F3);
             border-bottom: 1px solid ${LINE};
           }
           .x9h-saas-row {
@@ -742,12 +742,12 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
           }
           .x9h-saas .x9h-link:hover,
           .x9h-saas .x9h-tab:hover {
-            color: #FF5722;
+            color: var(--x9-orange, #FF5722);
           }
           .x9h-saas .x9h-link[aria-current="page"],
           .x9h-saas .x9h-tab[aria-current="page"] {
             color: ${INK};
-            border-bottom-color: #FF5722;
+            border-bottom-color: var(--x9-orange, #FF5722);
           }
           .x9h-saas .x9h-item {
             display: flex;
@@ -761,7 +761,7 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
             border-radius: 6px;
             transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
           }
-          .x9h-saas .x9h-signup:hover { background: #E04314 !important; transform: translateY(-1px); }
+          .x9h-saas .x9h-signup:hover { background: var(--x9-dk-orange-hover, #E04314) !important; transform: translateY(-1px); }
           .x9h-saas .x9h-signup:active { transform: translateY(0); }
           .x9h-saas .x9h-dsk { display: none; }
           .x9h-saas .x9h-ico {
@@ -770,7 +770,7 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: #FFFFFF;
+            background: var(--x9-card, #FFFFFF);
             border: 1px solid ${LINE};
             cursor: pointer;
             padding: 0;
@@ -879,25 +879,25 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
     <>
       <style>{`
         ${sharedStyles}
-        .x9h{position:sticky;top:0;z-index:50;background:#FAF8F3;border-bottom:1px solid ${LINE}}
-        .x9h-ed{background:#FFFFFF;border-top:3px solid #FF5722;border-bottom:1px solid #DFDCD4;box-shadow:0 1px 0 rgba(24,23,21,0.03)}
+        .x9h{position:sticky;top:0;z-index:50;background:var(--x9-cream, #FAF8F3);border-bottom:1px solid ${LINE}}
+        .x9h-ed{background:var(--x9-card, #FFFFFF);border-top:3px solid var(--x9-orange, #FF5722);border-bottom:1px solid var(--x9-dk-hdr-line, #DFDCD4);box-shadow:0 1px 0 rgba(24,23,21,0.03)}
         .x9h-row{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;max-width:1800px;margin:0 auto}
         .x9h-ed .x9h-row{height:60px}
         .x9h-wm{display:flex;align-items:center;flex-shrink:0;text-decoration:none;color:${INK}}
-        .x9h-ed .x9h-wm{color:#181715}
+        .x9h-ed .x9h-wm{color:var(--x9-dk-ink2, #181715)}
         .x9h-name{display:none;margin-left:8px;font-family:${FONT};font-weight:800;font-size:20px;letter-spacing:-0.03em;line-height:1}
-        .x9h-ed .x9h-name{font-size:23px;letter-spacing:-0.04em;color:#181715}
+        .x9h-ed .x9h-name{font-size:23px;letter-spacing:-0.04em;color:var(--x9-dk-ink2, #181715)}
         .x9h-sports,.x9h-search{display:none}
-        .x9h-ed .x9h-search input{background:#F7F6F3 !important;border-color:#D4CFC6 !important}
+        .x9h-ed .x9h-search input{background:var(--x9-dk-input, #F7F6F3) !important;border-color:var(--x9-dk-input-line, #D4CFC6) !important}
         .x9h-right{margin-left:auto;display:flex;align-items:center;gap:6px}
         .x9h-ico{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;cursor:pointer;padding:0;border-radius:6px}
         .x9h-sub{display:block;padding:0 16px 10px}
         .x9h-link,.x9h-tab{display:inline-flex;align-items:center;height:100%;padding:0;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;cursor:pointer;font-family:${FONT};font-weight:700;font-size:14.5px;text-decoration:none;color:${MUTED};transition:color 160ms cubic-bezier(0.23,1,0.32,1),border-color 160ms cubic-bezier(0.23,1,0.32,1)}
-        .x9h-ed .x9h-link,.x9h-ed .x9h-tab{color:#45423C}
+        .x9h-ed .x9h-link,.x9h-ed .x9h-tab{color:var(--x9-dk-link, #45423C)}
         .x9h-link:hover,.x9h-tab:hover{color:${INK}}
-        .x9h-ed .x9h-link:hover,.x9h-ed .x9h-tab:hover{color:#181715}
-        .x9h-link[aria-current="page"],.x9h-tab[aria-current="page"]{color:${INK};border-bottom-color:#FF5722}
-        .x9h-ed .x9h-link[aria-current="page"],.x9h-ed .x9h-tab[aria-current="page"]{color:#181715;border-bottom-color:#FF5722}
+        .x9h-ed .x9h-link:hover,.x9h-ed .x9h-tab:hover{color:var(--x9-dk-ink2, #181715)}
+        .x9h-link[aria-current="page"],.x9h-tab[aria-current="page"]{color:${INK};border-bottom-color:var(--x9-orange, #FF5722)}
+        .x9h-ed .x9h-link[aria-current="page"],.x9h-ed .x9h-tab[aria-current="page"]{color:var(--x9-dk-ink2, #181715);border-bottom-color:var(--x9-orange, #FF5722)}
         .x9h-signup{padding:9px 13px;min-height:40px}
         .x9h-dsk{display:none}
         .x9h-sports{gap:16px;align-items:stretch}

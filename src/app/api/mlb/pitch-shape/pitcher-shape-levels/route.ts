@@ -11,13 +11,14 @@ import { getPitcherPoints, getPitcherRepertoire } from '@/lib/pitch-shape/data'
 import { latestMilbSeason } from '@/lib/milb-shape/server'
 import { LEVELS } from '@/lib/milb-shape/levels'
 import type { Hand } from '@/lib/pitch-shape/model'
+import { latestMlbSeason } from '@/lib/pitch-shape/season'
 
 export async function GET(req: NextRequest) {
   const id = Number(new URL(req.url).searchParams.get('id'))
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Bad id' }, { status: 400 })
   const pro = await isProViewer()
   const levels = await Promise.all(LEVELS.map(async level => {
-    const season = level === 'mlb' ? new Date().getFullYear() : await latestMilbSeason(level)
+    const season = level === 'mlb' ? await latestMlbSeason() : await latestMilbSeason(level)
     const rep = season == null ? null : await getPitcherRepertoire(id, season, pro, level)
     if (!rep || rep.rows.length === 0) return null
     const types = await Promise.all(rep.rows.map(async r => ({

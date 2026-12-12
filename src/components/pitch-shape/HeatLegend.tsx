@@ -20,11 +20,11 @@ export default function HeatLegend({ compact = false, metric = 'whiff', def, sca
   const whiff = metric === 'whiff'
   const mid = (m.lo + m.hi) / 2
   return (
-    <div style={{ fontSize: compact ? 11 : 12.5, color: '#5b5347' }} aria-label={`Colour key: ${m.short}`}>
+    <div style={{ fontSize: compact ? 11 : 12.5, color: 'var(--x9-body, #5b5347)' }} aria-label={`Colour key: ${m.short}`}>
       <div style={{ fontWeight: 800, color: C.ink, marginBottom: 6 }}>{whiff ? 'How often hitters swing and miss' : m.short}</div>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ width: compact ? 30 : 36, height: compact ? 16 : 20, border: `1px solid ${C.line}`, background: '#f1eee6' }} />
+          <span style={{ width: compact ? 30 : 36, height: compact ? 16 : 20, border: `1px solid ${C.line}`, background: 'var(--x9-dk-F1EEE6, #f1eee6)' }} />
           <span style={{ fontSize: 10.5, marginTop: 3, textAlign: 'center', lineHeight: 1.2 }}>too few<br />{m.per}</span>
         </div>
         <div style={{ width: w, maxWidth: '100%' }}>
@@ -39,12 +39,12 @@ export default function HeatLegend({ compact = false, metric = 'whiff', def, sca
           </div>
         </div>
       </div>
-      <div style={{ marginTop: 6 }}>
+      {!compact && <div style={{ marginTop: 6 }}>
         {m.explain} {rule === 'number' ? 'Red is the higher number and blue the lower number, whatever the measure, so where lower is better for the pitcher (wOBA, average, slugging) red is where hitters did more damage.' : 'Red is better for the pitcher and blue is worse, whatever the measure.'}{' '}
         {scaled ? <>The colours are stretched across the range this pitch actually covers (the middle 90% of {m.per}-weighted values, {m.fmt(m.lo)} to {m.fmt(m.hi)}, pale at about {m.fmt(mid)}), so the differences show. Switch to the fixed scale to compare one pitch with another. </>
           : <>{whiff ? 'The pale middle is about 15% of swings missed, and the colour turns red early: it is already warm at 20% and darkest from 26%. ' : ''}This fixed scale is the same on every map, so a colour always means the same number; a pitch that misses far more or less than a fastball will land near one end. </>}
         A box under its minimum ({m.min.toLocaleString('en-US')} {m.per}) {m.source === 'cells' ? 'first widens its window (up to 3 in either side) and is' : 'is'} left blank{m.source === 'cells' ? ' only if it is still short' : ''}, never coloured.
-      </div>
+      </div>}
     </div>
   )
 }

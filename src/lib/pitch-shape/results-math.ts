@@ -24,6 +24,8 @@ export const GATE = { rvPitches: 300, ab: 100, den: 100, swings: 40 } as const
 export const MIN_OWN_PITCHES = 300
 /** Gap (runs per 100 pitches) inside which results and shape are "about level". */
 export const LEVEL_RUNS = 0.4
+/** the board's like-for-like baseline (pitch_shape_pitch_fit): a sample-weighted gap smaller than this (runs per 100) reads as level, the backtest's threshold */
+export const MATCHED_LEVEL_RUNS = 0.2
 
 export type ResultsPayload = {
   seasons: { season: number; cells: number[] }[]

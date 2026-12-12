@@ -22,7 +22,7 @@ export default function PitcherHero({ id, name, teamAbbr, hand, level, season, p
   const t = teamOf(level, teamAbbr)
   const clubId = t ? (t.parentId ?? t.id) : null
   const club = clubId != null ? MLB_TEAMS.find(m => m.id === clubId) ?? null : null
-  const bg = club?.primary_color ?? C.ink, fg = club?.text_on_primary ?? '#FFFFFF'
+  const bg = club?.primary_color ?? C.ink, fg = club?.text_on_primary ?? 'var(--x9-card, #FFFFFF)'
   const line = [t?.name ?? teamAbbr, `${hand === 'L' ? 'Left' : 'Right'}-handed pitcher`, isMilb(level) ? LEVEL_LABEL[level] : null, `${season} season`].filter(Boolean).join(' · ')
   if (compact) {
     return (

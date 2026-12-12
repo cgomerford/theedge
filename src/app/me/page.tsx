@@ -32,6 +32,20 @@ import { logOnce } from '@/lib/log'
 import { MLB_TEAMS } from '@/lib/teams'
 import { noindex } from '@/lib/seo'
 import { signupHref } from '@/lib/site'
+import { isAdmin } from '@/lib/admin'
+import { FREE_LIMITS } from '@/lib/follows/config'
+import { WorkspaceProvider } from '@/store/workspaceStore'
+import { NerveCenterTop, SeasonalSchedule } from '@/components/me/v3/NerveCenter'
+import { detectSeasonalMode } from '@/lib/me-workspace/season-mode'
+import { buildLiveContent } from '@/lib/me-workspace/live'
+import { buildFixtures } from '@/lib/me-workspace/fixtures'
+import { SEASONAL_MODES, type SeasonalMode, type WorkspaceBoot } from '@/lib/me-workspace/types'
+import { buildInbox, type InboxBuild } from '@/lib/me-workspace/inbox'
+import { buildInboxFixtures, buildRuleFixtures, FIXTURE_PLAYERS } from '@/lib/me-workspace/inbox-fixtures'
+import { listRules } from '@/lib/watch-rules'
+import SignalInbox from '@/components/me/v3/SignalInbox'
+import CrossFilterCanvas from '@/components/me/v3/CrossFilterCanvas'
+import RulesRail, { type RailRule } from '@/components/me/v3/RulesRail'
 
 export const metadata = { title: 'My x9Lab', ...noindex() }
 export const dynamic = 'force-dynamic'
@@ -92,6 +106,11 @@ async function loadWatchAlerts(subscriberId: string, isPro: boolean, nameById: M
     out.push({
       id: `alert-${r.id}`,
       playerId: r.player_id,
+      signal: r.signal,
+      pitchType: r.pitch_type || null,
+      baseline: r.baseline_value == null ? null : Number(r.baseline_value),
+      recent: r.recent_value == null ? null : Number(r.recent_value),
+      nRecent: r.n_recent == null ? null : Number(r.n_recent),
       who: name,
       tone: r.signal === 'speed_drop' ? 'warn' : 'good',
       title,
@@ -103,7 +122,14 @@ async function loadWatchAlerts(subscriberId: string, isPro: boolean, nameById: M
   return out
 }
 
-export default async function MePage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+
+export default async function MePage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams
+  // /me?v=3 is the Nerve Center (Section 1). Without it the page is unchanged.
+  // Tolerant: a pasted link often carries trailing punctuation ("?v=3,"), which used to silently show v1.
+  const v3 = /^3\b/.test(one(sp.v) ?? '')
   const sub = await getCurrentSubscriber()
   if (!sub) redirect(signupHref('me'))
   const isPro = sub.is_pro === true
@@ -200,37 +226,144 @@ export default async function MePage() {
 
   const around = aroundRaw.filter(t => !t.is_milb_move).slice(0, 40)
 
+  // ── v3 Nerve Center boot (separate from the Promise.all above so nothing there shifts) ──
+  let boot: WorkspaceBoot | null = null
+  if (v3) {
+    const today = seasonState.today
+    const detectedMode = detectSeasonalMode(seasonState.state, today)
+    // Fixtures and the mode switcher: next dev, or an admin who adds ?preview=<mode>. Never anyone else.
+    const previewAllowed = process.env.NODE_ENV === 'development' || (await isAdmin())
+    const previewParam = one(sp.preview)
+    const preview = previewAllowed && SEASONAL_MODES.includes(previewParam as SeasonalMode)
+    // getSeasonState already read next season's calendar (no extra request).
+    const calendar = detectedMode === 'offseason_lockout' ? { springStart: seasonState.nextSpringStart ?? null, openingDay: seasonState.nextStart } : null
+    const games = [
+      ...players.filter(p => p.next).map(p => ({ id: `p${p.id}`, who: p.name, g: p.next! })),
+      ...teams.filter(t => t.next).map(t => ({ id: `t${t.id}`, who: t.name, g: t.next! })),
+    ]
+      .sort((a, b) => a.g.date.localeCompare(b.g.date))
+      .slice(0, 6)
+      .map(x => ({ id: x.id, date: x.g.date, title: x.who, detail: x.g.label, href: `/mlb/${x.g.slug}/game-preview` }))
+    boot = {
+      today,
+      detectedMode,
+      preview,
+      previewAllowed,
+      modes: preview
+        ? buildFixtures(today)
+        : {
+            [detectedMode]: buildLiveContent(detectedMode, {
+              today,
+              isPro: proView,
+              players: players.length,
+              pitchers: players.filter(p => p.isPitcher).length,
+              teams: teams.length,
+              freeLimits: FREE_LIMITS,
+              gauges: cockpit.gauges,
+              watchAlerts14d: watchAlerts.length,
+              statFlags: cockpit.flags.length,
+              roster30d: moves.flat().length,
+              games,
+              calendar,
+            }),
+          },
+      clubs: teams.map(t => ({ id: t.slug, label: t.name })),
+    }
+  }
+
+  // ── v3 Section 2: triage inbox, canvas and rules rail (separate awaits; nothing above shifts) ──
+  let inbox: InboxBuild | null = null
+  let railRules: RailRule[] = []
+  if (boot) {
+    const previewMode = one(sp.preview) as SeasonalMode
+    if (boot.preview) {
+      inbox = buildInboxFixtures(previewMode, boot.today)
+      railRules = buildRuleFixtures()
+    } else {
+      inbox = buildInbox({
+        mode: boot.detectedMode,
+        today: boot.today,
+        shapes: shapes.map(x => ({ ...x, href: `${labPath('pitching', x.pitcherId, x.name)}/shape` })),
+        alerts: watchAlerts.map(a => ({
+          id: a.id, playerId: a.playerId, who: a.who, signal: a.signal ?? '', title: a.title, detail: a.detail, date: a.date, href: a.href,
+          pitchType: a.pitchType ?? null, baseline: a.baseline ?? null, recent: a.recent ?? null, nRecent: a.nRecent ?? null,
+        })),
+        flags: cockpit.flags.map(f => ({ ...f, href: f.playerId != null ? playerPath(f.playerId, f.player) : null })),
+        wire: [
+          ...cockpit.flags.filter(f => f.id.startsWith('tx-')).map(f => ({ id: f.id, who: f.player, kind: 'player' as const, text: f.title, date: f.date, href: f.playerId != null ? playerPath(f.playerId, f.player) : null, tag: 'Roster move' })),
+          ...feed.map((r, i) => ({ id: `feed-${r.date}-${i}-${r.who}`, who: r.who, kind: r.kind, text: r.text, date: r.date, href: null, tag: r.kind === 'team' ? 'Club' : 'Player' })),
+        ],
+      })
+      const all = await listRules(sub.id)
+      railRules = (all ?? []).map(r => ({ id: r.id, scope: r.scope, playerId: r.playerId, playerName: r.playerName, signal: r.signal, pitchType: r.pitchType, param: r.param, active: r.active, delivery: r.delivery, firedLast30: r.firedLast30 }))
+    }
+  }
+  const builderPlayers = boot?.preview ? FIXTURE_PLAYERS : players.map(p => ({ id: p.id, name: p.name, isPitcher: p.isPitcher }))
+
+  const dashboard = (
+    <DashboardV2
+      cockpit={cockpit}
+      players={players}
+      teams={teams}
+      moves={moves}
+      feed={feed}
+      isPro={proView}
+      inSeason={inSeason}
+      statsSeason={statsSeason}
+      nextLine={nextAny ? `Next: ${dateShort(nextAny.date)} ${nextAny.label}` : null}
+      teamLine={teamLine}
+      name={sub.email.split('@')[0]}
+      initials={initials}
+      pickHref={pickHref}
+      shapes={shapes}
+      lockedRows={lockedRows}
+      fantasyLines={fantasyLines}
+      followingPitchers={players.filter(p => p.isPitcher).length}
+      rules={rules}
+      jumpBack={jumpBack}
+      watchAlerts={watchAlerts}
+      cutoffDate={thirtyDaysAgo()}
+      playerTrends={playerTrends}
+      regressionWatch={regressionWatch}
+      emptyNode={empty ? <EmptyState items={suggestions} isPro={isPro} /> : null}
+      around={around}
+      v3Top={
+        boot ? (
+          <NerveCenterTop boot={boot} isPro={proView} name={sub.email.split('@')[0]} initials={initials} pickHref={pickHref} jumpBack={jumpBack} />
+        ) : null
+      }
+      v3Schedule={boot ? <SeasonalSchedule boot={boot} /> : null}
+      v3Alerts={
+        inbox ? (
+          <>
+            <SignalInbox items={inbox.items} hiddenFormSwings={inbox.hiddenFormSwings} preview={boot?.preview ?? false} />
+            <CrossFilterCanvas items={inbox.items} />
+          </>
+        ) : null
+      }
+      v3Rules={
+        boot ? (
+          <RulesRail initialRules={railRules} followIds={builderPlayers.map(p => p.id)} players={builderPlayers} isPro={proView} preview={boot.preview} />
+        ) : null
+      }
+    />
+  )
+
   return (
     <main style={{ minHeight: '100vh', background: C.cream, color: C.ink, fontFamily: SANS }}>
       <SiteHeader variant="page" />
       <div style={{ maxWidth: 1800, margin: '0 auto', padding: '20px 16px 70px' }}>
-        <DashboardV2
-          cockpit={cockpit}
-          players={players}
-          teams={teams}
-          moves={moves}
-          feed={feed}
-          isPro={proView}
-          inSeason={inSeason}
-          statsSeason={statsSeason}
-          nextLine={nextAny ? `Next: ${dateShort(nextAny.date)} ${nextAny.label}` : null}
-          teamLine={teamLine}
-          name={sub.email.split('@')[0]}
-          initials={initials}
-          pickHref={pickHref}
-          shapes={shapes}
-          lockedRows={lockedRows}
-          fantasyLines={fantasyLines}
-          followingPitchers={players.filter(p => p.isPitcher).length}
-          rules={rules}
-          jumpBack={jumpBack}
-          watchAlerts={watchAlerts}
-          cutoffDate={thirtyDaysAgo()}
-          playerTrends={playerTrends}
-          regressionWatch={regressionWatch}
-          emptyNode={empty ? <EmptyState items={suggestions} isPro={isPro} /> : null}
-          around={around}
-        />
+        {boot ? (
+          <WorkspaceProvider
+            detectedMode={boot.detectedMode}
+            previewAllowed={boot.preview}
+            initialQuery={new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(x => [k, x])))).toString()}
+          >
+            {dashboard}
+          </WorkspaceProvider>
+        ) : (
+          dashboard
+        )}
       </div>
     </main>
   )

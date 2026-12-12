@@ -7,9 +7,12 @@ import SimilarTab from '@/components/similar-pitchers/SimilarTab'
 import { Card, Empty } from '@/components/team/ui'
 import { compLevels, loadPitcherComps } from '@/lib/similar-pitchers/data'
 import { isProViewer } from '@/lib/require-pro'
+import { redirect } from 'next/navigation'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export default async function SimilarPitchersPage({ params, searchParams }: { params: Promise<{ playerId: string }>; searchParams: Promise<{ season?: string; level?: string }> }) {
   const { playerId } = await params
+  if (PRERELEASE_HIDDEN) redirect(`/mlb/lab/pitching-lab/${playerId}`)   // tab held back from the live site (src/lib/release-flags.ts)
   const sp = await searchParams
   const id = Number(String(playerId).split('-').pop())
   const season = Number(sp.season)

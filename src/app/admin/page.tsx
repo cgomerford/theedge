@@ -43,6 +43,7 @@ const SECTIONS: { title: string; note: string; tools: Tool[] }[] = [
     title: 'Workshop',
     note: 'Ideas on trial and approved mockups',
     tools: [
+      { href: '/admin/tables', title: 'Tables', tag: 'New', blurb: 'Browse the Cloud SQL tables: every table with its row estimate and size, then its columns and rows 50 at a time, sortable. Read only; columns that look like secrets are hidden.' },
       { href: '/admin/lab', title: 'The Lab', blurb: 'Private space to trial product ideas on real data before they earn a public page.' },
       { href: '/admin/lab/team-makeup', title: 'Team make-up: pitching', tag: 'Lab', blurb: 'Starters vs bullpen: pitch mix, velocity variation, movement and arm-angle variation by club.' },
       { href: '/admin/lab/chart-builder', title: 'Dashboard builder', tag: 'Lab', blurb: 'Canvas of KPI cards, scatters, bars and tables with league and starters-vs-bullpen filters.' },

@@ -21,3 +21,25 @@ export function useSeen(): { seen: string[] | null; markSeen: (ids: string[]) =>
   }, [])
   return { seen, markSeen }
 }
+
+// Archived inbox items (My x9Lab v3 triage inbox), same localStorage approach as "seen" (George, 2026-12-08: browser for now, server table later).
+const AKEY = 'x9.me.archived', AEVT = 'x9-archived-changed'
+const readA = (): string[] => { try { const v = JSON.parse(localStorage.getItem(AKEY) ?? '[]'); return Array.isArray(v) ? v.map(String) : [] } catch { return [] } }
+
+export function useArchived(): { archived: string[] | null; setArchived: (ids: string[], on: boolean) => void } {
+  const [archived, set] = useState<string[] | null>(null)
+  useEffect(() => {
+    set(readA())
+    const on = () => set(readA())
+    window.addEventListener(AEVT, on); window.addEventListener('storage', on)
+    return () => { window.removeEventListener(AEVT, on); window.removeEventListener('storage', on) }
+  }, [])
+  const setArchived = useCallback((ids: string[], on: boolean) => {
+    const cur = new Set(readA())
+    ids.forEach(id => (on ? cur.add(id) : cur.delete(id)))
+    const all = Array.from(cur).slice(-500)
+    try { localStorage.setItem(AKEY, JSON.stringify(all)) } catch { /* private window */ }
+    set(all); window.dispatchEvent(new Event(AEVT))
+  }, [])
+  return { archived, setArchived }
+}

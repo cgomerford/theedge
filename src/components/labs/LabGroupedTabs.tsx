@@ -3,12 +3,12 @@
 // src/components/labs/LabGroupedTabs.tsx
 //
 // Cream-and-orange grouped underline tab rail for Pitching Lab and Batting Lab.
-// Matches /mlb/teams/[slug] tabs: compositor-only sliding 3px orange indicator,
+// Matches /mlb/teams/[slug] tabs: a 3px orange underline on the active tab (its own border, so it always lines up),
 // optimistic active state during route transitions, subtle group dividers,
 // orange :focus-visible ring, and zero black buttons.
 
 import Link from 'next/link'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const FONT = 'var(--font-redhat), system-ui, sans-serif'
 const LINE = '#E7E2D8'
@@ -28,6 +28,7 @@ export const PITCHING_LAB_TABS: GroupedLabTab[] = [
   { seg: 'arsenal', label: 'Arsenal', group: 'Profile' },
   { seg: 'shape', label: 'Shape', group: 'Profile' },
   { seg: 'stuff', label: 'Stuff', group: 'Profile' },
+  { seg: 'career', label: 'Career', group: 'Profile' },
   { seg: 'location', label: 'Location Lab', group: 'Execution' },
   { seg: 'sequencing', label: 'Sequencing', group: 'Execution' },
   { seg: 'overlay', label: 'Hot Zone Overlay', group: 'Execution' },
@@ -72,61 +73,10 @@ export default function LabGroupedTabs({
   // while the Next.js sub-route resolves; automatically clears once activeSeg updates.
   const [optimistic, setOptimistic] = useState<{ seg: string; from: string } | null>(null)
   const displaySeg = optimistic && optimistic.from === activeSeg ? optimistic.seg : activeSeg
-  const displaySegRef = useRef(displaySeg)
-  displaySegRef.current = displaySeg
 
-  const [bar, setBar] = useState<{ left: number; width: number; ready: boolean; animate: boolean }>({
-    left: 0,
-    width: 0,
-    ready: false,
-    animate: false,
-  })
-  const measuredOnceRef = useRef(false)
-
-  const measureBar = useCallback((animate: boolean) => {
-    const nav = navRef.current
-    const el = itemRefs.current[displaySegRef.current]
-    if (!nav || !el) return
-    const navRect = nav.getBoundingClientRect()
-    const elRect = el.getBoundingClientRect()
-    const left = elRect.left - navRect.left + nav.scrollLeft
-    const width = elRect.width
-    setBar(prev => {
-      if (prev.ready && Math.abs(prev.left - left) < 0.5 && Math.abs(prev.width - width) < 0.5 && prev.animate === animate) {
-        return prev
-      }
-      return { left, width, ready: true, animate }
-    })
-  }, [])
-
-  useLayoutEffect(() => {
-    const shouldAnimate = measuredOnceRef.current
-    measuredOnceRef.current = true
-    measureBar(shouldAnimate)
-  }, [displaySeg, tabs.length, measureBar])
-
-  useEffect(() => {
-    const nav = navRef.current
-    if (!nav) return
-    const onResize = () => measureBar(false)
-    let ro: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(onResize)
-      ro.observe(nav)
-    }
-    window.addEventListener('resize', onResize, { passive: true })
-    let cancelled = false
-    if (typeof document !== 'undefined' && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) measureBar(false)
-      })
-    }
-    return () => {
-      cancelled = true
-      ro?.disconnect()
-      window.removeEventListener('resize', onResize)
-    }
-  }, [measureBar])
+  // The underline is the active tab's own bottom border, so it is always exactly as wide as the tab and under it.
+  // (It used to be a separate bar positioned by measuring the tab; a measure taken before the font loaded, or mid-navigation,
+  // left it misaligned: George, 2026-12-08.)
 
   useEffect(() => {
     const nav = navRef.current
@@ -204,40 +154,23 @@ export default function LabGroupedTabs({
         }
         .lgt-link:active { transform: scale(0.98); }
         .lgt-link[aria-current="page"] { color: ${INK}; font-weight: 800; }
-        .lgt-nav:not([data-indicator-ready="true"]) .lgt-link[aria-current="page"] {
-          border-bottom-color: ${ORANGE};
-        }
+        .lgt-link[aria-current="page"] { border-bottom-color: ${ORANGE}; }
         .lgt-link:focus-visible {
           outline: 2px solid ${ORANGE};
           outline-offset: -2px;
           border-radius: 4px;
         }
-        .lgt-indicator {
-          position: absolute;
-          left: 0;
-          bottom: 0;
-          height: 3px;
-          width: 1px;
-          background: ${ORANGE};
-          transform-origin: 0 50%;
-          pointer-events: none;
-          will-change: transform;
-        }
-        .lgt-indicator-anim {
-          transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
-        }
         @media (hover: hover) and (pointer: fine) {
           .lgt-link:not([aria-current="page"]):hover { color: ${INK}; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .lgt-link, .lgt-indicator { transition: none !important; }
+          .lgt-link { transition: none !important; }
           .lgt-link:active { transform: none; }
         }
       `}</style>
       <nav
         ref={navRef}
         aria-label={label}
-        data-indicator-ready={bar.ready ? 'true' : undefined}
         className="lgt-nav"
       >
         {groups.map(grp => {
@@ -268,13 +201,6 @@ export default function LabGroupedTabs({
             </div>
           )
         })}
-        {bar.ready && bar.width > 0 && (
-          <span
-            aria-hidden="true"
-            className={`lgt-indicator${bar.animate ? ' lgt-indicator-anim' : ''}`}
-            style={{ transform: `translate3d(${bar.left}px, 0, 0) scaleX(${bar.width})` }}
-          />
-        )}
       </nav>
     </div>
   )

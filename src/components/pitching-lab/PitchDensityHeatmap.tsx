@@ -21,6 +21,7 @@
 // enough to actually see how far off the plate a miss went — the density
 // view answers "what's the shape," this one answers "how far did he miss."
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import type { PitcherPitchLog, RawPitch } from '@/lib/pitcher-pitch-log'
 import { pitchColor } from '@/lib/mlb'
@@ -104,8 +105,7 @@ export default function PitchDensityHeatmap({ pitcherId }: { pitcherId: number }
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}`)
       .then(json => { if (!cancelled) setLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setLog('error') })
     return () => { cancelled = true }

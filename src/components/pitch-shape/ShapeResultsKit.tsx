@@ -17,6 +17,7 @@ import type { Overall, OverallRank } from '@/lib/pitch-shape/overall'
 import type { DiagnosisResult, WhyResult } from '@/lib/pitch-shape/diagnosis'
 import { r2 } from '@/lib/pitch-shape/diagnose'
 import { buildWhy, type Status } from '@/lib/pitch-shape/build-why'
+import WhyBars from './dash/WhyBars'
 import { EFFECT_NOTICE, ZONE_LABEL, type Factor } from '@/lib/pitch-shape/decompose'
 import UpgradePrompt from '@/components/pro/UpgradePrompt'
 import { ordinal } from '@/lib/ordinal'
@@ -28,7 +29,7 @@ import type { MovementCellsPayload } from '@/lib/pitch-shape/data'
 import { reasons } from '@/lib/pitch-shape/explain'
 import { PITCH_NAMES, type ShapeBin } from '@/lib/pitch-shape/model'
 import { ESTABLISHED_PITCHES, LENSES, STRONG_SCORE, WEAK_SCORE, findPitchers, type LensId } from '@/lib/pitch-shape/finder'
-import { GATE, LEVEL_RUNS, resultsVsShape, runsSaved, type Measures } from '@/lib/pitch-shape/results-math'
+import { GATE, LEVEL_RUNS, MATCHED_LEVEL_RUNS, resultsVsShape, runsSaved, type Measures } from '@/lib/pitch-shape/results-math'
 import { useRoster } from './useRoster'
 import { RAMP } from './parts'
 import { hexToRgb } from './heatGrid'
@@ -81,13 +82,13 @@ const k: React.CSSProperties = { fontSize: 10, letterSpacing: '.14em', fontWeigh
 
 export function ResultsLegend({ metric, lc, level = 'mlb' }: { metric: Metric; lc: string; level?: Level }) {
   return (
-    <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '12px 14px', fontSize: 13 }}>
+    <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '12px 14px', fontSize: 13 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, flexWrap: 'wrap' }}>
         <span>Worse for the pitcher</span>
         <span style={{ display: 'flex', height: 12, borderRadius: 3, overflow: 'hidden' }}>{[...BLUE].reverse().map(c => <span key={c} style={{ width: 22, height: 12, background: c }} />)}<span style={{ width: 22, height: 12, background: `rgb(${NEUTRAL.join(',')})` }} />{RAMP.slice(1).map(c => <span key={c} style={{ width: 22, height: 12, background: c }} />)}</span>
         <span>Better</span>
       </div>
-      <div style={{ color: '#5b5347', marginTop: 6, lineHeight: 1.5 }}><b>{metric.label}</b><InfoTip k={metric.id === 'saved' ? 'runsSaved' : metric.id} />: {metric.blurb}. {metric.up ? 'Higher is better for the pitcher.' : 'Lower is better for the pitcher.'} The middle colour is the league average for {lc}s; white means the window is too thin to show.</div>
+      <div style={{ color: 'var(--x9-body, #5b5347)', marginTop: 6, lineHeight: 1.5 }}><b>{metric.label}</b><InfoTip k={metric.id === 'saved' ? 'runsSaved' : metric.id} />: {metric.blurb}. {metric.up ? 'Higher is better for the pitcher.' : 'Lower is better for the pitcher.'} The middle colour is the league average for {lc}s; white means the window is too thin to show.</div>
       {metric.id === 'saved' && <RunsSavedExplainer level={level} compact />}
     </div>
   )
@@ -111,10 +112,10 @@ export function ResultsReadout({ here, league, saved, score, lc, radius, spanLab
   const small = !gated && here.n.swings < 100   // no minimum at this level: the numbers stay, marked with an asterisk
   return (
     <div style={flush ? undefined : { borderTop: `1px solid ${C.line}`, marginTop: 12, paddingTop: 12 }}>
-      <div className="pv-k" style={{ color: '#B83A0E' }}>This shape’s results against the {lvl} average</div>
+      <div className="pv-k" style={{ color: 'var(--x9-dk-B83A0E, #B83A0E)' }}>This shape’s results against the {lvl} average</div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '4px 0 8px', flexWrap: 'wrap' }}>
         <b style={{ fontSize: 38, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{score ?? '—'}</b>
-        <span style={{ fontSize: 13, color: '#5b5347' }}>Shape Score<InfoTip k="shapeScore" /> (1 to 99){score == null ? (gated ? ` · needs ${GATE.rvPitches}+ pitches in the window` : saved == null ? ' · no run values at this level, so no score' : ' · too few pitchers at this level to rank it') : saved != null ? ` · ${signed(saved)} runs saved per 100 pitches` : ''}</span>
+        <span style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>Shape Score<InfoTip k="shapeScore" /> (1 to 99){score == null ? (gated ? ` · needs ${GATE.rvPitches}+ pitches in the window` : saved == null ? ' · no run values at this level, so no score' : ' · too few pitchers at this level to rank it') : saved != null ? ` · ${signed(saved)} runs saved per 100 pitches` : ''}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', gap: '5px 14px', fontSize: 13, fontVariantNumeric: 'tabular-nums', alignItems: 'center' }}>
         <span style={k}>Measure</span><span style={{ ...k, textAlign: 'right' }}>This shape</span><span style={{ ...k, textAlign: 'right' }}>{lvl} avg</span><span style={{ ...k, textAlign: 'right' }}>Gap{small ? '*' : ''}</span>
@@ -124,7 +125,7 @@ export function ResultsReadout({ here, league, saved, score, lc, radius, spanLab
           const tone = d == null || thin ? 'level' : z > 1 ? 'good' : z < -1 ? 'bad' : 'level'
           return (
             <div key={x.label} style={{ display: 'contents' }}>
-              <span style={{ color: '#5b5347' }}><Lab t={x.label} /></span>
+              <span style={{ color: 'var(--x9-body, #5b5347)' }}><Lab t={x.label} /></span>
               <b style={{ textAlign: 'right' }}>{x.a == null ? '—' : x.fmt(x.a)}</b>
               <span style={{ textAlign: 'right', color: C.mute }}>{x.b == null ? '—' : x.fmt(x.b)}</span>
               <span style={{ textAlign: 'right' }}>{d == null ? <span style={{ color: C.faint }}>—</span> : <span style={{ background: toneCol[tone].bg, color: toneCol[tone].fg, fontWeight: 800, borderRadius: 3, padding: '2px 7px' }}>{x.diff(d)}</span>}</span>
@@ -152,7 +153,7 @@ export function ShapeScoreBoard({ board, lc, hand, onShow }: { board: Board | nu
   const [filter, setFilter] = useState<keyof typeof filterText>('all')
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'gap', dir: -1 })
   const [all, setAll] = useState(false)
-  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 14px', borderRadius: 4, border: `1px solid ${on ? C.ink : C.line}`, background: on ? C.ink : '#fff', color: on ? C.cream : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' })
+  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 14px', borderRadius: 4, border: `1px solid ${on ? C.orangeBorder : C.line}`, background: on ? C.orangeTint : 'var(--x9-card, #fff)', color: on ? C.orangeText : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' })
   const val = (r: BoardRow, key: SortKey): number | string | null => {
     switch (key) {
       case 'name': return r.name
@@ -226,10 +227,10 @@ export function ShapeScoreBoard({ board, lc, hand, onShow }: { board: Board | nu
   )
   return (
     <section id="shape-score" style={{ marginTop: 6, paddingTop: 4 }}>
-      <p style={{ color: '#5b5347', fontSize: 14, margin: '0 0 8px', maxWidth: 900, lineHeight: 1.5 }}>
-        Each pitcher’s average {lc} is a point on the map. His <b>Shape Score</b><InfoTip k="shapeScore" /> (1 to 99) ranks the runs per 100 pitches that league {handText} {lc}s shaped like his have saved. <b>Gap</b> is his own runs saved this season minus what his shape has produced: green means above the shape by more than {LEVEL_RUNS} runs per 100, red means below by more than that, grey means about level. Click any column heading to sort.
+      <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 14, margin: '0 0 8px', maxWidth: 900, lineHeight: 1.5 }}>
+        Each pitcher’s average {lc} is a point on the map. His <b>Shape Score</b><InfoTip k="shapeScore" /> (1 to 99) ranks the runs per 100 pitches that league {handText} {lc}s shaped like his have saved. <b>Gap</b> is his own runs saved this season minus what pitches with his shape, speed and arm angle have produced, weighted by how much of it his sample can show: green means above by more than {MATCHED_LEVEL_RUNS} runs per 100, red means below by more than that, grey means about level. Click any column heading to sort.
       </p>
-      <div style={{ fontSize: 12.5, color: '#3d382f', background: C.soft, borderRadius: 6, padding: '6px 10px', marginBottom: 10, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 12.5, color: 'var(--x9-dk-3D382F, #3d382f)', background: C.soft, borderRadius: 6, padding: '6px 10px', marginBottom: 10, lineHeight: 1.5 }}>
         <b>Who is listed:</b> {lim.gated ? <>pitchers with {GATE.rvPitches}+ of his own {lc}s and a shape window of {GATE.rvPitches}+ league pitches; a pitcher under that has no gap shown.</> : <>pitchers with {lim.boardPitches}+ {lc}s at this level.</>} His results are this season ({board ? board.season : 'latest'}); the shape side adds up every season we hold.
       </div>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
@@ -348,8 +349,8 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
   if (!sel) return null
   const allPts = fullLog ? movementPoints(fullLog.pitches, pitchType, fullLog.throws) : null
   const closestInput = milb && sel.velo != null && sel.slot != null ? { pitcherId: sel.pitcherId, velo: sel.velo, ivb: sel.ivb, hb: sel.hb, slot: sel.slot } : null
-  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 38, padding: '0 11px', borderRadius: 4, border: `1px solid ${on ? C.ink : C.line}`, background: on ? C.ink : '#fff', color: on ? C.cream : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' })
-  const card: React.CSSProperties = { background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }
+  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 38, padding: '0 11px', borderRadius: 4, border: `1px solid ${on ? C.orangeBorder : C.line}`, background: on ? C.orangeTint : 'var(--x9-card, #fff)', color: on ? C.orangeText : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' })
+  const card: React.CSSProperties = { background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }
     const win = shapeAt ? shapeAt(sel.hb, sel.ivb, rx10, ry10) : null
     const shapeG: M = win?.gated ?? sel.shape, shapeR: M = win?.raw ?? sel.shapeRaw
     const cmp = resultsVsShape(sel.small ? sel.ownRaw.saved : sel.own.saved, shapeG.saved)
@@ -381,7 +382,7 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           : weak ? `A weak shape and results to match (${signed(gap ?? 0)} runs per 100 pitches vs the shape): his results are below an already weak shape.`
           : `Below his shape: his ${lc} results were below what pitches with his shape produced (${signed(gap ?? 0)} runs per 100 pitches).`)
         : `His ${lc} results line up with what pitches shaped like his have produced.`
-    const sec: React.CSSProperties = { ...k, margin: '16px 0 6px', color: '#B83A0E' }
+    const sec: React.CSSProperties = { ...k, margin: '16px 0 6px', color: 'var(--x9-dk-B83A0E, #B83A0E)' }
     // what nearby movements have produced: the league's pitches within a small step of his average, priced the same way as his own shape (runs saved per 100 pitches, enough pitches to count)
     const dial = (() => {
       if (!shapeAt) return null
@@ -439,21 +440,21 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           <div style={{ flex: 1, minWidth: 160 }}>
             {(() => {
               const club = teamOf(level, sel.teamAbbr)
-              const nm = { fontWeight: 800, fontSize: 20, color: '#B83A0E', textDecoration: 'none' } as const
+              const nm = { fontWeight: 800, fontSize: 20, color: 'var(--x9-dk-B83A0E, #B83A0E)', textDecoration: 'none' } as const
               return (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   {milb ? <span style={nm}>{sel.name}</span> : <Link href={playerPath(sel.pitcherId, sel.name)} style={nm}>{sel.name}</Link>}
-                  {club && <TeamBadge id={club.id} size={30} disc={false} />}<span style={{ fontWeight: 800, fontSize: 18, color: '#B83A0E' }}>{sel.teamAbbr}</span>
+                  {club && <TeamBadge id={club.id} size={30} disc={false} />}<span style={{ fontWeight: 800, fontSize: 18, color: 'var(--x9-dk-B83A0E, #B83A0E)' }}>{sel.teamAbbr}</span>
                   {milb && club?.parentId != null && <span title="Parent club" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: C.mute }}>parent <TeamBadge id={club.parentId} size={22} disc={false} /></span>}
                 </span>
               )
             })()}
-            <div style={{ fontSize: 12.5, color: '#5b5347' }}>His {lc}: {sel.ivb.toFixed(1)} in of ride, {sel.hb.toFixed(1)} in of run · {sel.pitches.toLocaleString()} pitches this season{milb ? ` at ${LEVEL_LABEL[level]}` : ''}</div>
+            <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>His {lc}: {sel.ivb.toFixed(1)} in of ride, {sel.hb.toFixed(1)} in of run · {sel.pitches.toLocaleString()} pitches this season{milb ? ` at ${LEVEL_LABEL[level]}` : ''}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
               {sw && <span style={{ background: sw.bg, color: sw.fg, fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{sw.word}</span>}
-              {sel.small && <span style={{ background: '#FFF4CC', color: '#7A5B00', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Small sample · {sel.ownRaw.n.rv.toLocaleString()} {lc}s</span>}
-              {sel.profile && <span style={{ background: C.soft, color: '#5b5347', fontWeight: 700, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{sel.profile.allStars > 0 ? `${sel.profile.allStars}× All-Star` : 'Never an All-Star'}{sel.profile.debutYear ? ` · debuted ${sel.profile.debutYear}` : ''}</span>}
-              {verdict && <span style={{ background: verdict === 'ahead' ? '#E3F3EC' : verdict === 'behind' ? '#FBE6E1' : C.soft, color: verdict === 'ahead' ? '#13694F' : verdict === 'behind' ? '#A8391F' : '#5b5347', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{verdict === 'ahead' ? 'Above his shape' : verdict === 'behind' ? 'Below his shape' : 'In line with his shape'}</span>}
+              {sel.small && <span style={{ background: 'var(--x9-dk-FFF4CC, #FFF4CC)', color: 'var(--x9-dk-7A5B00, #7A5B00)', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Small sample · {sel.ownRaw.n.rv.toLocaleString()} {lc}s</span>}
+              {sel.profile && <span style={{ background: C.soft, color: 'var(--x9-body, #5b5347)', fontWeight: 700, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{sel.profile.allStars > 0 ? `${sel.profile.allStars}× All-Star` : 'Never an All-Star'}{sel.profile.debutYear ? ` · debuted ${sel.profile.debutYear}` : ''}</span>}
+              {verdict && <span style={{ background: verdict === 'ahead' ? 'var(--x9-dk-E3F3EC, #E3F3EC)' : verdict === 'behind' ? 'var(--x9-dk-FBE6E1, #FBE6E1)' : C.soft, color: verdict === 'ahead' ? 'var(--x9-dk-13694F, #13694F)' : verdict === 'behind' ? 'var(--x9-dk-A8391F, #A8391F)' : 'var(--x9-body, #5b5347)', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>{verdict === 'ahead' ? 'Above his shape' : verdict === 'behind' ? 'Below his shape' : 'In line with his shape'}</span>}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
@@ -462,27 +463,27 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           </div>
         </div>
         {milb && <TranslationBanner t={sel.translation} levelLabel={LEVEL_LABEL[level]} />}
-        <div style={{ margin: '8px 0 0', borderLeft: `4px solid ${verdict === 'ahead' ? '#13694F' : verdict === 'behind' ? '#A8391F' : C.line}`, background: C.soft, borderRadius: 4, padding: '7px 12px' }}>
-        <p style={{ lineHeight: 1.5, color: '#3a352c', margin: 0, fontSize: 13.5 }}>{headline}{verdict && better.length ? <> Better than the league at his shape on {better.join(', ')}.</> : null}{verdict && worse.length ? <> Worse on {worse.join(', ')}.</> : null}</p>
+        <div style={{ margin: '8px 0 0', borderLeft: `4px solid ${verdict === 'ahead' ? 'var(--x9-dk-13694F, #13694F)' : verdict === 'behind' ? 'var(--x9-dk-A8391F, #A8391F)' : C.line}`, background: C.soft, borderRadius: 4, padding: '7px 12px' }}>
+        <p style={{ lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)', margin: 0, fontSize: 13.5 }}>{headline}{verdict && better.length ? <> Better than the league at his shape on {better.join(', ')}.</> : null}{verdict && worse.length ? <> Worse on {worse.join(', ')}.</> : null}</p>
 
         </div>
         {exportData && (
           <div style={{ margin: '10px 0 0' }}>
             <button type="button" onClick={() => setExportOpen(o => !o)} aria-expanded={exportOpen} style={{ ...pill(exportOpen), minHeight: 40 }}>{exportOpen ? 'Close the card' : 'Make the X card for this pitch'}</button>
             {exportOpen && (
-              <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 12, marginTop: 8, background: '#FAF8F3' }}>
+              <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 12, marginTop: 8, background: 'var(--x9-cream, #FAF8F3)' }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
                   <button type="button" style={pill(exportSize === 'landscape')} onClick={() => setExportSize('landscape')}>16:9 · 2400×1350</button>
                   <button type="button" style={pill(exportSize === 'portrait')} onClick={() => setExportSize('portrait')}>4:5 · 1080×1350</button>
-                  <button type="button" disabled={exportBusy} onClick={() => void downloadPng()} style={{ minHeight: 40, padding: '0 16px', borderRadius: 4, border: 'none', background: C.orange, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', opacity: exportBusy ? 0.5 : 1 }}>{exportBusy ? 'Exporting…' : 'Download PNG'}</button>
+                  <button type="button" disabled={exportBusy} onClick={() => void downloadPng()} style={{ minHeight: 40, padding: '0 16px', borderRadius: 4, border: 'none', background: C.orange, color: 'var(--x9-card, #fff)', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', opacity: exportBusy ? 0.5 : 1 }}>{exportBusy ? 'Exporting…' : 'Download PNG'}</button>
                   {why === undefined && <span style={{ fontSize: 12, color: C.mute }}>The “why” boxes fill in once the breakdown loads.</span>}
                 </div>
-                <div style={{ width: '100%', maxWidth: 620, aspectRatio: exportSize === 'landscape' ? '16 / 9' : '4 / 5', overflow: 'hidden', border: `1px solid ${C.line}`, borderRadius: 6, background: '#fff', position: 'relative' }}>
+                <div style={{ width: '100%', maxWidth: 620, aspectRatio: exportSize === 'landscape' ? '16 / 9' : '4 / 5', overflow: 'hidden', border: `1px solid ${C.line}`, borderRadius: 6, background: 'var(--x9-card, #fff)', position: 'relative' }}>
                   <div style={{ transformOrigin: 'top left', transform: `scale(${620 / (exportSize === 'landscape' ? 1200 : 1080)})`, position: 'absolute', top: 0, left: 0 }}>
                     <div ref={cardRef}><ShapeExportCard key={exportSize} d={exportData} size={exportSize} /></div>
                   </div>
                 </div>
-                {exportError && <div role="alert" style={{ fontSize: 12.5, color: '#A8391F', marginTop: 6 }}>{exportError}</div>}
+                {exportError && <div role="alert" style={{ fontSize: 12.5, color: 'var(--x9-dk-A8391F, #A8391F)', marginTop: 6 }}>{exportError}</div>}
                 <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6 }}>A picture of this pitcher’s read for a post: the map, his Shape Score, his results against his shape and the reasons. It carries the x9Lab footer and handle, and says what has happened, not what comes next.</div>
               </div>
             )}
@@ -506,15 +507,15 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           const gain = best && dial ? best.saved - dial.base : null
           return (
             <div style={{ background: C.soft, borderRadius: 6, padding: '10px 12px', margin: '0 0 10px' }}>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: '#3a352c' }}>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)' }}>
                 <b>His average {lc}</b> is <b>{sel.ivb.toFixed(1)} in of ride</b> and <b>{sel.hb.toFixed(1)} in of run</b>{sel.velo != null ? <> at <b>{sel.velo.toFixed(1)} mph</b></> : null}.
                 {dial ? <> Pitches shaped like that have produced <b>{signed(dial.base)}</b> runs saved per 100 pitches{own != null ? <>; his own have produced <b>{signed(own)}</b></> : null}.</> : null}
               </p>
               {best && gain != null && pick ? (
-                <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: '#3a352c' }}>
-                  <b>Dialed in within {pick.d} in:</b> {[best.di !== 0 ? `${Math.abs(best.di).toFixed(1)} in ${best.di > 0 ? 'more' : 'less'} ride` : '', best.dh !== 0 ? `${Math.abs(best.dh).toFixed(1)} in ${best.dh > 0 ? 'more' : 'less'} run` : ''].filter(Boolean).join(' and ')} puts it at <b>{(sel.ivb + best.di).toFixed(1)} / {(sel.hb + best.dh).toFixed(1)}</b>, where pitches have produced <b style={{ color: '#13694F' }}>{signed(best.saved)}</b> per 100. That is a difference of <b style={{ color: '#13694F' }}>{signed(gain)} runs per 100 pitches</b> against where he sits now.
+                <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)' }}>
+                  <b>Dialed in within {pick.d} in:</b> {[best.di !== 0 ? `${Math.abs(best.di).toFixed(1)} in ${best.di > 0 ? 'more' : 'less'} ride` : '', best.dh !== 0 ? `${Math.abs(best.dh).toFixed(1)} in ${best.dh > 0 ? 'more' : 'less'} run` : ''].filter(Boolean).join(' and ')} puts it at <b>{(sel.ivb + best.di).toFixed(1)} / {(sel.hb + best.dh).toFixed(1)}</b>, where pitches have produced <b style={{ color: 'var(--x9-dk-13694F, #13694F)' }}>{signed(best.saved)}</b> per 100. That is a difference of <b style={{ color: 'var(--x9-dk-13694F, #13694F)' }}>{signed(gain)} runs per 100 pitches</b> against where he sits now.
                 </p>
-              ) : dial ? <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: '#3a352c' }}>Within 3 in of his average, no shape has produced more than his own, so there is no small step to point to.</p> : null}
+              ) : dial ? <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)' }}>Within 3 in of his average, no shape has produced more than his own, so there is no small step to point to.</p> : null}
               <div style={{ fontSize: 11.5, color: C.faint, marginTop: 4, lineHeight: 1.5 }}>What other pitchers’ pitches did at those movements ({milb ? LEVEL_LABEL[level] : 'MLB since 2024'}, ±1 in window). It does not say he can throw that movement or that his results would follow.{dialed ? ` You clicked ${dialed.ivb.toFixed(1)} / ${dialed.hb.toFixed(1)} on the map.` : ''}</div>
             </div>
           )
@@ -525,14 +526,14 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
               dots={(allPts && allPts.length ? allPts : exportMap.points).map(pt => ({ hb: pt[0], ivb: pt[1], color: C.ink, opacity: 0.4 }))}
               rings={[{ hb: sel.hb, ivb: sel.ivb, color: C.orange, label: 'His average', strong: true }]}
               box={{ hb: sel.hb, ivb: sel.ivb, rx: rx10 / 10, ry: ry10 / 10 }}
-              marks={(() => { const c = dial ? (dial.all[1].c ?? dial.all[0].c ?? dial.all[2].c) : null; return c ? [{ hb: sel.hb + c.dh, ivb: sel.ivb + c.di, label: 'Dialed in', color: '#2F6DB5' }] : [] })()} />
+              marks={(() => { const c = dial ? (dial.all[1].c ?? dial.all[0].c ?? dial.all[2].c) : null; return c ? [{ hb: sel.hb + c.dh, ivb: sel.ivb + c.di, label: 'Dialed in', color: 'var(--x9-dk-2F6DB5, #2F6DB5)' }] : [] })()} />
             {(() => {
               const all = !!(allPts && allPts.length)
               const pts2 = all ? (allPts as [number, number][]) : exportMap.points
               const inside = pts2.filter(q => Math.abs(q[0] - sel.hb) <= rx10 / 10 && Math.abs(q[1] - sel.ivb) <= ry10 / 10).length
               const stepOn = !!dial?.all.some(r => r.c)
               return (
-                <div style={{ fontSize: 12.5, color: '#5b5347', marginTop: 6, lineHeight: 1.55 }}>
+                <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginTop: 6, lineHeight: 1.55 }}>
                   <b style={{ color: C.ink }}>Why the dots?</b> Each dot is one of his {lc}s{all ? ` (all ${pts2.length.toLocaleString()} with tracked movement)` : fullLog === null ? ` (a stored sample of up to 60: ${LEVEL_LABEL[level]} keeps no pitch-by-pitch log)` : ' (a sample while the full log loads)'}, placed by how it moved. They show how <i>consistent</i> the pitch is: a tight clump means he repeats it, a wide scatter means it moves around from pitch to pitch{sel.sdIvb != null && sel.sdHb != null ? ` (his own variation is ±${sel.sdIvb.toFixed(1)} in of ride and ±${sel.sdHb.toFixed(1)} in of run)` : ''}.
                   {pts2.length > 0 ? ` ${inside} of the ${pts2.length.toLocaleString()} dots fall inside the dashed box, the window of league pitches his results are compared with.` : ''}
                   {stepOn ? ' The blue cross is the small step that has produced the most.' : ''}
@@ -550,7 +551,7 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           const lg = board?.league.whiff ?? null, sw2 = shapeG.whiff ?? shapeR.whiff ?? null, own = sel.own.whiff ?? sel.ownRaw.whiff ?? null
           if (lg == null || sw2 == null) return null
           const d = (sw2 - lg) * 100, word = d >= ABOUT_LEVEL_PTS ? 'above' : d <= -ABOUT_LEVEL_PTS ? 'below' : 'about the same as'
-          const tile2 = (label: string, v: number, sub: string, hi?: boolean) => <div key={label} style={{ background: hi ? '#FFF1EA' : C.soft, borderRadius: 6, padding: '7px 10px', flex: '1 1 120px' }}><div style={{ ...k, fontSize: 9 }}>{label}</div><b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{(v * 100).toFixed(1)}%</b><div style={{ fontSize: 11, color: C.mute }}>{sub}</div></div>
+          const tile2 = (label: string, v: number, sub: string, hi?: boolean) => <div key={label} style={{ background: hi ? 'var(--x9-dk-FFF1EA, #FFF1EA)' : C.soft, borderRadius: 6, padding: '7px 10px', flex: '1 1 120px' }}><div style={{ ...k, fontSize: 9 }}>{label}</div><b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{(v * 100).toFixed(1)}%</b><div style={{ fontSize: 11, color: C.mute }}>{sub}</div></div>
           return (
             <div style={{ margin: '0 0 12px' }}>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -558,7 +559,7 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
                 {tile2('Pitches shaped like his', sw2, `${shapeR.n.swings.toLocaleString()} swings`, true)}
                 {own != null && tile2('His own', own, `${sel.ownRaw.n.swings.toLocaleString()} swings`)}
               </div>
-              <p style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.5, margin: '8px 0 0' }}>Pitches shaped like his get <b>{word}</b> the {LEVEL_LABEL[level]} average for misses per swing{word === 'about the same as' ? '' : ` (${signed(d, 1)} pts)`}. {sel.score != null ? `That makes it a ${sel.score >= 67 ? 'strong' : sel.score <= 33 ? 'weak' : 'middling'} shape on runs saved (Shape Score ${sel.score}).` : ''}</p>
+              <p style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, margin: '8px 0 0' }}>Pitches shaped like his get <b>{word}</b> the {LEVEL_LABEL[level]} average for misses per swing{word === 'about the same as' ? '' : ` (${signed(d, 1)} pts)`}. {sel.score != null ? `That makes it a ${sel.score >= 67 ? 'strong' : sel.score <= 33 ? 'weak' : 'middling'} shape on runs saved (Shape Score ${sel.score}).` : ''}</p>
             </div>
           )
         })()}
@@ -573,13 +574,13 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
                 <td style={{ padding: '7px 4px', textAlign: 'right' }}><span style={{ background: toneCol[x.tone].bg, color: toneCol[x.tone].fg, fontWeight: 800, borderRadius: 3, padding: '2px 7px' }}>{x.stat.diff(x.d)}</span></td>
               </tr>
             ))}
-            <tr style={{ borderBottom: `1px solid ${C.line}` }}><td style={{ padding: '7px 4px', color: '#5b5347' }}>Sample behind it</td><td colSpan={3} style={{ padding: '7px 4px', textAlign: 'right', color: '#5b5347' }}>{sel.ownRaw.pitches.toLocaleString()} pitches · {sel.ownRaw.n.pa.toLocaleString()} plate appearances · {sel.ownRaw.n.ab.toLocaleString()} at-bats · {sel.ownRaw.n.swings.toLocaleString()} swings</td></tr>
-            <tr><td style={{ padding: '7px 4px', color: '#5b5347' }}>League sample at his shape</td><td colSpan={3} style={{ padding: '7px 4px', textAlign: 'right', color: '#5b5347' }}>{shapeR.pitches.toLocaleString()} {milb ? ` ${LEVEL_LABEL[level]} pitches (${season ?? ''})` : ' league pitches (2024 on)'} · {shapeR.n.pa.toLocaleString()} plate appearances · {shapeR.n.swings.toLocaleString()} swings</td></tr>
+            <tr style={{ borderBottom: `1px solid ${C.line}` }}><td style={{ padding: '7px 4px', color: 'var(--x9-body, #5b5347)' }}>Sample behind it</td><td colSpan={3} style={{ padding: '7px 4px', textAlign: 'right', color: 'var(--x9-body, #5b5347)' }}>{sel.ownRaw.pitches.toLocaleString()} pitches · {sel.ownRaw.n.pa.toLocaleString()} plate appearances · {sel.ownRaw.n.ab.toLocaleString()} at-bats · {sel.ownRaw.n.swings.toLocaleString()} swings</td></tr>
+            <tr><td style={{ padding: '7px 4px', color: 'var(--x9-body, #5b5347)' }}>League sample at his shape</td><td colSpan={3} style={{ padding: '7px 4px', textAlign: 'right', color: 'var(--x9-body, #5b5347)' }}>{shapeR.pitches.toLocaleString()} {milb ? ` ${LEVEL_LABEL[level]} pitches (${season ?? ''})` : ' league pitches (2024 on)'} · {shapeR.n.pa.toLocaleString()} plate appearances · {shapeR.n.swings.toLocaleString()} swings</td></tr>
           </tbody>
         </table>
-        {smallSample && <div style={{ fontSize: 12, color: '#7A5B00', margin: '6px 0 0' }}>* A small sample ({sel.ownRaw.n.swings.toLocaleString()} swings, {sel.ownRaw.n.ab.toLocaleString()} at-bats): his results are hard to judge.</div>}
+        {smallSample && <div style={{ fontSize: 12, color: 'var(--x9-dk-7A5B00, #7A5B00)', margin: '6px 0 0' }}>* A small sample ({sel.ownRaw.n.swings.toLocaleString()} swings, {sel.ownRaw.n.ab.toLocaleString()} at-bats): his results are hard to judge.</div>}
         <RunsSavedExplainer level={level} compact example={shapeG.saved} />
-        {note && <p style={{ fontSize: 13, color: '#3a352c', lineHeight: 1.5, margin: '10px 0 0', background: C.soft, borderRadius: 4, padding: '8px 10px' }}>{note}</p>}
+        {note && <p style={{ fontSize: 13, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, margin: '10px 0 0', background: C.soft, borderRadius: 4, padding: '8px 10px' }}>{note}</p>}
 
             <div style={{ ...sec, margin: '18px 0 6px' }}>His shape numbers, and the league window</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(86px, 1fr))', gap: 6 }}>
@@ -591,7 +592,7 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           <span style={k}>League window</span>
           {([['in1', '±1 in'], ['sd05', '±½ SD'], ['sd1', '±1 SD'], ['sd2', '±2 SD']] as const).map(([id, text]) => <button key={id} type="button" disabled={id !== 'in1' && (sel.sdHb == null || sel.sdIvb == null)} style={pill(wide === id)} onClick={() => setWide(id)}>{text}</button>)}
         </div>
-        <div style={{ fontSize: 12, color: '#5b5347', margin: '6px 0 0', lineHeight: 1.5 }}>Widening the window by how much his own pitches vary takes in league {lc}s that move a little less like his, for a bigger sample. The box is ±{(rx10 / 10).toFixed(1)} in of run by ±{(ry10 / 10).toFixed(1)} in of ride around his average.</div>
+        <div style={{ fontSize: 12, color: 'var(--x9-body, #5b5347)', margin: '6px 0 0', lineHeight: 1.5 }}>Widening the window by how much his own pitches vary takes in league {lc}s that move a little less like his, for a bigger sample. The box is ±{(rx10 / 10).toFixed(1)} in of run by ±{(ry10 / 10).toFixed(1)} in of ride around his average.</div>
           </div>
         </div>
         <div style={{ ...sec, marginTop: 22 }}>His {lc} at each level: has the shape changed, and how did it compare with the level’s average?</div>
@@ -615,15 +616,15 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           return (
             <div style={{ marginTop: 22 }}>
               <div style={{ ...sec, margin: '0 0 6px' }}>Nearby shapes: what slightly different movement has produced</div>
-              <p style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.55, margin: '0 0 8px' }}>Ride and run change with grip, release height, arm angle and spin. Pitching groups test small changes and look at what pitches with the new movement have already done. Here are the league’s {lc}s within a few inches of his own, priced the same way as his: runs saved per 100 pitches, with his shape at <b>{signed(base)}</b>.</p>
+              <p style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.55, margin: '0 0 8px' }}>Ride and run change with grip, release height, arm angle and spin. Pitching groups test small changes and look at what pitches with the new movement have already done. Here are the league’s {lc}s within a few inches of his own, priced the same way as his: runs saved per 100 pitches, with his shape at <b>{signed(base)}</b>.</p>
               <div style={{ fontSize: 12, color: C.faint, margin: '6px 0 0', lineHeight: 1.5 }}>This is what other pitchers’ pitches have done at those movements, in {milb ? LEVEL_LABEL[level] : 'MLB since 2024'}. It does not say he can throw that movement, or that his own results would follow: location, speed and sequencing travel with the pitcher, not the shape.</div>
               <details style={{ marginTop: 10 }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: 13.5, minHeight: 32 }}>How teams use shape to find pitchers, and to build them</summary>
-                <div style={{ display: 'grid', gap: 8, fontSize: 13.5, lineHeight: 1.6, color: '#3a352c', marginTop: 4 }}>
+                <div style={{ display: 'grid', gap: 8, fontSize: 13.5, lineHeight: 1.6, color: 'var(--x9-dk-3A352C, #3a352c)', marginTop: 4 }}>
                   <div><b>What a shape is.</b> Ride (how much less the pitch drops than gravity says it should) and run (how far it moves toward the arm side), with speed and arm angle, set most of how a pitch behaves. Pitches that move alike draw similar swings and misses, so the league’s record at a shape is a fair yardstick for any pitch that moves that way.</div>
                   <div><b>Finding pitchers.</b> Set a pitcher’s results against what his shape has produced. A strong shape with results trailing points to something other than movement holding him back (location, sequencing, defense, luck): a pitcher worth a closer look. A weak shape with good results says the movement is not what is carrying him. The Refine filters (never pitched in MLB, works here but not in MLB, traded) ask that same question across a whole level.</div>
                   <div><b>Building a pitch.</b> Because shape is physical, it can be changed on purpose: a grip or release change moves ride and run, and speed adds or takes away from what a movement is worth. The table above is the first look a development group takes: what has the nearest movement done, and how far is it to get there.</div>
-                  <div style={{ fontSize: 12.5, color: '#5b5347' }}>Everything on this page describes what has happened. <a href="/mlb/lab/pitch-shape/guide" style={{ color: '#B83A0E', fontWeight: 700 }}>The guide</a> walks through each part with pictures.</div>
+                  <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>Everything on this page describes what has happened. <a href="/mlb/lab/pitch-shape/guide" style={{ color: 'var(--x9-dk-B83A0E, #B83A0E)', fontWeight: 700 }}>The guide</a> walks through each part with pictures.</div>
                 </div>
               </details>
             </div>
@@ -654,17 +655,17 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           const eraShift = runsOver != null && wl && wl.ip >= 20 ? (runsOver * 9) / wl.ip : null
           return (
             <div style={{ marginTop: 22 }}>
-              <div style={{ ...k, color: '#B83A0E', marginBottom: 6 }}>For fantasy managers · {overall?.season ?? season ?? ''}</div>
+              <div style={{ ...k, color: 'var(--x9-dk-B83A0E, #B83A0E)', marginBottom: 6 }}>For fantasy managers · {overall?.season ?? season ?? ''}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 6 }}>
                 {tiles.map(t => <div key={t.label} style={{ background: C.soft, borderRadius: 6, padding: '8px 10px' }}><div style={{ ...k, color: C.mute }}><Lab t={t.label} /></div><b style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{t.v}</b>{t.sub && <div style={{ fontSize: 10.5, color: C.faint }}>{t.sub}</div>}</div>)}
               </div>
               {runsOver != null && Math.abs(runsOver) >= 1 && eraShift != null && era != null && (
-                <div style={{ background: C.soft, borderRadius: 6, padding: '8px 10px', marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: '#3a352c' }}>
+                <div style={{ background: C.soft, borderRadius: 6, padding: '8px 10px', marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}>
                   <b>His season at his shape.</b> His {nPitch.toLocaleString()} {lc}s gave up {Math.abs(runsOver).toFixed(1)} runs {runsOver > 0 ? 'more' : 'fewer'} than pitches shaped like his have given up. Over his {wl!.ip.toFixed(0)} innings, that comes to {Math.abs(eraShift).toFixed(2)} runs per nine: an ERA of {Math.max(0, era - eraShift).toFixed(2)} instead of {era.toFixed(2)}. This re-prices the season already played, on this one pitch, and counts run expectancy as runs; it is not a forecast.
                 </div>
               )}
-              {eg != null && Math.abs(eg) >= 0.4 && <div style={{ fontSize: 12.5, color: '#3a352c', lineHeight: 1.5, marginTop: 6 }}>His ERA is {Math.abs(eg).toFixed(2)} runs {eg > 0 ? 'higher' : 'lower'} than his xERA, so the contact he has allowed has been {eg > 0 ? 'better' : 'worse'} than his results. {kp != null && bp != null && kp - bp >= 0.15 ? `He strikes out ${((kp - bp) * 100).toFixed(0)} points more batters than he walks.` : ''}</div>}
-              <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 13.5, lineHeight: 1.6, color: '#3a352c' }}>
+              {eg != null && Math.abs(eg) >= 0.4 && <div style={{ fontSize: 12.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, marginTop: 6 }}>His ERA is {Math.abs(eg).toFixed(2)} runs {eg > 0 ? 'higher' : 'lower'} than his xERA, so the contact he has allowed has been {eg > 0 ? 'better' : 'worse'} than his results. {kp != null && bp != null && kp - bp >= 0.15 ? `He strikes out ${((kp - bp) * 100).toFixed(0)} points more batters than he walks.` : ''}</div>}
+              <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 13.5, lineHeight: 1.6, color: 'var(--x9-dk-3A352C, #3a352c)' }}>
                 <li>Shape is physics, so it is measured the same way whoever is batting; ERA, wins and strand rate also reflect defense, park and luck. Fantasy points come from those, so the shape and FIP show what the pitcher himself is doing.</li>
                 {sel.score != null && <li>Shape Score <b>{sel.score}</b> ({sw?.word.toLowerCase() ?? 'average shape'}){sel.owned != null ? <>, rostered in <b>{fmtOwned(sel.owned)}</b> of ESPN leagues{sel.score >= 67 && sel.owned < 30 ? ': a strong shape, rostered in few leagues' : sel.score <= 33 && sel.owned >= 50 ? ': rostered in many leagues on a weaker shape' : ''}</> : null}.</li>}
                 {verdict === 'behind' && (strong) && <li>His results trail a strong shape by {Math.abs(gap ?? 0).toFixed(2)} runs per 100 pitches. The reasons in section 4 and the FIP line above are what to read before judging his ERA.</li>}
@@ -680,10 +681,10 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
           <div style={{ marginTop: 6 }}>
         <div style={sec}>His season: every pitch he threw, {overall?.season ?? 'this season'}</div>
         {overall === undefined ? <div style={{ fontSize: 13, color: C.mute }}>Loading his overall numbers…</div>
-          : overall === null ? <div style={{ fontSize: 13, color: '#5b5347' }}>No overall numbers on record for him yet.</div>
+          : overall === null ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>No overall numbers on record for him yet.</div>
           : (
             <>
-              {overall.workload && <div style={{ fontSize: 13, color: '#3a352c', marginBottom: 8 }}>{overall.workload.ip.toFixed(1)} innings · {overall.workload.era != null ? `${overall.workload.era.toFixed(2)} ERA · ` : ''}{overall.workload.bf.toLocaleString()} batters faced{overall.workload.bf ? ` · ${((overall.workload.k / overall.workload.bf) * 100).toFixed(1)}% strikeouts` : ''}</div>}
+              {overall.workload && <div style={{ fontSize: 13, color: 'var(--x9-dk-3A352C, #3a352c)', marginBottom: 8 }}>{overall.workload.ip.toFixed(1)} innings · {overall.workload.era != null ? `${overall.workload.era.toFixed(2)} ERA · ` : ''}{overall.workload.bf.toLocaleString()} batters faced{overall.workload.bf ? ` · ${((overall.workload.k / overall.workload.bf) * 100).toFixed(1)}% strikeouts` : ''}</div>}
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
                 <thead><tr>{['Measure', 'Number', 'Rank', 'Where he sits'].map(th)}</tr></thead>
                 <tbody>
@@ -691,11 +692,11 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
                     <tr key={r.id} style={{ borderBottom: `1px solid ${C.line}` }}>
                       <td style={{ padding: '7px 4px', fontWeight: 700 }}><Lab t={r.label} /></td>
                       <td style={{ padding: '7px 4px', textAlign: 'right', fontWeight: 800 }}>{fmtRank(r)}</td>
-                      <td style={{ padding: '7px 4px', textAlign: 'right', color: '#5b5347' }}>{r.rank == null ? '—' : `${ordinal(r.rank)} of ${r.of}`}</td>
+                      <td style={{ padding: '7px 4px', textAlign: 'right', color: 'var(--x9-body, #5b5347)' }}>{r.rank == null ? '—' : `${ordinal(r.rank)} of ${r.of}`}</td>
                       <td style={{ padding: '7px 4px', width: '34%' }}>
                         {r.pct == null ? <span style={{ color: C.faint, fontSize: 12 }}>{overall.ranked ? 'thin sample' : `under 500 pitches`}</span> : (
                           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ flex: 1, height: 8, background: C.soft, borderRadius: 4, overflow: 'hidden' }}><i style={{ display: 'block', height: 8, width: `${r.pct}%`, background: r.pct >= 60 ? C.orange : r.pct <= 40 ? '#5E7A99' : '#B7AF9F' }} /></span>
+                            <span style={{ flex: 1, height: 8, background: C.soft, borderRadius: 4, overflow: 'hidden' }}><i style={{ display: 'block', height: 8, width: `${r.pct}%`, background: r.pct >= 60 ? C.orange : r.pct <= 40 ? 'var(--x9-dk-5E7A99, #5E7A99)' : '#B7AF9F' }} /></span>
                             <b style={{ fontSize: 12, minWidth: 22, textAlign: 'right' }}>{r.pct}</b>
                           </span>)}
                       </td>
@@ -704,12 +705,12 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
                 </tbody>
               </table>
               <div style={{ fontSize: 11, color: C.faint, margin: '6px 0 0' }}>Ranked among pitchers with 500+ pitches this season, all pitch types together. 99 is best, 1 is worst, whichever way the stat runs.</div>
-              {overallNote && <p style={{ fontSize: 13, color: '#3a352c', lineHeight: 1.5, margin: '10px 0 0', background: C.soft, borderRadius: 4, padding: '8px 10px' }}>{overallNote}</p>}
+              {overallNote && <p style={{ fontSize: 13, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, margin: '10px 0 0', background: C.soft, borderRadius: 4, padding: '8px 10px' }}>{overallNote}</p>}
               {overall.savant && overall.savant.rows.length > 0 && (
                 <>
                   <div style={sec}>Savant percentiles</div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {overall.savant.rows.map(x => <span key={x.key} style={{ background: x.pct >= 60 ? '#FFE4D6' : x.pct <= 40 ? '#E3EAF2' : C.soft, color: x.pct >= 60 ? '#B83A0E' : x.pct <= 40 ? '#3F5F86' : '#5b5347', fontWeight: 700, fontSize: 12, borderRadius: 3, padding: '3px 8px' }}>{x.label} <b>{x.pct}</b></span>)}
+                    {overall.savant.rows.map(x => <span key={x.key} style={{ background: x.pct >= 60 ? 'var(--x9-dk-FFE4D6, #FFE4D6)' : x.pct <= 40 ? 'var(--x9-dk-E3EAF2, #E3EAF2)' : C.soft, color: x.pct >= 60 ? 'var(--x9-dk-B83A0E, #B83A0E)' : x.pct <= 40 ? 'var(--x9-dk-3F5F86, #3F5F86)' : 'var(--x9-body, #5b5347)', fontWeight: 700, fontSize: 12, borderRadius: 3, padding: '3px 8px' }}>{x.label} <b>{x.pct}</b></span>)}
                     {overall.savant.lockedCount > 0 && <span style={{ fontSize: 12, color: C.mute, alignSelf: 'center' }}>+{overall.savant.lockedCount} more with Pro</span>}
                   </div>
                 </>
@@ -740,24 +741,24 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
         {milb ? (
           <>
             <div style={{ ...sec, marginTop: 22 }}>Across his whole arsenal</div>
-            <div style={{ fontSize: 13, color: '#5b5347', lineHeight: 1.5 }}>The check by pitch, batter side, count and times through the order uses MLB situation data and is MLB only. His other pitches at {LEVEL_LABEL[level]}, each with its own results, are listed in the card below.</div>
+            <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5 }}>The check by pitch, batter side, count and times through the order uses MLB situation data and is MLB only. His other pitches at {LEVEL_LABEL[level]}, each with its own results, are listed in the card below.</div>
           </>
         ) : (
           <>
         <div style={{ ...sec, marginTop: 22 }}>Across his whole arsenal: another pitch, a situation, or sequencing</div>
         {diagnosis === 'locked' ? (
           <div style={{ background: C.soft, borderRadius: 6, padding: 14 }}>
-            <div style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.5, marginBottom: 8 }}>For a pitcher whose shape has produced more than his results show: which pitch is losing, which batters, counts and times through the order cost him, and whether first-pitch strikes, the zone, chase or repeating pitches point to sequencing.</div>
+            <div style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, marginBottom: 8 }}>For a pitcher whose shape has produced more than his results show: which pitch is losing, which batters, counts and times through the order cost him, and whether first-pitch strikes, the zone, chase or repeating pitches point to sequencing.</div>
             <UpgradePrompt source="pitch_shape" />
           </div>
         ) : diagnosis === undefined ? <div style={{ fontSize: 13, color: C.mute }}>Checking his pitches, situations and sequencing…</div>
-          : diagnosis === null ? <div style={{ fontSize: 13, color: '#5b5347' }}>The leak check could not be read for him right now.</div>
-          : 'needsSql' in diagnosis ? <div style={{ fontSize: 13, color: '#5b5347' }}>The leak check fills once the situation data is set up (one SQL file, shape_diagnosis_functions).</div>
+          : diagnosis === null ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>The leak check could not be read for him right now.</div>
+          : 'needsSql' in diagnosis ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>The leak check fills once the situation data is set up (one SQL file, shape_diagnosis_functions).</div>
           : (
             <>
               {diagnosis.summary.length > 0 && (
                 <div style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
-                  {diagnosis.summary.map((x, i) => <div key={i} style={{ background: x.tone === 'leak' ? '#FBE6E1' : '#E3F3EC', color: '#3a352c', fontSize: 13.5, lineHeight: 1.5, borderRadius: 4, padding: '8px 11px' }}>{x.text}</div>)}
+                  {diagnosis.summary.map((x, i) => <div key={i} style={{ background: x.tone === 'leak' ? 'var(--x9-dk-FBE6E1, #FBE6E1)' : 'var(--x9-dk-E3F3EC, #E3F3EC)', color: 'var(--x9-dk-3A352C, #3a352c)', fontSize: 13.5, lineHeight: 1.5, borderRadius: 4, padding: '8px 11px' }}>{x.text}</div>)}
                 </div>
               )}
               <div className="psd-leak" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, alignItems: 'start' }}>
@@ -772,7 +773,7 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
                           <td style={{ padding: '6px 4px', textAlign: 'right' }}>{(a.share * 100).toFixed(0)}%</td>
                           <td style={{ padding: '6px 4px', textAlign: 'right', color: C.mute }}>{a.shapeSaved == null ? '—' : signed(a.shapeSaved)}</td>
                           <td style={{ padding: '6px 4px', textAlign: 'right', fontWeight: 800 }}>{a.ownSaved == null ? '—' : signed(a.ownSaved)}</td>
-                          <td style={{ padding: '6px 4px', textAlign: 'right' }}>{a.cost == null ? '—' : <span style={{ background: a.cost >= 0.2 ? '#FBE6E1' : a.cost <= -0.2 ? '#E3F3EC' : C.soft, color: a.cost >= 0.2 ? '#A8391F' : a.cost <= -0.2 ? '#13694F' : '#5b5347', fontWeight: 800, borderRadius: 3, padding: '1px 6px' }}>{signed(a.cost)}</span>}</td>
+                          <td style={{ padding: '6px 4px', textAlign: 'right' }}>{a.cost == null ? '—' : <span style={{ background: a.cost >= 0.2 ? 'var(--x9-dk-FBE6E1, #FBE6E1)' : a.cost <= -0.2 ? 'var(--x9-dk-E3F3EC, #E3F3EC)' : C.soft, color: a.cost >= 0.2 ? 'var(--x9-dk-A8391F, #A8391F)' : a.cost <= -0.2 ? 'var(--x9-dk-13694F, #13694F)' : 'var(--x9-body, #5b5347)', fontWeight: 800, borderRadius: 3, padding: '1px 6px' }}>{signed(a.cost)}</span>}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -781,21 +782,21 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
                 </div>
                 <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 12 }}>
                   <div style={{ ...k, marginBottom: 6 }}>By situation: against league pitchers with his mix</div>
-                  {diagnosis.leaks.length === 0 ? <div style={{ fontSize: 13, color: '#5b5347', lineHeight: 1.5 }}>No batter side, count or time through the order costs him as much as a fifth of a run per 100 pitches more than it would a league pitcher with his mix ({diagnosis.pitches.toLocaleString()} pitches checked).</div>
+                  {diagnosis.leaks.length === 0 ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5 }}>No batter side, count or time through the order costs him as much as a fifth of a run per 100 pitches more than it would a league pitcher with his mix ({diagnosis.pitches.toLocaleString()} pitches checked).</div>
                     : diagnosis.leaks.slice(0, 4).map(l => (
                       <div key={l.label} style={{ borderBottom: `1px solid ${C.line}`, padding: '7px 0', fontSize: 13, lineHeight: 1.45 }}>
                         <b>{l.label[0].toUpperCase() + l.label.slice(1)}</b> · {l.pitches.toLocaleString()} pitches ({(l.share * 100).toFixed(0)}%)<br />
-                        <span style={{ color: '#5b5347' }}>{r2(l.mine100)} runs per 100 against {r2(l.expected100)} expected · costs {l.cost.toFixed(2)} per 100 overall</span>
+                        <span style={{ color: 'var(--x9-body, #5b5347)' }}>{r2(l.mine100)} runs per 100 against {r2(l.expected100)} expected · costs {l.cost.toFixed(2)} per 100 overall</span>
                       </div>
                     ))}
                 </div>
                 <div style={{ border: `1px solid ${C.line}`, borderRadius: 6, padding: 12 }}>
                   <div style={{ ...k, marginBottom: 6 }}>Sequencing and command</div>
-                  {diagnosis.process.length === 0 ? <div style={{ fontSize: 13, color: '#5b5347', lineHeight: 1.5 }}>His first-pitch strikes, pitches in the zone, chase, repeat rate and fastball use when ahead are all close to what league pitchers with his mix show, so none of them points to the gap.</div>
+                  {diagnosis.process.length === 0 ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5 }}>His first-pitch strikes, pitches in the zone, chase, repeat rate and fastball use when ahead are all close to what league pitchers with his mix show, so none of them points to the gap.</div>
                     : diagnosis.process.map(p => (
                       <div key={p.id} style={{ borderBottom: `1px solid ${C.line}`, padding: '7px 0', fontSize: 13, lineHeight: 1.45 }}>
-                        <b style={{ color: p.hurts ? '#A8391F' : '#13694F' }}>{p.label} · {p.hurts ? 'against him' : 'helps him'}</b><br />
-                        <span style={{ color: '#3a352c' }}>{p.text}</span> <span style={{ color: C.faint, fontSize: 11.5 }}>({p.n.toLocaleString()} pitches)</span>
+                        <b style={{ color: p.hurts ? 'var(--x9-dk-A8391F, #A8391F)' : 'var(--x9-dk-13694F, #13694F)' }}>{p.label} · {p.hurts ? 'against him' : 'helps him'}</b><br />
+                        <span style={{ color: 'var(--x9-dk-3A352C, #3a352c)' }}>{p.text}</span> <span style={{ color: C.faint, fontSize: 11.5 }}>({p.n.toLocaleString()} pitches)</span>
                       </div>
                     ))}
                 </div>
@@ -811,7 +812,7 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
         <div style={{ fontSize: 11, color: C.faint, margin: '10px 0 0' }}>“League at his shape” is what league {lc}s inside the window have produced, {milb ? `${season ?? ''} at ${LEVEL_LABEL[level]}` : 'all seasons since 2024 added up'}; outperforming or underperforming compares his own results with that, and describes what has happened. Location, sequencing, deception, defense and luck are not in the shape. Green is better for the pitcher than his shape by more than the usual noise, red is worse.</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12, alignItems: 'center' }}>
           {!milb && <FollowIsland kind="player" refId={String(sel.pitcherId)} name={sel.name} />}
-          {!milb && <button type="button" onClick={() => onOpen(sel.pitcherId, sel.name)} style={{ minHeight: 40, padding: '0 14px', borderRadius: 4, border: `1.5px solid ${C.orange}`, background: C.orange, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Open all his pitches →</button>}
+          {!milb && <button type="button" onClick={() => onOpen(sel.pitcherId, sel.name)} style={{ minHeight: 40, padding: '0 14px', borderRadius: 4, border: `1.5px solid ${C.orange}`, background: C.orange, color: 'var(--x9-card, #fff)', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Open all his pitches →</button>}
         </div>
       </div>
     )
@@ -866,9 +867,9 @@ export function ShapePlayersPanel({ board, hb, ivb, radius, lc, selectedId, onSe
   const [tab, setTab] = useState<'here' | 'all' | 'ahead' | 'behind' | 'level' | null>(null)   // null: the panel picks (the pitchers who average this shape when there are any, else the ones below their shape)
   const [all, setAll] = useState(false)
   const [byVelo, setByVelo] = useState(false)   // list the fastest first, instead of the biggest gap first
-  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 38, padding: '0 11px', borderRadius: 4, border: `1px solid ${on ? C.ink : C.line}`, background: on ? C.ink : '#fff', color: on ? C.cream : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' })
-  if (board === undefined) return <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, fontSize: 13, color: C.mute }}>Finding the pitchers at this shape…</div>
-  if (!board) return <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, fontSize: 13, color: '#5b5347' }}>Pitcher results aren’t built for this pitch yet. They fill after the weekly shape-results job runs.</div>
+  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 38, padding: '0 11px', borderRadius: 4, border: `1px solid ${on ? C.orangeBorder : C.line}`, background: on ? C.orangeTint : 'var(--x9-card, #fff)', color: on ? C.orangeText : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' })
+  if (board === undefined) return <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, fontSize: 13, color: C.mute }}>Finding the pitchers at this shape…</div>
+  if (!board) return <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>Pitcher results aren’t built for this pitch yet. They fill after the weekly shape-results job runs.</div>
 
   const dist = (r: BoardRow) => Math.hypot(r.hb - hb, r.ivb - ivb)
   const pool = only ? board.rows.filter(r => only.has(r.pitcherId)) : board.rows   // the page's filters (minor-league Refine) narrow who can appear here
@@ -880,7 +881,7 @@ export function ShapePlayersPanel({ board, hb, ivb, radius, lc, selectedId, onSe
   const few = cohort.filter(c => c.r.verdict == null)
   const sel = selectedId != null ? board.rows.find(r => r.pitcherId === selectedId) ?? null : null
 
-  const card: React.CSSProperties = { background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }
+  const card: React.CSSProperties = { background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16 }
 
   // a level with no run value (the Arizona Fall League) has no verdicts at all, so list everyone at the shape rather than three empty tabs
   const isHere = (r: BoardRow) => Math.abs(r.hb - hb) <= radius && Math.abs(r.ivb - ivb) <= radius
@@ -899,8 +900,8 @@ export function ShapePlayersPanel({ board, hb, ivb, radius, lc, selectedId, onSe
   ]
   return (
     <div style={card} id="pf2-panel">
-      <div className="pv-k" style={{ color: '#B83A0E' }}>Who throws this shape, and how they are doing</div>
-      <p style={{ fontSize: 12.5, color: '#5b5347', lineHeight: 1.5, margin: '2px 0 8px' }}>
+      <div className="pv-k" style={{ color: 'var(--x9-dk-B83A0E, #B83A0E)' }}>Who throws this shape, and how they are doing</div>
+      <p style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, margin: '2px 0 8px' }}>
         {widened
           ? <>
               {inside.length === 0
@@ -929,25 +930,25 @@ export function ShapePlayersPanel({ board, hb, ivb, radius, lc, selectedId, onSe
         )
       })()}
       {veloGroups.length >= 2 && (
-        <div style={{ background: C.soft, borderRadius: 6, padding: '8px 10px', margin: '8px 0 0', fontSize: 13, lineHeight: 1.5, color: '#3a352c' }}>
+        <div style={{ background: C.soft, borderRadius: 6, padding: '8px 10px', margin: '8px 0 0', fontSize: 13, lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}>
           <b>Average speed at this shape:</b>{' '}
           {veloGroups.map((x, i) => <span key={x.label}>{i ? ' · ' : ''}<span style={{ color: x.col, fontWeight: 800 }}>{x.label}</span> {(x.v as number).toFixed(1)} mph ({x.n})</span>)}
-          <span style={{ color: '#5b5347' }}> Same shape, so the speed difference is part of why some get its results and some do not.</span>
+          <span style={{ color: 'var(--x9-body, #5b5347)' }}> Same shape, so the speed difference is part of why some get its results and some do not.</span>
         </div>
       )}
       <div role="group" aria-label="Pitchers at this shape" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0 10px' }}>
         {tabs.map(t => <button key={t.id} type="button" style={pill(effTab === t.id)} onClick={() => { setTab(t.id); setAll(false) }}>{t.label}</button>)}
         <button type="button" aria-pressed={byVelo} style={{ ...pill(byVelo), marginLeft: 'auto' }} onClick={() => setByVelo(v => !v)}>{byVelo ? 'Fastest first' : 'Sort by speed'}</button>
       </div>
-      {shown.length === 0 ? <div style={{ fontSize: 13, color: '#5b5347', padding: '6px 0' }}>None here with enough pitches to compare.</div> : shown.map(({ r, rd }) => {
+      {shown.length === 0 ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', padding: '6px 0' }}>None here with enough pitches to compare.</div> : shown.map(({ r, rd }) => {
         return (
-          <button key={r.pitcherId} type="button" onClick={() => { onSelect(r.pitcherId); document.getElementById('pf2-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} style={{ display: 'block', width: '100%', textAlign: 'left', background: '#fff', border: 0, borderTop: `1px solid ${C.line}`, padding: '10px 6px', cursor: 'pointer', fontFamily: 'inherit', minHeight: 44, ...(r.pitcherId === selectedId ? { background: '#FFF1EA' } : null) }}>
+          <button key={r.pitcherId} type="button" onClick={() => { onSelect(r.pitcherId); document.getElementById('pf2-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'var(--x9-card, #fff)', border: 0, borderTop: `1px solid ${C.line}`, padding: '10px 6px', cursor: 'pointer', fontFamily: 'inherit', minHeight: 44, ...(r.pitcherId === selectedId ? { background: 'var(--x9-dk-FFF1EA, #FFF1EA)' } : null) }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <PlayerPhoto id={r.pitcherId} size={40} minor={isMilb(level)} />
               <b style={{ fontSize: 14.5 }}>{r.name}</b>
               <span style={{ color: C.mute, fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 4 }}>{(() => { const t = teamOf(level, r.teamAbbr); return t ? <TeamBadge id={t.id} size={20} disc={false} /> : null })()}{r.teamAbbr} · {r.pitches.toLocaleString()} pitches{r.velo != null ? ` · ${r.velo.toFixed(1)} mph` : ''}</span>{isMilb(level) && <TranslationChip t={r.translation} />}{(() => { const w = shapeWord(r.score); return w ? <span style={{ background: w.bg, color: w.fg, fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>{w.word}</span> : null })()}
-              {widened && (isHere(r) ? <span style={{ background: '#E6F3EC', color: '#13694F', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Averages this shape</span> : <span style={{ background: C.soft, color: '#5b5347', fontWeight: 700, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Nearest · {dist(r).toFixed(1)} in away</span>)}
-              <span style={{ marginLeft: 'auto', fontSize: 12.5, color: '#5b5347' }}>Shape Score <b style={{ color: C.ink, fontSize: 14 }}>{r.score ?? '—'}</b></span>
+              {widened && (isHere(r) ? <span style={{ background: 'var(--x9-dk-E6F3EC, #E6F3EC)', color: 'var(--x9-dk-13694F, #13694F)', fontWeight: 800, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Averages this shape</span> : <span style={{ background: C.soft, color: 'var(--x9-body, #5b5347)', fontWeight: 700, fontSize: 11.5, borderRadius: 3, padding: '2px 8px' }}>Nearest · {dist(r).toFixed(1)} in away</span>)}
+              <span style={{ marginLeft: 'auto', fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>Shape Score <b style={{ color: C.ink, fontSize: 14 }}>{r.score ?? '—'}</b></span>
               {(() => {
               // the figure beside the Shape Score is the gap in the measure the map is coloured by (runs per 100 for runs saved)
               const m = measure && measure !== 'saved' ? rd.find(x => x.stat.id === measure && !x.thin) : null
@@ -956,22 +957,22 @@ export function ShapePlayersPanel({ board, hb, ivb, radius, lc, selectedId, onSe
                 : <span style={{ fontWeight: 800, fontSize: 13, color: r.verdict === 'ahead' ? C.good : r.verdict === 'behind' ? C.bad : C.ink }}>{r.gap != null ? `${signed(r.gap)} /100` : ''}</span>
             })()}
             </div>
-            {chipsFor && (() => { const c = chipsFor(r.pitcherId); return c.length ? <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>{c.map(t => <span key={t} style={{ background: C.soft, color: '#5b5347', fontWeight: 600, fontSize: 11.5, borderRadius: 3, padding: '2px 7px' }}>{t}</span>)}</div> : null })()}
+            {chipsFor && (() => { const c = chipsFor(r.pitcherId); return c.length ? <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>{c.map(t => <span key={t} style={{ background: C.soft, color: 'var(--x9-body, #5b5347)', fontWeight: 600, fontSize: 11.5, borderRadius: 3, padding: '2px 7px' }}>{t}</span>)}</div> : null })()}
             {(() => {
               const m = measure && measure !== 'saved' ? rd.find(x => x.stat.id === measure) : null
               if (!m) return null
               const word = m.stat.label.replace(' against', '').replace(' per swing', '')
               const better = m.stat.up ? m.d > 0 : m.d < 0
-              return <div style={{ fontSize: 13, lineHeight: 1.4, marginTop: 4, color: m.thin || m.tone === 'level' ? '#5b5347' : better ? '#13694F' : '#A8391F', fontWeight: 700 }}>
+              return <div style={{ fontSize: 13, lineHeight: 1.4, marginTop: 4, color: m.thin || m.tone === 'level' ? 'var(--x9-body, #5b5347)' : better ? 'var(--x9-dk-13694F, #13694F)' : 'var(--x9-dk-A8391F, #A8391F)', fontWeight: 700 }}>
                 {m.tone === 'level' && !m.thin ? `His ${lc}s ${m.stat.id === 'whiff' ? 'drew whiffs on' : `had a ${word} of`} ${m.stat.fmt(m.own)}, in line with the ${m.stat.fmt(m.shape)} pitches shaped like his have produced.`
                   : `His ${lc}s ${m.stat.id === 'whiff' ? 'drew whiffs on' : `had a ${word} of`} ${m.stat.fmt(m.own)} against ${m.stat.fmt(m.shape)} for pitches shaped like his: ${m.stat.diff(Math.abs(m.d)).replace(/^\+/, '')} ${better ? 'better' : 'worse'} for the pitcher.${m.thin ? ' Small sample.' : ''}`}
               </div>
             })()}
-            <div style={{ fontSize: 12.5, color: '#5b5347', marginTop: 5, lineHeight: 1.5, fontVariantNumeric: 'tabular-nums' }}>
+            <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginTop: 5, lineHeight: 1.5, fontVariantNumeric: 'tabular-nums' }}>
               <b style={{ color: C.ink }}>Shape</b> {r.ivb.toFixed(1)} in ride, {Math.abs(r.hb).toFixed(1)} in {r.hb >= 0 ? 'arm side' : 'glove side'}{r.velo != null ? `, ${r.velo.toFixed(1)} mph` : ''}
               {vs && <> · <b style={{ color: C.ink }}>From {vs.label}</b> {(() => { const d1 = r.ivb - vs.ivb, d2 = r.hb - vs.hb, d3 = r.velo != null && vs.velo != null ? r.velo - vs.velo : null; const f = (v: number, u: string) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}${u}`; return `${f(d1, ' in ride')}, ${f(d2, ' in run')}${d3 != null ? `, ${f(d3, ' mph')}` : ''}` })()}</>}
             </div>
-            {r.gap != null && !(measure && measure !== 'saved' && rd.some(x => x.stat.id === measure)) && <div style={{ fontSize: 13, lineHeight: 1.4, marginTop: 4, color: r.verdict === 'ahead' ? '#13694F' : r.verdict === 'behind' ? '#A8391F' : '#5b5347', fontWeight: 700 }}>{r.verdict === 'level' ? `His ${lc} results are in line with what pitches shaped like his have produced.` : `His ${lc} results are ${Math.abs(r.gap).toFixed(2)} runs per 100 pitches ${r.verdict === 'ahead' ? 'better' : 'worse'} than pitches shaped like his have produced.`}</div>}
+            {r.gap != null && !(measure && measure !== 'saved' && rd.some(x => x.stat.id === measure)) && <div style={{ fontSize: 13, lineHeight: 1.4, marginTop: 4, color: r.verdict === 'ahead' ? 'var(--x9-dk-13694F, #13694F)' : r.verdict === 'behind' ? 'var(--x9-dk-A8391F, #A8391F)' : 'var(--x9-body, #5b5347)', fontWeight: 700 }}>{r.verdict === 'level' ? `His ${lc} results are in line with what pitches shaped like his have produced.` : `His ${lc} results are ${Math.abs(r.gap).toFixed(2)} runs per 100 pitches ${r.verdict === 'ahead' ? 'better' : 'worse'} than pitches shaped like his have produced.`}</div>}
             {(() => {
               const order = ['saved', 'woba', 'xwoba', 'whiff'], lead = measure && STATS.some(x => x.id === measure) ? measure : null
               const want = (lead ? [lead, ...order.filter(id => id !== lead)] : order).map(id => rd.find(x => x.stat.id === id)).filter((x): x is Read => !!x)
@@ -984,9 +985,9 @@ export function ShapePlayersPanel({ board, hb, ivb, radius, lc, selectedId, onSe
                   <span style={{ ...head, textAlign: 'right' }}>Shape produced</span>
                   {want.map(x => (
                     <div key={x.stat.id} style={{ display: 'contents' }}>
-                      <span style={{ color: '#3a352c' }}>{x.stat.label.replace(' against', '').replace(' per swing', '').replace(' / 100', ' per 100')}{x.stat.up ? '' : ' (lower is better)'}</span>
+                      <span style={{ color: 'var(--x9-dk-3A352C, #3a352c)' }}>{x.stat.label.replace(' against', '').replace(' per swing', '').replace(' / 100', ' per 100')}{x.stat.up ? '' : ' (lower is better)'}</span>
                       <b style={{ textAlign: 'right', color: toneCol[x.tone].fg }}>{x.stat.fmt(x.own)}</b>
-                      <span style={{ textAlign: 'right', color: '#5b5347' }}>{x.stat.fmt(x.shape)}</span>
+                      <span style={{ textAlign: 'right', color: 'var(--x9-body, #5b5347)' }}>{x.stat.fmt(x.shape)}</span>
                     </div>
                   ))}
                 </div>
@@ -1011,7 +1012,7 @@ const THIN_XERA_PA = 100
 function Star({ id, name, style }: { id: number; name: string; style?: React.CSSProperties }) {
   const { has, toggle } = useRoster()
   const on = has(id)
-  return <button type="button" onClick={e => { e.stopPropagation(); toggle(id) }} aria-pressed={on} aria-label={on ? `Remove ${name} from my pitchers` : `Save ${name} to my pitchers`} title={on ? 'In my pitchers' : 'Save to my pitchers'} style={{ width: 40, height: 40, borderRadius: 4, border: `1px solid ${on ? C.orange : C.line}`, background: on ? '#FFF1EA' : '#fff', color: on ? C.orange : C.mute, fontSize: 20, lineHeight: 1, cursor: 'pointer', fontFamily: 'inherit', ...style }}>{on ? '★' : '☆'}</button>
+  return <button type="button" onClick={e => { e.stopPropagation(); toggle(id) }} aria-pressed={on} aria-label={on ? `Remove ${name} from my pitchers` : `Save ${name} to my pitchers`} title={on ? 'In my pitchers' : 'Save to my pitchers'} style={{ width: 40, height: 40, borderRadius: 4, border: `1px solid ${on ? C.orange : C.line}`, background: on ? 'var(--x9-dk-FFF1EA, #FFF1EA)' : 'var(--x9-card, #fff)', color: on ? C.orange : C.mute, fontSize: 20, lineHeight: 1, cursor: 'pointer', fontFamily: 'inherit', ...style }}>{on ? '★' : '☆'}</button>
 }
 const fmtOwned = (v: number | null | undefined) => (v == null ? '—' : v < 10 ? `${v.toFixed(1)}%` : `${Math.round(v)}%`)
 const ERA_MIN = [4.5, 5, 5.5, 6, 7]
@@ -1092,9 +1093,9 @@ export function FindPitcher({ board, lc, hand, headshot, onPick, team, onMatches
     if (!mapToo || !anyFilter) { onMatches(null); return }
     onMatches(new Set(findPitchers(rows, 'any', { ...base, includeKnown: true, includeSmall: true, limit: 9999 }).map(r => r.pitcherId)))
   }, [board, mapToo, anyFilter, minEra, maxXera, minGap, minScore, ownLo, ownHi, role, exp, team]) // eslint-disable-line react-hooks/exhaustive-deps
-  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 14px', borderRadius: 4, border: `1px solid ${on ? C.orange : C.line}`, background: on ? '#FFF1EA' : '#fff', color: C.ink, fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' })
+  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 14px', borderRadius: 4, border: `1px solid ${on ? C.orange : C.line}`, background: on ? 'var(--x9-dk-FFF1EA, #FFF1EA)' : 'var(--x9-card, #fff)', color: C.ink, fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' })
   const field: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 3 }
-  const selectStyle: React.CSSProperties = { minHeight: 38, minWidth: 96, border: `1px solid ${C.line}`, borderRadius: 4, background: '#fff', padding: '0 8px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: C.ink, cursor: 'pointer' }
+  const selectStyle: React.CSSProperties = { minHeight: 38, minWidth: 96, border: `1px solid ${C.line}`, borderRadius: 4, background: 'var(--x9-card, #fff)', padding: '0 8px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: C.ink, cursor: 'pointer' }
   const clear = () => { setMinEra(null); setMaxXera(null); setMinGap(null); setMinScore(null); setOwnLo(0); setOwnHi(100); setRole('any'); setExp('any') }
   const surprise = () => {
     const pool = findPitchers(rows, lens, { ...base, limit: 9999 })
@@ -1102,10 +1103,10 @@ export function FindPitcher({ board, lc, hand, headshot, onPick, team, onMatches
   }
   const f1 = (v: number | null | undefined) => (v == null ? '—' : v.toFixed(2))
   return (
-    <section id="pf2-find" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px', margin: '4px 0 14px' }}>
+    <section id="pf2-find" style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px', margin: '4px 0 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 18 }}>Find me a pitcher</b>
-        <span style={{ fontSize: 13, color: '#5b5347' }}>{hand === 'B' ? 'Left- and right-handed' : hand === 'R' ? 'Right-handed' : 'Left-handed'} {lc}s. Set what you want, then shuffle or let it choose.</span>
+        <span style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>{hand === 'B' ? 'Left- and right-handed' : hand === 'R' ? 'Right-handed' : 'Left-handed'} {lc}s. Set what you want, then shuffle or let it choose.</span>
         <button type="button" onClick={() => setOpen(o => !o)} style={{ ...pill(false), marginLeft: 'auto', minHeight: 36 }}>{open ? 'Hide' : 'Show'}</button>
       </div>
       {open && (
@@ -1146,19 +1147,19 @@ export function FindPitcher({ board, lc, hand, headshot, onPick, team, onMatches
             <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer', minHeight: 38, fontSize: 13 }}><input type="checkbox" checked={mapToo} onChange={e => setMapToo(e.target.checked)} /> Filter the map too</label>
             {anyFilter && <button type="button" onClick={clear} style={{ ...pill(false), minHeight: 38, marginLeft: 'auto' }}>Clear filters</button>}
           </div>
-          <div style={{ fontSize: 12.5, color: '#5b5347', margin: '0 0 12px' }}>{L.blurb}</div>
+          <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', margin: '0 0 12px' }}>{L.blurb}</div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-            <button type="button" onClick={surprise} disabled={!board || total === 0} style={{ minHeight: 46, padding: '0 22px', borderRadius: 4, border: 'none', background: C.orange, color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', opacity: !board || total === 0 ? 0.4 : 1 }}>Surprise me</button>
+            <button type="button" onClick={surprise} disabled={!board || total === 0} style={{ minHeight: 46, padding: '0 22px', borderRadius: 4, border: 'none', background: C.orange, color: 'var(--x9-card, #fff)', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', opacity: !board || total === 0 ? 0.4 : 1 }}>Surprise me</button>
             <button type="button" onClick={() => setSeed(Math.floor(Math.random() * 1e9))} disabled={!board || total === 0} style={{ ...pill(seed != null), minHeight: 46, opacity: !board || total === 0 ? 0.4 : 1 }}>↻ Shuffle six</button>
             {seed != null && <button type="button" onClick={() => setSeed(null)} style={{ ...pill(false), minHeight: 46 }}>Best matches first</button>}
-            <span style={{ fontSize: 12.5, color: '#5b5347' }}>
+            <span style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>
               {board ? `${total} match${total === 1 ? '' : 'es'}${!known && hiddenKnown > 0 ? ` · ${hiddenKnown} established name${hiddenKnown === 1 ? '' : 's'} hidden` : ''}${seed != null ? ' · a random six' : total > found.length ? ` · best ${found.length} shown` : ''}` : ''}
             </span>
           </div>
 
           {board === undefined ? <div style={{ fontSize: 13, color: C.mute }}>Looking…</div>
-            : !board ? <div style={{ fontSize: 13, color: '#5b5347' }}>Pitcher results aren’t built for this pitch yet. They fill after the weekly shape-results job runs.</div>
-            : found.length === 0 ? <div style={{ fontSize: 13.5, color: '#5b5347', background: C.soft, borderRadius: 6, padding: '12px 14px' }}>Nobody matches all of that for the {hand === 'R' ? 'right' : 'left'}-handed {lc}. Loosen a filter, try another lens, or switch hand or pitch.{anyFilter && noStats ? ' ERA and xERA are not loaded for this season yet.' : ''}</div>
+            : !board ? <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>Pitcher results aren’t built for this pitch yet. They fill after the weekly shape-results job runs.</div>
+            : found.length === 0 ? <div style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', background: C.soft, borderRadius: 6, padding: '12px 14px' }}>Nobody matches all of that for the {hand === 'R' ? 'right' : 'left'}-handed {lc}. Loosen a filter, try another lens, or switch hand or pitch.{anyFilter && noStats ? ' ERA and xERA are not loaded for this season yet.' : ''}</div>
             : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 12 }}>
                 {found.map(r => {
@@ -1166,21 +1167,21 @@ export function FindPitcher({ board, lc, hand, headshot, onPick, team, onMatches
                   const gap = r.stats?.era != null && r.stats?.xera != null ? r.stats.era - r.stats.xera : null
                   return (
                     <div key={r.pitcherId} style={{ position: 'relative' }}>
-                    <button type="button" onClick={() => onPick(r)} style={{ width: '100%', textAlign: 'left', background: '#FAF8F3', border: `1px solid ${C.line}`, borderRadius: 8, padding: 12, cursor: 'pointer', fontFamily: 'inherit', display: 'grid', gridTemplateColumns: '76px minmax(0,1fr)', gap: 12, alignItems: 'start' }}>
+                    <button type="button" onClick={() => onPick(r)} style={{ width: '100%', textAlign: 'left', background: 'var(--x9-cream, #FAF8F3)', border: `1px solid ${C.line}`, borderRadius: 8, padding: 12, cursor: 'pointer', fontFamily: 'inherit', display: 'grid', gridTemplateColumns: '76px minmax(0,1fr)', gap: 12, alignItems: 'start' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={headshot(r.pitcherId)} alt="" width={76} height={76} style={{ width: 76, height: 76, objectFit: 'contain', objectPosition: 'center bottom', background: '#fff', borderRadius: 8, border: `1px solid ${C.line}` }} />
+                      <img src={headshot(r.pitcherId)} alt="" width={76} height={76} style={{ width: 76, height: 76, objectFit: 'contain', objectPosition: 'center bottom', background: 'var(--x9-card, #fff)', borderRadius: 8, border: `1px solid ${C.line}` }} />
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}><b style={{ fontSize: 17, letterSpacing: '-.01em' }}>{r.name}</b><span style={{ color: C.mute, fontSize: 12.5 }}>{r.teamAbbr}</span></div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 6, margin: '8px 0 6px' }}>
                           {([['ERA', f1(r.stats?.era), null, ''], ['xERA', f1(r.stats?.xera), gap != null && gap >= 1 ? '#13694F' : null, r.stats?.xeraPa != null && r.stats.xeraPa < THIN_XERA_PA ? ` · ${r.stats.xeraPa} PA` : ''], ['Shape', r.score == null ? '—' : String(r.score), r.score != null && r.score >= 70 ? '#B83A0E' : null, ''], ['ESPN', fmtOwned(r.owned), null, '']] as [string, string, string | null, string][]).map(([a, b, col, note]) => (
-                            <div key={a} title={note ? `Savant's xERA on only ${r.stats?.xeraPa} plate appearances: shown, but noisy` : undefined} style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 6px', opacity: note ? 0.7 : 1 }}><div style={{ ...k, fontSize: 9, whiteSpace: 'nowrap', letterSpacing: '.06em' }}>{a}</div><b style={{ fontSize: 18, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: col ?? C.ink }}>{b}</b>{note && <div style={{ fontSize: 9.5, color: C.mute, whiteSpace: 'nowrap' }}>{note.replace(' · ', '')}</div>}</div>
+                            <div key={a} title={note ? `Savant's xERA on only ${r.stats?.xeraPa} plate appearances: shown, but noisy` : undefined} style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 6px', opacity: note ? 0.7 : 1 }}><div style={{ ...k, fontSize: 9, whiteSpace: 'nowrap', letterSpacing: '.06em' }}>{a}</div><b style={{ fontSize: 18, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: col ?? C.ink }}>{b}</b>{note && <div style={{ fontSize: 9.5, color: C.mute, whiteSpace: 'nowrap' }}>{note.replace(' · ', '')}</div>}</div>
                           ))}
                         </div>
                         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                           {w && <span style={{ background: w.bg, color: w.fg, fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>{w.word}</span>}
-                          {r.verdict && r.verdict !== 'level' && <span style={{ background: r.verdict === 'ahead' ? '#E3F3EC' : '#FBE6E1', color: r.verdict === 'ahead' ? '#13694F' : '#A8391F', fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>{r.verdict === 'ahead' ? 'Above his shape' : 'Below his shape'}{r.gap != null ? ` ${signed(r.gap)}` : ''}</span>}
-                          {r.role && <span style={{ background: C.soft, color: '#5b5347', fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>{r.role === 'starter' ? 'SP' : r.role === 'closer' ? 'RP · closer' : r.role === 'setup' ? 'RP · setup' : 'RP'}</span>}
-                          {r.small && <span style={{ background: '#FFF4CC', color: '#7A5B00', fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>Small sample · {r.ownRaw.n.rv.toLocaleString()}</span>}
+                          {r.verdict && r.verdict !== 'level' && <span style={{ background: r.verdict === 'ahead' ? 'var(--x9-dk-E3F3EC, #E3F3EC)' : 'var(--x9-dk-FBE6E1, #FBE6E1)', color: r.verdict === 'ahead' ? 'var(--x9-dk-13694F, #13694F)' : 'var(--x9-dk-A8391F, #A8391F)', fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>{r.verdict === 'ahead' ? 'Above his shape' : 'Below his shape'}{r.gap != null ? ` ${signed(r.gap)}` : ''}</span>}
+                          {r.role && <span style={{ background: C.soft, color: 'var(--x9-body, #5b5347)', fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>{r.role === 'starter' ? 'SP' : r.role === 'closer' ? 'RP · closer' : r.role === 'setup' ? 'RP · setup' : 'RP'}</span>}
+                          {r.small && <span style={{ background: 'var(--x9-dk-FFF4CC, #FFF4CC)', color: 'var(--x9-dk-7A5B00, #7A5B00)', fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 6px' }}>Small sample · {r.ownRaw.n.rv.toLocaleString()}</span>}
                         </div>
                         <div style={{ fontSize: 11.5, color: C.mute, lineHeight: 1.4, marginTop: 5 }}>
                           {r.profile ? `${r.profile.allStars > 0 ? `${r.profile.allStars}× All-Star` : 'Never an All-Star'}${r.profile.debutYear ? ` · debuted ${r.profile.debutYear}` : ''}` : 'Award history not available'}{r.stats?.ip != null ? ` · ${r.stats.ip.toFixed(1)} IP` : ''}
@@ -1195,15 +1196,15 @@ export function FindPitcher({ board, lc, hand, headshot, onPick, team, onMatches
             )}
           {mine.length > 0 && (
             <div style={{ marginTop: 14, borderTop: `1px solid ${C.line}`, paddingTop: 12 }}>
-              <div style={{ ...k, color: '#B83A0E', marginBottom: 6 }}>My pitchers · {mine.length} on this pitch</div>
+              <div style={{ ...k, color: 'var(--x9-dk-B83A0E, #B83A0E)', marginBottom: 6 }}>My pitchers · {mine.length} on this pitch</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 8 }}>
                 {mine.map(r => {
                   const w = shapeWord(r.score)
                   return (
-                    <button key={r.pitcherId} type="button" onClick={() => onPick(r)} style={{ textAlign: 'left', background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    <button key={r.pitcherId} type="button" onClick={() => onPick(r)} style={{ textAlign: 'left', background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }}><b style={{ fontSize: 14.5 }}>{r.name}</b><span style={{ color: C.mute, fontSize: 12 }}>{r.teamAbbr}</span>{w && <span style={{ background: w.bg, color: w.fg, fontWeight: 800, fontSize: 10.5, borderRadius: 3, padding: '0 5px' }}>{w.word}</span>}</div>
-                      <div style={{ fontSize: 12.5, color: '#3a352c', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>Shape {r.score ?? '—'} · ERA {f1(r.stats?.era)} · xERA {f1(r.stats?.xera)} · ESPN {fmtOwned(r.owned)}</div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: r.verdict === 'ahead' ? '#13694F' : r.verdict === 'behind' ? '#A8391F' : '#5b5347', marginTop: 2 }}>{r.verdict === 'ahead' ? 'Above his shape' : r.verdict === 'behind' ? 'Below his shape' : r.verdict === 'level' ? 'In line with his shape' : 'Too few pitches to compare'}</div>
+                      <div style={{ fontSize: 12.5, color: 'var(--x9-dk-3A352C, #3a352c)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>Shape {r.score ?? '—'} · ERA {f1(r.stats?.era)} · xERA {f1(r.stats?.xera)} · ESPN {fmtOwned(r.owned)}</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: r.verdict === 'ahead' ? 'var(--x9-dk-13694F, #13694F)' : r.verdict === 'behind' ? 'var(--x9-dk-A8391F, #A8391F)' : 'var(--x9-body, #5b5347)', marginTop: 2 }}>{r.verdict === 'ahead' ? 'Above his shape' : r.verdict === 'behind' ? 'Below his shape' : r.verdict === 'level' ? 'In line with his shape' : 'Too few pitches to compare'}</div>
                     </button>
                   )
                 })}
@@ -1243,13 +1244,13 @@ function ZoneGrids({ factor }: { factor: Factor }) {
       <div>
         <div style={{ ...k, marginBottom: 4 }}>{title}</div>
         <svg viewBox="0 0 200 200" width={200} height={200} role="img" aria-label={`${title}: share of pitches in each of the thirteen zones`} style={{ display: 'block' }}>
-          {[11, 12, 13, 14].map(z => <g key={z}><title>{ZONE_LABEL[String(z)]}</title><polygon points={OUTER[z].pts} fill={fill(z)} stroke="#fff" strokeWidth="2" /><text x={OUTER[z].tx} y={OUTER[z].ty} textAnchor="middle" fontSize="13" fontWeight="800" fill={C.ink}>{pct(z)}</text></g>)}
+          {[11, 12, 13, 14].map(z => <g key={z}><title>{ZONE_LABEL[String(z)]}</title><polygon points={OUTER[z].pts} fill={fill(z)} stroke="var(--x9-card, #fff)" strokeWidth="2" /><text x={OUTER[z].tx} y={OUTER[z].ty} textAnchor="middle" fontSize="13" fontWeight="800" fill={C.ink}>{pct(z)}</text></g>)}
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(z => {
             const cx = 40 + ((z - 1) % 3) * 40, cy = 40 + Math.floor((z - 1) / 3) * 40
-            return <g key={z}><title>{ZONE_LABEL[String(z)]}</title><rect x={cx} y={cy} width="40" height="40" fill={fill(z)} stroke="#fff" strokeWidth="2" /><text x={cx + 20} y={cy + 25} textAnchor="middle" fontSize="13" fontWeight="800" fill={C.ink}>{pct(z)}</text></g>
+            return <g key={z}><title>{ZONE_LABEL[String(z)]}</title><rect x={cx} y={cy} width="40" height="40" fill={fill(z)} stroke="var(--x9-card, #fff)" strokeWidth="2" /><text x={cx + 20} y={cy + 25} textAnchor="middle" fontSize="13" fontWeight="800" fill={C.ink}>{pct(z)}</text></g>
           })}
         </svg>
-        <div style={{ fontSize: 11.5, color: '#5b5347', marginTop: 4 }}>Outside the zone: <b>{(out(pick) * 100).toFixed(0)}%</b></div>
+        <div style={{ fontSize: 11.5, color: 'var(--x9-body, #5b5347)', marginTop: 4 }}>Outside the zone: <b>{(out(pick) * 100).toFixed(0)}%</b></div>
       </div>
     )
   }
@@ -1257,7 +1258,7 @@ function ZoneGrids({ factor }: { factor: Factor }) {
     <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'flex-start' }}>
       {grid(s => s.his, 'His, catcher’s view', s => s.league)}
       {grid(s => s.league, 'League, same shape', s => s.league)}
-      <div style={{ fontSize: 12, color: '#5b5347', maxWidth: 240, lineHeight: 1.5, alignSelf: 'center' }}>The middle nine squares are the strike zone; the four corners are the pitches outside it (upper and lower, left and right). Orange squares are where he throws it more than league pitches of the same shape do; blue-grey, less.</div>
+      <div style={{ fontSize: 12, color: 'var(--x9-body, #5b5347)', maxWidth: 240, lineHeight: 1.5, alignSelf: 'center' }}>The middle nine squares are the strike zone; the four corners are the pitches outside it (upper and lower, left and right). Orange squares are where he throws it more than league pitches of the same shape do; blue-grey, less.</div>
     </div>
   )
 }
@@ -1269,14 +1270,14 @@ function MilbWhySection({ sel, lc, level, bins, diag, leagueDiag, verdictGap, se
   return (
     <>
       <div id="psd-why" style={{ ...sec, marginTop: 22 }}>Why aren’t the results there? Speed, arm angle, location, defense and luck at {label}</div>
-      <div style={{ fontSize: 12.5, color: '#5b5347', lineHeight: 1.5, marginBottom: 8 }}>Set against {label} {lc}s with a similar shape and against that level’s own rates. Platoon, extension and sequencing are not measured at {label}, so they show no read. Each factor is read on its own, so they overlap a little and should not be totalled.</div>
-      {lead && <div style={{ background: hurting.length && allowedMore != null && allowedMore > 0 ? '#FBE6E1' : '#F1EEE6', borderRadius: 4, padding: '9px 12px', fontSize: 14, lineHeight: 1.5, color: '#3a352c', marginBottom: 10 }}><b>{lead}</b></div>}
+      <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, marginBottom: 8 }}>Set against {label} {lc}s with a similar shape and against that level’s own rates. Platoon, extension and sequencing are not measured at {label}, so they show no read. Each factor is read on its own, so they overlap a little and should not be totalled.</div>
+      {lead && <div style={{ background: hurting.length && allowedMore != null && allowedMore > 0 ? 'var(--x9-dk-FBE6E1, #FBE6E1)' : 'var(--x9-dk-F1EEE6, #F1EEE6)', borderRadius: 4, padding: '9px 12px', fontSize: 14, lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)', marginBottom: 10 }}><b>{lead}</b></div>}
       <div style={{ display: 'grid', gap: 0 }}>
         {rows.map(r => (
           <div key={r.id} className="psd-why" style={{ display: 'grid', gridTemplateColumns: '150px 118px minmax(0,1fr)', gap: '4px 14px', padding: '9px 0', borderTop: `1px solid ${C.line}`, alignItems: 'start' }}>
             <div><b style={{ fontSize: 13.5 }}>{r.label}</b><div><span style={{ display: 'inline-block', marginTop: 3, background: STATUS[r.status].bg, color: STATUS[r.status].fg, fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 7px' }}>{STATUS[r.status].word}</span></div></div>
             <div style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.35 }}>{r.number}</div>
-            <div style={{ fontSize: 13, color: '#3a352c', lineHeight: 1.5 }}>{r.text}</div>
+            <div style={{ fontSize: 13, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5 }}>{r.text}</div>
           </div>
         ))}
       </div>
@@ -1293,29 +1294,30 @@ export function WhySection({ sel, lc, why, bins, verdictGap, diagnosis, sec, pil
       <>
         <div style={{ ...sec, marginTop: 22 }}>{title}</div>
         <div style={{ background: C.soft, borderRadius: 6, padding: 14 }}>
-          <div style={{ fontSize: 13.5, color: '#3a352c', lineHeight: 1.5, marginBottom: 8 }}>For a pitch whose results trail its shape: how much comes from who he throws it to, where it crosses the plate, the counts he throws it in, his speed, extension and arm angle, against league pitches of the same shape.</div>
+          <div style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5, marginBottom: 8 }}>For a pitch whose results trail its shape: how much comes from who he throws it to, where it crosses the plate, the counts he throws it in, his speed, extension and arm angle, against league pitches of the same shape.</div>
           <UpgradePrompt source="pitch_shape" />
         </div>
       </>
     )
   }
-  if (why === undefined) return <><div style={{ ...sec, marginTop: 22 }}>{title}</div><BaseTrot what="platoon, location and sequencing against league pitches" /></>
-  if (why === null) return <><div style={{ ...sec, marginTop: 22 }}>{title}</div><div style={{ fontSize: 13, color: '#5b5347' }}>The breakdown could not be read for him right now.</div></>
-  if ('needsSql' in why) return <><div style={{ ...sec, marginTop: 22 }}>{title}</div><div style={{ fontSize: 13, color: '#5b5347' }}>This breakdown fills once the situation data is set up (one SQL file, shape_diagnosis_functions).</div></>
+  if (why === undefined) return <><div style={{ ...sec, marginTop: 22 }}>{title}</div><BaseTrot what="platoon, location and sequencing against league pitches with his shape" note="The first look at a pitcher goes through every league pitch with his shape, about 5 to 15 seconds; after that it opens straight away." /></>
+  if (why === null) return <><div style={{ ...sec, marginTop: 22 }}>{title}</div><div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>The breakdown could not be read for him right now.</div></>
+  if ('needsSql' in why) return <><div style={{ ...sec, marginTop: 22 }}>{title}</div><div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>This breakdown fills once the situation data is set up (one SQL file, shape_diagnosis_functions).</div></>
 
   const { rows, lead, hurting, gap, location } = buildWhy(sel, lc, why, bins, diagnosis)
   void verdictGap
   return (
     <>
       <div id="psd-why" style={{ ...sec, marginTop: 22 }}>{title}</div>
-      <div style={{ fontSize: 12.5, color: '#5b5347', lineHeight: 1.5, marginBottom: 8 }}>His {why.hisPitches.toLocaleString()} {lc}s against {why.leaguePitches.toLocaleString()} league {lc}s within ±{why.halfHb.toFixed(1)} in of run and ±{why.halfIvb.toFixed(1)} in of ride of his shape, {why.season}. Each factor is priced on its own, so they overlap a little and should not be totalled.</div>
-      {lead && <div style={{ background: hurting.length && gap != null && gap > 0 ? '#FBE6E1' : '#F1EEE6', borderRadius: 4, padding: '9px 12px', fontSize: 14, lineHeight: 1.5, color: '#3a352c', marginBottom: 10 }}><b>{lead}</b></div>}
+      <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, marginBottom: 8 }}>His {why.hisPitches.toLocaleString()} {lc}s against {why.leaguePitches.toLocaleString()} league {lc}s within ±{why.halfHb.toFixed(1)} in of run and ±{why.halfIvb.toFixed(1)} in of ride of his shape, {why.season}. Each factor is priced on its own, so they overlap a little and should not be totalled.</div>
+      <WhyBars why={why} lc={lc} />
+      {lead && <div style={{ background: hurting.length && gap != null && gap > 0 ? 'var(--x9-dk-FBE6E1, #FBE6E1)' : 'var(--x9-dk-F1EEE6, #F1EEE6)', borderRadius: 4, padding: '9px 12px', fontSize: 14, lineHeight: 1.5, color: 'var(--x9-dk-3A352C, #3a352c)', marginBottom: 10 }}><b>{lead}</b></div>}
       <div style={{ display: 'grid', gap: 0 }}>
         {rows.map(r => (
           <div key={r.id} className="psd-why" style={{ display: 'grid', gridTemplateColumns: '150px 118px minmax(0,1fr)', gap: '4px 14px', padding: '9px 0', borderTop: `1px solid ${C.line}`, alignItems: 'start' }}>
             <div><b style={{ fontSize: 13.5 }}>{r.label}</b><div><span style={{ display: 'inline-block', marginTop: 3, background: STATUS[r.status].bg, color: STATUS[r.status].fg, fontWeight: 800, fontSize: 11, borderRadius: 3, padding: '1px 7px' }}>{STATUS[r.status].word}</span></div></div>
             <div style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.35 }}>{r.number}</div>
-            <div style={{ fontSize: 13, color: '#3a352c', lineHeight: 1.5 }}>{r.text}</div>
+            <div style={{ fontSize: 13, color: 'var(--x9-dk-3A352C, #3a352c)', lineHeight: 1.5 }}>{r.text}</div>
           </div>
         ))}
       </div>

@@ -47,9 +47,36 @@ export function onlyHand(log: PitcherPitchLog, hand: 'L' | 'R' | null): PitcherP
 export async function fetchLabLog(role: LabRole, id: number, season: number, extra = ''): Promise<PitcherPitchLog | null> {
   try {
     const url = role === 'pitcher' ? `/api/mlb/pitch-log?playerId=${id}&season=${season}${extra}` : `/api/mlb/batter-pitch-log?batterId=${id}&season=${season}${extra}`
-    const r = await fetch(url)
-    const j = await r.json()
-    if (!r.ok || j.error) return null
+    const j = await labJson(url)
+    if (!j || j.error) return null
     return role === 'pitcher' ? (j as PitcherPitchLog) : batterAsPitchLog(j as BatterPitchLog)
   } catch { return null }
+}
+
+/* ------------------------------------------------------------------ shared pitch-log cache (browser) */
+// The Pitching Lab's charts each asked for the same season log on their own: the Arsenal tab downloaded it three times at once
+// (about 5.5 MB) and every tab switch downloaded it again. labJson() shares one request per URL: a request already in flight is
+// reused, and the result is kept for 10 minutes. A pitchType= request is served from the full log, filtered here.
+// The response depends on the viewer (Pro gets game and hitter fields), so the cache lives only in this browser tab's memory.
+// Callers must treat the result as read-only: it is shared.
+const TTL_MS = 10 * 60 * 1000
+const jsonCache = new Map<string, { at: number; p: Promise<unknown> }>()
+
+export function labJson<T = any>(url: string): Promise<T> {   // eslint-disable-line @typescript-eslint/no-explicit-any
+  const u = new URL(url, 'http://local')
+  const pt = u.searchParams.get('pitchType')
+  if (u.pathname === '/api/mlb/pitch-log' && pt) {
+    u.searchParams.delete('pitchType')
+    return labJson<PitcherPitchLog & { error?: string }>(`${u.pathname}?${u.searchParams.toString()}`).then((j) =>
+      (j && !j.error && pt !== 'ALL' ? { ...j, pitches: j.pitches.filter((p) => p.pitchType === pt) } : j) as T)
+  }
+  const hit = jsonCache.get(url)
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.p as Promise<T>
+  const p = fetch(url).then(async (r) => {
+    const j = await r.json()
+    if (!r.ok || (j && j.error)) jsonCache.delete(url)   // never keep a failure
+    return j
+  }).catch((e) => { jsonCache.delete(url); throw e })
+  jsonCache.set(url, { at: Date.now(), p })
+  return p as Promise<T>
 }

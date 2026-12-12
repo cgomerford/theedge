@@ -10,6 +10,7 @@
 // angle) that still isn't blended into the score — no league pool to
 // rank a release slot as better or worse.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import { computeEdgePlus, edgePlusTier, STUFF_MODEL_R2, STUFF_MODEL_N } from '@/lib/edge-plus'
 import type { PitchGradeStat } from '@/lib/pitch-type-percentiles'
@@ -51,8 +52,7 @@ export default function EdgePlusCard({ pitcherId, pitchType, pitchName, stats }:
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}&pitchType=${pitchType}`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}&pitchType=${pitchType}`)
       .then(json => { if (!cancelled) setLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setLog('error') })
     return () => { cancelled = true }

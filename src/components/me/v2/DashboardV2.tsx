@@ -31,10 +31,17 @@ import {
   QuickAskBar,
 } from './MeCommandWidgets'
 import { C, SANS, dateShort } from '../ui'
+import { ordinal, plural } from '@/lib/formatters'
 
 export type MeWatchAlert = {
   id: string
   playerId: number
+  /** v3 evidence packet inputs (optional so v2 ignores them) */
+  signal?: string
+  pitchType?: string | null
+  baseline?: number | null
+  recent?: number | null
+  nRecent?: number | null
   who: string
   tone: 'good' | 'warn' | 'info'
   title: string
@@ -221,7 +228,19 @@ export default function DashboardV2({
   cutoffDate = '',
   playerTrends = [],
   regressionWatch = null,
+  v3Top = null,
+  v3Schedule = null,
+  v3Alerts = null,
+  v3Rules = null,
 }: {
+  /** /me?v=3 Section 2: the triage inbox + canvas replace the two alert columns. */
+  v3Alerts?: React.ReactNode
+  /** /me?v=3 Section 2: the rules rail with overlap guardrails replaces the rules digest. */
+  v3Rules?: React.ReactNode
+  /** /me?v=3 Nerve Center: replaces the header, KPI strip, Ask bar and jump-back bar. */
+  v3Top?: React.ReactNode
+  /** /me?v=3: replaces the rail's "On the schedule" card with the seasonal one. */
+  v3Schedule?: React.ReactNode
   rules?: RulesDigest | null
   jumpBack?: JumpBackItem[]
   watchAlerts?: MeWatchAlert[]
@@ -373,7 +392,7 @@ export default function DashboardV2({
               tag: 'Pitch shape',
               tone: 'warn' as const,
               title: `${s.name}: ${moved.map(r => r.name).join(', ')} moved past season avg line`,
-              detail: `${dateShort(s.gameDate)} · ${s.pitches} pitches thrown in the outing.`,
+              detail: `${dateShort(s.gameDate)} · ${plural(s.pitches, 'pitch', 'pitches')} thrown in the outing.`,
               href: `${labPath('pitching', s.pitcherId, s.name)}/shape`,
             }
           })
@@ -439,6 +458,7 @@ html{scroll-behavior:smooth}
       <MeSidebar active="overview" isPro={isPro} />
 
       <div className="x2-main">
+        {v3Top ?? (<>
         {/* Command Header */}
         <header className="x2-top">
           <div>
@@ -510,6 +530,7 @@ html{scroll-behavior:smooth}
             </Link>
           </div>
         </header>
+        </>)}
 
         {/* Editorial Underline Jump Navigation (Zero Pills) */}
         {!emptyNode && (
@@ -522,6 +543,7 @@ html{scroll-behavior:smooth}
           </nav>
         )}
 
+        {!v3Top && (<>
         {/* 4-Card Visual KPI Metric Strip */}
         {!emptyNode && (
           <section className="x2-kpi-grid" aria-label="Dashboard KPIs">
@@ -578,7 +600,7 @@ html{scroll-behavior:smooth}
               <div>
                 <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.09em', textTransform: 'uppercase', color: D.mute }}>Avg MLB Percentile</div>
                 <div style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.1, marginTop: 4, ...NUMS }}>
-                  {cockpit.gauges.rating != null ? `${cockpit.gauges.rating}th` : '-'}
+                  {cockpit.gauges.rating != null ? ordinal(cockpit.gauges.rating) : '—'}
                 </div>
               </div>
               <div>
@@ -600,6 +622,7 @@ html{scroll-behavior:smooth}
         <QuickAskBar />
 
         <WhereYouLeftOff serverItems={jumpBack} variant="bar" />
+        </>)}
 
         {emptyNode ? (
           emptyNode
@@ -609,6 +632,7 @@ html{scroll-behavior:smooth}
             <InteractiveRollingWidget trends={playerTrends} />
 
             {/* 1. ALERTS, THINGS TO NOTICE & LIVE FEED */}
+            {v3Alerts ? <div id="alerts" className="x2-two" style={{ scrollMarginTop: 84 }}>{v3Alerts}</div> : (
             <div id="alerts" className="x2-two" style={{ scrollMarginTop: 84 }}>
               <Panel
                 title="Things you should notice"
@@ -650,6 +674,7 @@ html{scroll-behavior:smooth}
 
               <SinceFeed items={feedItems} />
             </div>
+            )}
 
             {/* 2. FOLLOWED TEAMS COMMAND DECK */}
             <Panel
@@ -771,7 +796,7 @@ html{scroll-behavior:smooth}
                               <div style={{ width: `${Math.max(4, r.pct)}%`, height: '100%', background: barCol(r.pct), borderRadius: 3 }} />
                             </div>
                             <span style={{ textAlign: 'right', fontWeight: 800, color: r.pct >= 70 ? C.orange : r.pct <= 35 ? D.navy : D.text, whiteSpace: 'nowrap', ...NUMS }}>
-                              {r.pct}th <span style={{ color: D.mute, fontWeight: 600, fontSize: 11 }}>{r.label}</span>
+                              {ordinal(r.pct)} <span style={{ color: D.mute, fontWeight: 600, fontSize: 11 }}>{r.label}</span>
                             </span>
                           </Link>
                         ))}
@@ -868,7 +893,7 @@ html{scroll-behavior:smooth}
           </span>
           <div style={{ fontSize: 17, fontWeight: 900 }}>{name}</div>
           <div style={{ fontSize: 12.5, color: D.mute, marginTop: 2 }}>
-            {isPro ? 'Pro member' : 'Free plan'} · {players.length} players · {teams.length} clubs
+            {isPro ? 'Pro member' : 'Free plan'} · {plural(players.length, 'player')} · {plural(teams.length, 'club')}
           </div>
           {!isPro && (
             <Link
@@ -890,7 +915,7 @@ html{scroll-behavior:smooth}
           )}
         </div>
 
-        {rules && (
+        {v3Rules ?? (rules && (
           <Panel title="Watchlist rules" sub={rules.count > 0 ? `${rules.count} active${rules.email && rules.email !== 'off' ? ` · email ${rules.email}` : ''}` : undefined}>
             {rules.count === 0 ? (
               <Soon>No rules yet. Set a rule to get alerted when velocity dips, a pitch moves past its avg line, or a roster move hits.</Soon>
@@ -906,8 +931,9 @@ html{scroll-behavior:smooth}
               {rules.count > 0 ? 'Edit rules →' : 'Set a rule →'}
             </Link>
           </Panel>
-        )}
+        ))}
 
+        {v3Schedule ?? (
         <Panel title="On the schedule" sub={inSeason ? teamLine ?? undefined : 'returns with Opening Day'}>
           {games.length === 0 ? (
             <Soon>{inSeason ? 'No upcoming games on file for your follows.' : 'Offseason: no games to show. Roster moves are listed below.'}</Soon>
@@ -934,6 +960,7 @@ html{scroll-behavior:smooth}
           )}
           {nextLine && <Foot>{nextLine}</Foot>}
         </Panel>
+        )}
 
         <Panel title="Around the league" sub="MLB moves, last 7 days">
           {around.length === 0 ? (

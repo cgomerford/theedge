@@ -67,14 +67,14 @@ export function MapCanvas({ m, px, to, marks, markSize = 1 }: { m: NonNullable<E
   const box = (hb: number, ivb: number) => ({ x: hb * 10 - (grid.gx0 + grid.m10) + 0.5, y: N - (ivb * 10 - (grid.gy0 + grid.m10) + 0.5) })
   const a = box(m.avg.hb, m.avg.ivb)
   return (
-    <div style={{ position: 'relative', width: px, height: px, border: '1px solid #e7e2d8', borderRadius: 10, overflow: 'hidden', background: '#EDE8DC' }}>
+    <div style={{ position: 'relative', width: px, height: px, border: '1px solid var(--x9-dk-E7E2D8, #e7e2d8)', borderRadius: 10, overflow: 'hidden', background: 'var(--x9-dk-EDE8DC, #EDE8DC)' }}>
       <canvas ref={ref} style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated' }} />
       <svg viewBox={`0 0 ${N} ${N}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-        {m.points.map((p, i) => { const b = box(p[0], p[1]); return <circle key={i} cx={b.x} cy={b.y} r={N / 120} fill={GT.ink} fillOpacity={0.7} stroke="#fff" strokeWidth={N / 500} /> })}
+        {m.points.map((p, i) => { const b = box(p[0], p[1]); return <circle key={i} cx={b.x} cy={b.y} r={N / 120} fill={GT.ink} fillOpacity={0.7} stroke="var(--x9-card, #fff)" strokeWidth={N / 500} /> })}
         <circle cx={a.x} cy={a.y} r={N / 38} fill="none" stroke={GT.ink} strokeWidth={N / 140} />
         <circle cx={a.x} cy={a.y} r={N / 120} fill={GT.accent} />
         {(marks ?? []).map((k, i) => { const b = box(k.hb, k.ivb); return <circle key={`mk${i}`} cx={b.x} cy={b.y} r={(N / 30) * markSize} fill="none" stroke={k.color} strokeWidth={(N / 90) * markSize} /> })}
-        {to && (() => { const t = box(to.hb, to.ivb); return (<><line x1={a.x} y1={a.y} x2={t.x} y2={t.y} stroke={GT.accent} strokeWidth={N / 90} strokeDasharray={`${N / 40} ${N / 70}`} /><circle cx={t.x} cy={t.y} r={N / 30} fill={GT.accent} stroke="#fff" strokeWidth={N / 110} /></>) })()}
+        {to && (() => { const t = box(to.hb, to.ivb); return (<><line x1={a.x} y1={a.y} x2={t.x} y2={t.y} stroke={GT.accent} strokeWidth={N / 90} strokeDasharray={`${N / 40} ${N / 70}`} /><circle cx={t.x} cy={t.y} r={N / 30} fill={GT.accent} stroke="var(--x9-card, #fff)" strokeWidth={N / 110} /></>) })()}
       </svg>
     </div>
   )
@@ -121,7 +121,7 @@ export default function ShapeExportCard({ d, size }: { d: ExportData; size: 'lan
         {factors.map(f => (
           <div key={f.label} style={{ background: STATUS[f.status].bg, borderRadius: 8, padding: portrait ? '8px 14px' : '4px 10px' }}>
             <div style={{ fontWeight: 800, fontSize: portrait ? 20 : 14, color: STATUS[f.status].fg }}>{f.label}</div>
-            <div style={{ fontSize: portrait ? 17 : 12.5, color: '#3a352c' }}>{STATUS[f.status].word}{f.number ? ` · ${f.number}` : ''}</div>
+            <div style={{ fontSize: portrait ? 17 : 12.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}>{STATUS[f.status].word}{f.number ? ` · ${f.number}` : ''}</div>
           </div>
         ))}
       </div>

@@ -39,7 +39,7 @@ export default function PitchStatLine({ pitcherId, season, level, pitchType, pit
     const rep = stored?.find(x => x.level === level)?.repertoire
     const row = rep?.rows.find(r => r.pitchType === pitchType)
     if (stored === undefined) body = <div style={{ fontSize: 13, color: C.mute }}>Reading his {lc}s at {LEVEL_LABEL[level]}…</div>
-    else if (!rep || !row) body = <div style={{ fontSize: 13, color: '#5b5347' }}>{isMilb(level) ? `A pitch-by-pitch log is not kept for ${LEVEL_LABEL[level]}, and no stored line is available for his ${lc}.` : 'His pitch-by-pitch log could not be read right now, so the stat line on the pitch is not shown.'}</div>
+    else if (!rep || !row) body = <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>{isMilb(level) ? `A pitch-by-pitch log is not kept for ${LEVEL_LABEL[level]}, and no stored line is available for his ${lc}.` : 'His pitch-by-pitch log could not be read right now, so the stat line on the pitch is not shown.'}</div>
     else {
       const total = rep.totalPitches
       const noMin = !limitsFor(level).gated
@@ -49,18 +49,18 @@ export default function PitchStatLine({ pitcherId, season, level, pitchType, pit
       const whiff = row.nSwings >= swingMin ? row.nWhiffs / row.nSwings : null
       const d = row.diag
       const tile = (label: string, v: string, sub?: string, hi = false) => (
-        <div key={label} style={{ background: hi ? 'var(--tile-hi, #FFF1EA)' : 'var(--tile-bg, #F1EEE6)', border: 'var(--tile-edge, 0)', borderRadius: 6, padding: '7px 10px', minWidth: 0 }}>
+        <div key={label} style={{ background: hi ? 'var(--tile-hi, var(--x9-dk-FFF1EA, #FFF1EA))' : 'var(--tile-bg, var(--x9-dk-F1EEE6, #F1EEE6))', border: 'var(--tile-edge, 0)', borderRadius: 6, padding: '7px 10px', minWidth: 0 }}>
           <div style={k}>{label}</div>
           <b style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{v}</b>
           {sub && <div style={{ fontSize: 10.5, color: C.mute }}>{sub}</div>}
         </div>
       )
       const grid = (children: React.ReactNode) => <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>{children}</div>
-      const head = (h: string, sub?: string) => <div style={{ ...k, color: 'var(--tile-fg, #B83A0E)', margin: '12px 0 5px' }}>{h}{sub ? <span style={{ color: C.mute, fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}> · {sub}</span> : null}</div>
+      const head = (h: string, sub?: string) => <div style={{ ...k, color: 'var(--tile-fg, var(--x9-dk-B83A0E, #B83A0E))', margin: '12px 0 5px' }}>{h}{sub ? <span style={{ color: C.mute, fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}> · {sub}</span> : null}</div>
       const group = (h: string, sub: string | undefined, children: React.ReactNode, tone = 'cream', place = '') => <div className={place} style={{ minWidth: 0, ...(TONES[tone] as React.CSSProperties) }}>{head(h, sub)}{grid(children)}</div>
       body = (
         <div className="psl-grid" style={{ display: 'grid', gap: '0 22px', alignItems: 'start' }}><style>{'.psl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.psl-grid>div{margin-bottom:6px}@media(min-width:1001px){.psl-r{grid-column:1;grid-row:1/span 2}.psl-sw{grid-column:2;grid-row:1}.psl-co{grid-column:2;grid-row:2}.psl-pi{grid-column:3;grid-row:1}.psl-se{grid-column:3;grid-row:2}.psl-a1{grid-column:1}.psl-a2{grid-column:2}.psl-a3{grid-column:3}}@media(max-width:1000px){.psl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.psl-grid{grid-template-columns:minmax(0,1fr)}}'}</style>
-          <p style={{ fontSize: 12.5, color: '#5b5347', margin: '4px 0 0', gridColumn: '1 / -1' }}>{LEVEL_LABEL[level]} keeps no pitch-by-pitch log, so this is the line stored for the level: what he threw, how hitters swung, where, and the contact that came back.</p>
+          <p style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', margin: '4px 0 0', gridColumn: '1 / -1' }}>{LEVEL_LABEL[level]} keeps no pitch-by-pitch log, so this is the line stored for the level: what he threw, how hitters swung, where, and the contact that came back.</p>
           {group('Swing and miss', `${row.nSwings.toLocaleString()} swings`, <>
             {tile(`Whiffs per swing${star}`, pc(whiff), `${row.nWhiffs.toLocaleString()} misses`, true)}
             {tile('Chase rate', pc(d.chasePct), 'swings outside the zone')}
@@ -75,25 +75,25 @@ export default function PitchStatLine({ pitcherId, season, level, pitchType, pit
             {tile('Run', n1(row.hb, ' in'))}
             {tile('Arm angle', noMin ? 'pending' : `${Math.round(row.slot)}°`)}
           </>, 'cream', 'psl-a3')}
-          {small && <div style={{ fontSize: 12, color: '#7A5B00', marginTop: 8, gridColumn: '1 / -1' }}>* A small sample ({row.nSwings.toLocaleString()} swings): results are hard to judge.</div>}
+          {small && <div style={{ fontSize: 12, color: 'var(--x9-dk-7A5B00, #7A5B00)', marginTop: 8, gridColumn: '1 / -1' }}>* A small sample ({row.nSwings.toLocaleString()} swings): results are hard to judge.</div>}
         </div>
       )
     }
   }
   else {
     const l = pitchLine(log.pitches, pitchType, log.pitches.length)
-    if (!l) body = <div style={{ fontSize: 13, color: '#5b5347' }}>No {lc}s in his log this season.</div>
+    if (!l) body = <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>No {lc}s in his log this season.</div>
     else {
       const thin = l.pa < THIN_PA
       const tile = (label: string, v: string, sub?: string, hi = false) => (
-        <div key={label} style={{ background: hi ? 'var(--tile-hi, #FFF1EA)' : 'var(--tile-bg, #F1EEE6)', border: 'var(--tile-edge, 0)', borderRadius: 6, padding: '7px 10px', minWidth: 0 }}>
+        <div key={label} style={{ background: hi ? 'var(--tile-hi, var(--x9-dk-FFF1EA, #FFF1EA))' : 'var(--tile-bg, var(--x9-dk-F1EEE6, #F1EEE6))', border: 'var(--tile-edge, 0)', borderRadius: 6, padding: '7px 10px', minWidth: 0 }}>
           <div style={k}>{label}</div>
           <b style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{v}</b>
           {sub && <div style={{ fontSize: 10.5, color: C.mute }}>{sub}</div>}
         </div>
       )
       const grid = (children: React.ReactNode) => <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>{children}</div>
-      const head = (t: string, sub?: string) => <div style={{ ...k, color: '#B83A0E', margin: '12px 0 5px' }}>{t}{sub ? <span style={{ color: C.mute, fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}> · {sub}</span> : null}</div>
+      const head = (t: string, sub?: string) => <div style={{ ...k, color: 'var(--x9-dk-B83A0E, #B83A0E)', margin: '12px 0 5px' }}>{t}{sub ? <span style={{ color: C.mute, fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}> · {sub}</span> : null}</div>
       const group = (h: string, sub: string | undefined, children: React.ReactNode, tone = 'cream', place = '') => <div className={place} style={{ minWidth: 0, ...(TONES[tone] as React.CSSProperties) }}>{head(h, sub)}{grid(children)}</div>
       body = (
         <div className="psl-grid" style={{ display: 'grid', gap: '0 22px', alignItems: 'start' }}><style>{'.psl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.psl-grid>div{margin-bottom:6px}@media(min-width:1001px){.psl-r{grid-column:1;grid-row:1/span 2}.psl-sw{grid-column:2;grid-row:1}.psl-co{grid-column:2;grid-row:2}.psl-pi{grid-column:3;grid-row:1}.psl-se{grid-column:3;grid-row:2}.psl-a1{grid-column:1}.psl-a2{grid-column:2}.psl-a3{grid-column:3}}@media(max-width:1000px){.psl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.psl-grid{grid-template-columns:minmax(0,1fr)}}'}</style>

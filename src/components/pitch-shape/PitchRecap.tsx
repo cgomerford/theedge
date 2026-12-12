@@ -43,7 +43,7 @@ export default function PitchRecap({ periods, pitchName, scopeLabel, onDrill }: 
               <div style={{ fontSize: 10.5, color: GOLD.ink, marginTop: 2 }}>n = {v.n[m.key].toLocaleString()} {m.sample}</div>
             </div>
           ) : (
-            <div key={m.key} style={{ background: '#fff', border: `1px dashed ${C.line}`, borderRadius: 12, padding: '10px 12px' }}>
+            <div key={m.key} style={{ background: 'var(--x9-card, #fff)', border: `1px dashed ${C.line}`, borderRadius: 12, padding: '10px 12px' }}>
               <div style={{ fontSize: 10, letterSpacing: '.12em', fontWeight: 800, color: C.mute, textTransform: 'uppercase' }}>{m.title}</div>
               <div style={{ fontWeight: 800, fontSize: 22, lineHeight: 1.1, margin: '4px 0 2px', color: C.faint }}>—</div>
               <div style={{ fontSize: 10.5, color: C.faint }}>{m.key === 'abs' ? `Needs ${GATES.abs}+ challenges in two periods` : 'Not enough sample to compare'}</div>
@@ -53,7 +53,7 @@ export default function PitchRecap({ periods, pitchName, scopeLabel, onDrill }: 
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
         <button type="button" className="pv-pill on" onClick={onDrill}>Drill down into the data ↓</button>
-        <span style={{ fontSize: 12, color: '#5b5347' }}>The 3D model below is interactive: <b>drag to rotate it</b>, choose a month or year, switch camera, or exaggerate the break.</span>
+        <span style={{ fontSize: 12, color: 'var(--x9-body, #5b5347)' }}>The 3D model below is interactive: <b>drag to rotate it</b>, choose a month or year, switch camera, or exaggerate the break.</span>
       </div>
       <Foot>Overall standout is the standout {scopeLabel.toLowerCase().includes('year') ? 'season' : 'month'} for each measure (highest, or lowest xwOBA on contact). Weak contact = balls in play Savant classes Weak or Topped, ranked from {GATES.weak}+ balls in play, a lower bar than the other measures, so it is a thinner sample and harder to judge. ABS = challenged calls on this pitch that stood. Descriptions of what already happened.</Foot>
     </div>

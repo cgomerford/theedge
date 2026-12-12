@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { C } from '@/components/team/ui'
 
 const h: React.CSSProperties = { margin: '0 0 8px', fontSize: 11, letterSpacing: '.14em', fontWeight: 800, color: C.orange, textTransform: 'uppercase' }
-const list: React.CSSProperties = { margin: 0, paddingLeft: 18, display: 'grid', gap: 8, fontSize: 14, lineHeight: 1.5, color: '#3d382f' }
+const list: React.CSSProperties = { margin: 0, paddingLeft: 18, display: 'grid', gap: 8, fontSize: 14, lineHeight: 1.5, color: 'var(--x9-dk-3D382F, #3d382f)' }
 
 function Long({ side = false }: { side?: boolean }) {
   return (
@@ -22,7 +22,7 @@ function Long({ side = false }: { side?: boolean }) {
             <li><b>Speed and arm angle fill in the picture.</b> A slow pitch and a hard one can share a shape, and a low arm slot changes how the same shape plays.</li>
           </ul>
           <div style={{ ...h, marginTop: 14 }}>Why it matters</div>
-          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: '#3d382f' }}>Hitters miss some shapes far more than others. The map shows which, using every tracked pitch, so you can see why a pitcher’s fastball gets swings and misses, or doesn’t, and who else throws something like it.</p>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--x9-dk-3D382F, #3d382f)' }}>Hitters miss some shapes far more than others. The map shows which, using every tracked pitch, so you can see why a pitcher’s fastball gets swings and misses, or doesn’t, and who else throws something like it.</p>
         </div>
         <div>
           <div style={h}>How to use it, in four steps</div>
@@ -57,11 +57,11 @@ export default function ShapeIntro({ pitcherChosen, side = false }: { pitcherCho
     const stepS = (n: number, t: string, d: string) => (
       <li style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
         <b style={{ flex: 'none', width: 24, height: 24, borderRadius: 12, background: C.ink, color: C.cream, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12.5 }}>{n}</b>
-        <span style={{ fontSize: 13.5, lineHeight: 1.45, color: '#3d382f' }}><b>{t}</b> {d}</span>
+        <span style={{ fontSize: 13.5, lineHeight: 1.45, color: 'var(--x9-dk-3D382F, #3d382f)' }}><b>{t}</b> {d}</span>
       </li>
     )
     return (
-      <section aria-label="How to use this page" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px' }}>
+      <section aria-label="How to use this page" style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 16px' }}>
         <div style={{ fontSize: 10, letterSpacing: '.14em', fontWeight: 800, color: C.orange, textTransform: 'uppercase', marginBottom: 6 }}>How to use</div>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: C.ink }}><b>A pitch’s shape is how it moves, not how fast it goes:</b> how much it rises (<i>ride</i>) and how far it runs toward the pitcher’s arm side or glove side, in inches. The page shows how often hitters miss each shape and who throws it.</p>
         <ol style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gap: 10 }}>
@@ -75,7 +75,7 @@ export default function ShapeIntro({ pitcherChosen, side = false }: { pitcherCho
   }
   if (pitcherChosen) {
     return (
-      <details style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 14px', marginBottom: 12 }}>
+      <details style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 14px', marginBottom: 12 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 14, minHeight: 36, display: 'flex', alignItems: 'center' }}>New here? What pitch shape is, and how to read this page</summary>
         <Long />
       </details>
@@ -84,11 +84,11 @@ export default function ShapeIntro({ pitcherChosen, side = false }: { pitcherCho
   const step = (n: number, t: string, d: string) => (
     <li style={{ display: 'flex', gap: 10, alignItems: 'baseline', minWidth: 0 }}>
       <b style={{ flex: 'none', width: 26, height: 26, borderRadius: 13, background: C.ink, color: C.cream, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{n}</b>
-      <span style={{ fontSize: 14, lineHeight: 1.45, color: '#3d382f' }}><b>{t}</b> {d}</span>
+      <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--x9-dk-3D382F, #3d382f)' }}><b>{t}</b> {d}</span>
     </li>
   )
   return (
-    <section aria-label="What this page is" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 20px', marginBottom: 16 }}>
+    <section aria-label="What this page is" style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '14px 20px', marginBottom: 16 }}>
       <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: C.ink, maxWidth: 980 }}>
         <b>A pitch’s shape is how it moves, not how fast it goes:</b> how much it rises (<i>ride</i>) and how far it runs to the pitcher’s arm side or glove side, in inches. This page shows how often hitters miss each shape and who throws it.
       </p>

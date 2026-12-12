@@ -13,7 +13,9 @@ export default function PitchArsenalSummary({ rows, pitcherName }: { rows: Arsen
 
   const primary = rows[0] // already sorted by usage desc
   const bestWhiff = [...rows].sort((a, b) => (b.whiffPct ?? 0) - (a.whiffPct ?? 0))[0]
-  const bestRV = [...rows].sort((a, b) => (a.runValuePer100 ?? 0) - (b.runValuePer100 ?? 0))[0]
+  // Savant's pitch-arsenal run value is from the pitcher's side: positive = runs saved (verified 2026-12-08:
+  // the league's top run values belong to pitches with the lowest wOBA against).
+  const bestRV = [...rows].sort((a, b) => (b.runValuePer100 ?? -Infinity) - (a.runValuePer100 ?? -Infinity))[0]
 
   const parts: string[] = []
   parts.push(`${pitcherName} leads with the ${primary.pitchName} at ${primary.usage.toFixed(0)}% usage.`)
@@ -24,13 +26,13 @@ export default function PitchArsenalSummary({ rows, pitcherName }: { rows: Arsen
     parts.push(`It also leads in whiff rate at ${bestWhiff.whiffPct.toFixed(1)}%.`)
   }
 
-  if (bestRV && bestRV.runValuePer100 !== null && bestRV.runValuePer100 < -0.5) {
-    parts.push(`His most valuable pitch by run value is the ${bestRV.pitchName} (${bestRV.runValuePer100.toFixed(1)} RV/100).`)
+  if (bestRV && bestRV.runValuePer100 !== null && bestRV.runValuePer100 > 0.5) {
+    parts.push(`The ${bestRV.pitchName} saved the most runs per pitch (+${bestRV.runValuePer100.toFixed(1)} per 100 pitches).`)
   }
 
   return (
     <div className="border-l-[3px] border-orange-500 pl-4 py-1">
-      <p className="text-sm font-serif italic text-stone-700 leading-relaxed">{parts.join(' ')}</p>
+      <p className="text-sm text-stone-700 leading-relaxed">{parts.join(' ')}</p>
     </div>
   )
 }

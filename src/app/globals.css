@@ -7,9 +7,73 @@
 @source inline("{bg-blue-200,bg-blue-300,bg-blue-400,bg-blue-500,bg-orange-100,bg-orange-200,bg-orange-300,bg-orange-400,bg-orange-500,bg-red-500,bg-stone-100,bg-stone-200}");
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: var(--x9-cream);
+  --foreground: var(--x9-ink);
   --header-h: 56px;
+}
+
+/* ── Theme tokens ──────────────────────────────────────────────────────
+   The C object in components/team/ui.tsx reads these, so every inline style themes with them.
+   Light is the default; [data-theme="dark"] is set on <html> before paint by the script in layout.tsx
+   (choice in localStorage 'x9-theme', else the system setting). Canvas, OG images and emails use C_HEX. */
+:root {
+  color-scheme: light;
+  --x9-cream: #FAF8F3;
+  --x9-card: #FFFFFF;
+  --x9-sand: #F5F2EB;
+  --x9-line: #ECE8E0;
+  --x9-line-strong: #E2DDD3;
+  --x9-soft: #F4F1EA;
+  --x9-ink: #231F1B;
+  --x9-body: #5B5347;
+  --x9-mute: #7B7266;
+  --x9-faint: #9A9083;
+  --x9-orange: #FF5722;
+  --x9-orange-text: #C83B0E;
+  --x9-orange-tint: #FFF4EF;
+  --x9-orange-border: #F2D8CC;
+  --x9-blue: #3F7CC4;
+  --x9-blue-tint: #EAF2FB;
+  --x9-blue-text: #245A99;
+  --x9-stone: #B5AC9D;
+  --x9-yellow: #FDE047;
+  --x9-good: #1D9E75;
+  --x9-good-tint: #E3F4EC;
+  --x9-good-text: #137959;
+  --x9-bad: #D4533B;
+  --x9-bad-tint: #FBEAE4;
+  --x9-bad-text: #9E3119;
+  /* text that sits on an orange button */
+  --x9-on-orange: #231F1B;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --x9-cream: #14120F;
+  --x9-card: #1C1916;
+  --x9-sand: #24201B;
+  --x9-line: #2E2A24;
+  --x9-line-strong: #3B362F;
+  --x9-soft: #26221D;
+  --x9-ink: #F2EDE4;
+  --x9-body: #CBC2B4;
+  --x9-mute: #A69D8F;
+  --x9-faint: #857C6F;
+  --x9-orange: #FF6A3D;
+  --x9-orange-text: #FF9470;
+  --x9-orange-tint: #2F1D15;
+  --x9-orange-border: #5C3222;
+  --x9-blue: #5E97DA;
+  --x9-blue-tint: #16233A;
+  --x9-blue-text: #93BDED;
+  --x9-stone: #6F675B;
+  --x9-yellow: #FDE047;
+  --x9-good: #2DB88A;
+  --x9-good-tint: #11291F;
+  --x9-good-text: #62D4A9;
+  --x9-bad: #E5694F;
+  --x9-bad-tint: #321A14;
+  --x9-bad-text: #F49A85;
+  --x9-on-orange: #14120F;
 }
 
 @media (min-width: 1024px) {
@@ -91,7 +155,7 @@ body {
 /* The lab tables keep their first column pinned while the rest scrolls (they sit on white tiles, so the pinned cell is white). */
 .bl-tbl td:first-child, .bl-tbl th:first-child, .lv-tbl td:first-child, .lv-tbl th:first-child, .ab-tbl td:first-child, .ab-tbl th:first-child,
 .fl-tbl td:first-child, .fl-tbl th:first-child, .rn-tbl td:first-child, .rn-tbl th:first-child, .cl-tbl td:first-child, .cl-tbl th:first-child {
-  position: sticky; left: 0; z-index: 1; background: #fff;
+  position: sticky; left: 0; z-index: 1; background: var(--x9-card);
 }
 
 /* ── Mobile & iPad Foundations ─────────────────────────────────────────
@@ -100,7 +164,7 @@ body {
    3. Consistent keyboard focus ring sitewide.
    4. Right-edge scroll cue on horizontal strips & wide tables on touch devices. */
 :focus-visible {
-  outline: 2px solid #FF5722;
+  outline: 2px solid var(--x9-orange);
   outline-offset: 2px;
 }
 
@@ -144,6 +208,6 @@ body {
     bottom: 0;
     width: 24px;
     pointer-events: none;
-    background: linear-gradient(to right, rgba(250, 248, 243, 0), #FAF8F3);
+    background: linear-gradient(to right, transparent, var(--x9-cream));
   }
 }

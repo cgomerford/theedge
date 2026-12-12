@@ -15,6 +15,7 @@
 // thrown that batter and how each one has done — same per-pitch log and
 // AB/HIT event vocabulary as TopBattersFaced.tsx and SequenceExplorer.tsx.
 
+import { labJson } from '@/lib/lab-log'
 import { useEffect, useMemo, useState } from 'react'
 import { pitchColor } from '@/lib/mlb'
 import type { PitcherPitchLog } from '@/lib/pitcher-pitch-log'
@@ -68,8 +69,7 @@ export default function NextStartScouting({ pitcherId, pitcherName, pitcherTeamI
   useEffect(() => {
     if (!meta || meta === 'error' || !meta.nextStart) return
     let cancelled = false
-    fetch(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}&range=career`)
-      .then(r => r.json())
+    labJson(`/api/mlb/pitch-log?playerId=${pitcherId}&season=${SEASON}&range=career`)
       .then(json => { if (!cancelled) setCareerLog(json.error ? 'error' : json) })
       .catch(() => { if (!cancelled) setCareerLog('error') })
     return () => { cancelled = true }

@@ -14,15 +14,30 @@ import { LEVEL_LABEL, type Level } from '@/lib/milb-shape/levels'
 
 const MUTE = '#8a8275', LINE = '#e7e2d8', ORANGE_TEXT = '#B83A0E', BLUE = '#2F6DB5'
 
-export default async function SimilarSnippet({ playerId, name, levelKey }: { playerId: number; name: string; levelKey: string }) {
+/** compact: the small right-column card on the Pitching Lab Overview (his closest comp, two reasons, a link to the tab). */
+export default async function SimilarSnippet({ playerId, name, levelKey, compact = false }: { playerId: number; name: string; levelKey: string; compact?: boolean }) {
   const levels = await compLevels(playerId)
   const level = levels.includes(levelKey) ? levelKey : levels.includes('mlb') ? 'mlb' : levels[0]
   const data = level ? await loadPitcherComps(playerId, undefined, level, false) : null
   const best = data?.comps[0]
-  if (!data || !best) return <p style={{ margin: 0, fontSize: 14, color: MUTE }}>No comps yet: they appear once he has thrown 300 pitches in a season at a level with pitch tracking (MLB, Triple-A or the Florida State League). Nothing is estimated in the meantime.</p>
+  if (!data || !best) return <p style={{ margin: 0, fontSize: compact ? 12 : 14, color: MUTE }}>No comps yet: they appear once he has thrown 300 pitches in a season at a level with pitch tracking (MLB, Triple-A or the Florida State League). Nothing is estimated in the meantime.</p>
   const why = reasons(data, best)
   const pitches = [...data.target.pitches].sort((a, b) => (b.usage ?? 0) - (a.usage ?? 0)).slice(0, 5)
   const href = `${labPath('pitching', playerId, name)}/similar${level !== 'mlb' ? `?level=${level}` : ''}`
+  if (compact) return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <Headshot id={best.id} name={best.name ?? ''} size={40} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 15, fontWeight: 800, color: '#231F1B', lineHeight: 1.15 }}>{best.name}</div>
+          <div style={{ fontSize: 12, color: MUTE }}>{best.team ?? ''}{best.team ? ' · ' : ''}similarity <b style={{ color: ORANGE_TEXT }}>{Math.round(best.score)}</b>/100</div>
+        </div>
+      </div>
+      {why.length > 0 && <ul style={{ margin: '8px 0 0', padding: '0 0 0 16px', fontSize: 12, color: '#5B5347', lineHeight: 1.5 }}>{why.slice(0, 2).map(r => <li key={r}>{r}</li>)}</ul>}
+      {data.comps.length > 1 && <div style={{ fontSize: 12, color: MUTE, marginTop: 4 }}>Next: {data.comps.slice(1, 3).map(c => c.name).join(', ')}</div>}
+      <Link href={href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: ORANGE_TEXT, fontWeight: 800, fontSize: 12, textDecoration: 'none' }}>All his comps on Similar pitchers →</Link>
+    </div>
+  )
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

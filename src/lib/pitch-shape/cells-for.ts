@@ -9,11 +9,12 @@ import { handsOf, mergeCells, type ViewHand } from '@/components/pitch-shape/bot
 import type { Hand, ShapeBin } from '@/lib/pitch-shape/model'
 import { isMilb, type Level } from '@/lib/milb-shape/levels'
 import { resolveSeason } from '@/lib/milb-shape/server'
+import { latestMlbSeason } from '@/lib/pitch-shape/season'
 
 /** arm angle is carried by MLB, Triple-A and the Florida State League; the Fall League and Spring Training have none, so those levels are read on speed and shape only */
 export const levelHasArm = (level: Level) => level !== 'afl' && level !== 'st'
 
-export const seasonFor = async (level: Level) => (isMilb(level) ? resolveSeason(level, null) : new Date().getFullYear())
+export const seasonFor = async (level: Level) => (isMilb(level) ? resolveSeason(level, null) : latestMlbSeason())
 
 /** the league cells for one hand, around a given centre (inches) or, with none, around that hand's own league average */
 async function oneHand(type: string, hand: Hand, level: Level, centre?: { hb: number; ivb: number }): Promise<MovementCellsPayload | null> {

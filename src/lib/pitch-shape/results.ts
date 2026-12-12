@@ -16,8 +16,7 @@ import { logOnce } from '@/lib/log'
 import { MLB_TEAMS } from '@/lib/teams'
 import {
   STRIDE, MIN_OWN_PITCHES, makeResultsGrid, measuresOf, percentile, pitcherSums, resultsVsShape, runsSaved, windowSums, zeroSums, FIELDS,
-  type Measures, type ResultsPayload, type Sums, type Verdict,
-} from './results-math'
+  type Measures, type ResultsPayload, type Sums, type Verdict, MATCHED_LEVEL_RUNS } from './results-math'
 import { LEAGUE_COORD_ERA } from './data'
 import { getOverallLines, type OverallLine } from './overall'
 import { getProfiles, type Profile } from './profile'
@@ -130,8 +129,20 @@ export type BoardRow = {
   /** 1 to 99: where the shape's runs saved per 100 ranks among the shapes pitchers throw for this pitch type and hand */
   score: number | null
   gap: number | null; verdict: Verdict | null
+  /** MLB only, from pitch_shape_pitch_fit: his result against BOTH comparison groups (George, 2026-12-10: "show both, labelled"), raw and weighted, with the weight R
+   *  and the matched group's size. null when the fit holds no row for him (minor-league boards, or too few pitches with a result). */
+  fit?: FitBoth | null
   /** minor-league boards only: does this shape's success at his level carry to MLB, from what MLB pitches with the same movement have produced (null for MLB rows and when either side is too thin) */
   translation?: Translation | null
+}
+/** One pitcher-pitch against the two comparison groups, runs saved per 100 pitches (+ = better for the pitcher).
+ *  rideRun: every league pitch of the type within +/-1 in of his ride and run (old_* columns). matched: the same, also matched on speed and arm angle (widened in fixed steps).
+ *  Weighted = raw gap x R, where R (shrink_weight) is how much of the gap his sample can show. */
+export type FitBoth = {
+  ownSaved: number | null
+  rideRun: { groupSaved: number | null; gap: number | null; weighted: number | null }
+  matched: { groupSaved: number | null; gap: number | null; weighted: number | null; pitchers: number | null; pitches: number | null }
+  R: number | null
 }
 export type Board = { type: string; hand: Hand; season: number; league: Measures; rows: BoardRow[]; /** sorted runs saved of every scored shape, for placing any spot on the map */ dist: number[] }
 
@@ -144,7 +155,20 @@ const trim = (m: Measures) => m
  * Shape Score board for one pitch type and hand: every pitcher with 200+ pitches of it in the latest season, the league results for his shape, and his own results.
  * The shape window pools all seasons (a bigger sample); his own results are the latest season. null = the results tables are empty (empty state).
  */
+const boardCache = new Map<string, { at: number; p: Promise<Board | null> }>()
+/** The board, kept in memory for TTL_MS per type and hand (2026-12-11): it was rebuilt from two table reads and a ranking pass on every page view, about half a second each time.
+ * The promise is stored so two views at once share one build; a failed or empty build is not kept. */
 export async function getShapeBoard(type: string, hand: Hand): Promise<Board | null> {
+  const k = `${type}|${hand}`
+  const hit = boardCache.get(k)
+  if (hit && Date.now() - hit.at <= TTL_MS) return hit.p
+  const p = buildShapeBoard(type, hand)
+  boardCache.set(k, { at: Date.now(), p })
+  p.then(b => { if (!b && boardCache.get(k)?.p === p) boardCache.delete(k) }, () => { if (boardCache.get(k)?.p === p) boardCache.delete(k) })
+  return p
+}
+
+async function buildShapeBoard(type: string, hand: Hand): Promise<Board | null> {
   const rows = await loadRows(type, hand)
   if (!rows) return null
   const season = Math.max(...rows.keys())
@@ -203,8 +227,6 @@ export async function getShapeBoard(type: string, hand: Hand): Promise<Board | n
   return { type, hand, season, league, rows: shown, dist }
 }
 
-/** A shrunk gap smaller than this (runs per 100) reads as level: the same threshold the backtest used (scripts/backtest_pitch_shape_flags.py). */
-const MATCHED_LEVEL_RUNS = 0.2
 
 /**
  * The like-for-like baseline (scripts/build_pitch_shape_fit.py): what pitches of the same type and hand with a similar ride and run AND velocity and arm angle have produced, with the gap
@@ -212,17 +234,24 @@ const MATCHED_LEVEL_RUNS = 0.2
  * (an empty state, never a mix of the two baselines). On by default; set PITCH_SHAPE_BASELINE=old to go back to the ride/run-only baseline. null-safe: a failed read keeps the old rows.
  */
 async function withMatchedBaseline(rows: BoardRow[], season: number, type: string, hand: Hand): Promise<BoardRow[]> {
-  const { data, error } = await createAdminClient().from('pitch_shape_pitch_fit').select('pitcher_id,shape_saved,score,gap_shrunk')
+  const { data, error } = await createAdminClient().from('pitch_shape_pitch_fit').select('pitcher_id,shape_saved,score,gap_shrunk,own_saved,gap,old_shape_saved,old_gap,shrink_weight,cohort_pitchers,cohort_rv_n')
     .eq('season', season).eq('level', 'mlb').eq('pitch_type', type).eq('p_throws', hand).limit(1000)
   if (error) { logOnce('withMatchedBaseline', 'withMatchedBaseline', 'Supabase error', error.message); return rows }
-  type Fit = { pitcher_id: number; shape_saved: string | number | null; score: number | null; gap_shrunk: string | number | null }
+  type N = string | number | null
+  type Fit = { pitcher_id: number; shape_saved: N; score: number | null; gap_shrunk: N; own_saved: N; gap: N; old_shape_saved: N; old_gap: N; shrink_weight: N; cohort_pitchers: N; cohort_rv_n: N }
   const by = new Map(((data ?? []) as unknown as Fit[]).map(f => [f.pitcher_id, f]))
   const num = (v: string | number | null | undefined) => (v == null ? null : Number(v))
   return rows.map(r => {
     const f = by.get(r.pitcherId)
     const saved = num(f?.shape_saved), gap = num(f?.gap_shrunk)
+    const R = num(f?.shrink_weight), mGap = num(f?.gap), oGap = num(f?.old_gap)
+    const fit: FitBoth | null = f ? {
+      ownSaved: num(f.own_saved), R,
+      rideRun: { groupSaved: num(f.old_shape_saved), gap: oGap, weighted: oGap != null && R != null ? oGap * R : null },
+      matched: { groupSaved: saved, gap: mGap, weighted: num(f.gap_shrunk), pitchers: num(f.cohort_pitchers), pitches: num(f.cohort_rv_n) },
+    } : null
     return {
-      ...r,
+      ...r, fit,
       shape: { ...r.shape, saved }, shapeRaw: { ...r.shapeRaw, saved },
       score: f?.score ?? null,
       gap: gap == null ? null : Math.round(gap * 100) / 100,
@@ -378,7 +407,8 @@ const lite = (m: Measures, saved: number | null): MlbLite => ({ pitches: m.pitch
  * What MLB pitches of this type and hand shaped like (hb, ivb) have produced (all seasons added up, +/-1 in, any speed and arm angle), with the league's runs allowed per 100 for
  * the type. Used to show a minor-league pitch's closest MLB shape: it describes MLB pitches, and is never applied to the minor-league pitcher as his result. null when empty.
  */
-async function mlbGrid(type: string, hand: Hand) {
+/** the cached all-seasons MLB results grid for one type and hand, with the league's measures (also read by the v4 dashboard map); null when the table is empty */
+export async function mlbGrid(type: string, hand: Hand) {
   const k = `${type}|${hand}`
   let hit = gridCache.get(k)
   if (!hit || Date.now() - hit.at > TTL_MS) {
@@ -386,6 +416,22 @@ async function mlbGrid(type: string, hand: Hand) {
     if (!rows) return null
     const [hb0, ivb0] = centre(rows)
     hit = { at: Date.now(), grid: makeResultsGrid(crop(rows, hb0, ivb0, 16, 1), 'all'), league: measuresOf(leagueSums(rows)) }
+    gridCache.set(k, hit)
+  }
+  return hit
+}
+
+/** The same results grid for any level (v4 dashboard league switch, 2026-12-10): MLB is mlbGrid (all seasons); a minor-league level is one season, read through the same
+ * loadRows as getMilbBoard and gated with that level's limits. Cached per level, season, type and hand. null when the level holds nothing for the pitch. */
+export async function levelGrid(type: string, hand: Hand, level: Level, season: number) {
+  if (!isMilb(level)) return mlbGrid(type, hand)
+  const k = `${level}|${season}|${type}|${hand}`
+  let hit = gridCache.get(k)
+  if (!hit || Date.now() - hit.at > TTL_MS) {
+    const rows = await loadRows(type, hand, level, season)
+    if (!rows) return null
+    const [hb0, ivb0] = centre(rows)
+    hit = { at: Date.now(), grid: makeResultsGrid(crop(rows, hb0, ivb0, 16, 1), 'all'), league: measuresOf(leagueSums(rows), limitsFor(level).gated) }
     gridCache.set(k, hit)
   }
   return hit

@@ -165,9 +165,9 @@ export default function MovementHeat({ pitchType, pitchName, hand, avg, points, 
           <canvas ref={canvasRef} role="img" aria-label={`${pitchName} movement map at 0.1 inch resolution, ${spanLabel}`} style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated' }} />
           <svg viewBox={`0 0 ${N} ${N}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
             <ellipse cx={a.x} cy={a.y} rx={avg.sdHb * 10} ry={avg.sdIvb * 10} fill="none" stroke={C.ink} strokeWidth={N / 160} strokeDasharray={`${N / 60} ${N / 100}`} vectorEffect="non-scaling-stroke" />
-            {points.map((p, i) => { const b = toBox(p.hb, p.ivb); return <ellipse key={i} cx={b.x} cy={b.y} rx={N / 130} ry={N / 130} fill={C.ink} stroke="#fff" strokeWidth={N / 400} /> })}
-            <line x1={a.x - N / 40} x2={a.x + N / 40} y1={a.y} y2={a.y} stroke="#fff" strokeWidth={N / 200} />
-            <line y1={a.y - N / 40} y2={a.y + N / 40} x1={a.x} x2={a.x} stroke="#fff" strokeWidth={N / 200} />
+            {points.map((p, i) => { const b = toBox(p.hb, p.ivb); return <ellipse key={i} cx={b.x} cy={b.y} rx={N / 130} ry={N / 130} fill={C.ink} stroke="var(--x9-card, #fff)" strokeWidth={N / 400} /> })}
+            <line x1={a.x - N / 40} x2={a.x + N / 40} y1={a.y} y2={a.y} stroke="var(--x9-card, #fff)" strokeWidth={N / 200} />
+            <line y1={a.y - N / 40} y2={a.y + N / 40} x1={a.x} x2={a.x} stroke="var(--x9-card, #fff)" strokeWidth={N / 200} />
           </svg>
         </div>
         <div />
@@ -184,12 +184,12 @@ export default function MovementHeat({ pitchType, pitchName, hand, avg, points, 
 
       <div className="pv-row" style={{ fontSize: 11, color: C.mute, gap: 8 }}>
         {mode === 'whiff'
-          ? <><span style={{ fontWeight: 800, color: C.ink }}>Whiffs per swing</span><span style={{ color: '#2166AC', fontWeight: 800 }}>{(SCALE_LO * 100).toFixed(0)}% or less</span><span style={{ width: 160, height: 10, background: HEAT_GRADIENT_CSS, border: `1px solid ${C.line}` }} /><span style={{ color: '#B2182B', fontWeight: 800 }}>{(SCALE_HI * 100).toFixed(0)}% or more</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 14, height: 10, background: '#f1eee6', border: `1px solid ${C.line}` }} />too few swings in the window (under {MIN_WINDOW_SWINGS})</span></>
+          ? <><span style={{ fontWeight: 800, color: C.ink }}>Whiffs per swing</span><span style={{ color: '#2166AC', fontWeight: 800 }}>{(SCALE_LO * 100).toFixed(0)}% or less</span><span style={{ width: 160, height: 10, background: HEAT_GRADIENT_CSS, border: `1px solid ${C.line}` }} /><span style={{ color: '#B2182B', fontWeight: 800 }}>{(SCALE_HI * 100).toFixed(0)}% or more</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 14, height: 10, background: 'var(--x9-dk-F1EEE6, #f1eee6)', border: `1px solid ${C.line}` }} />too few swings in the window (under {MIN_WINDOW_SWINGS})</span></>
           : <><span>Fewer pitches</span><span style={{ display: 'flex', height: 10, borderRadius: 3, overflow: 'hidden' }}>{DENSITY_COLORS.map(c => <span key={c} style={{ width: 22, height: 10, background: c }} />)}</span><span>More pitches in the window</span></>}
         <span>● his {season} pitches ({points.filter(p => Math.abs(p.hb - avg.hb) <= half && Math.abs(p.ivb - avg.ivb) <= half).length} of the {points.length} sampled are in view) · ┼ his average · ┄ ±1 SD</span>
       </div>
 
-      <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 12px', fontSize: 12.5, color: '#5b5347', minHeight: 40 }}>
+      <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 12, padding: '8px 12px', fontSize: 12.5, color: 'var(--x9-body, #5b5347)', minHeight: 40 }}>
         <b style={{ color: C.ink }}>{hover ? 'Under the cursor' : 'His average'}: </b>
         HB {probe.hb.toFixed(1)} in, IVB {probe.ivb.toFixed(1)} in. League pitches within ±{radius} in:
         <div style={{ display: 'grid', gridTemplateColumns: multi ? '1fr 1fr' : '1fr', gap: 8, marginTop: 4 }}>

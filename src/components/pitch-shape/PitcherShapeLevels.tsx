@@ -54,7 +54,7 @@ export default function PitcherShapeLevels({ pitcherId, initialType, levelAvg }:
   return (
     <div>
       <div role="group" aria-label="Pitch" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '0 0 10px' }}>
-        {types.map(t => <button key={t} type="button" aria-pressed={t === sel} onClick={() => setType(t)} style={{ minHeight: 36, padding: '0 11px', borderRadius: 4, border: `1px solid ${t === sel ? C.ink : C.line}`, background: t === sel ? C.ink : '#fff', color: t === sel ? C.cream : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>{PITCH_NAMES[t] ?? t}</button>)}
+        {types.map(t => <button key={t} type="button" aria-pressed={t === sel} onClick={() => setType(t)} style={{ minHeight: 36, padding: '0 11px', borderRadius: 4, border: `1px solid ${t === sel ? C.orangeBorder : C.line}`, background: t === sel ? C.orangeTint : 'var(--x9-card, #fff)', color: t === sel ? C.orangeText : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>{PITCH_NAMES[t] ?? t}</button>)}
       </div>
       <div className="psl-two" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,460px) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
         <div>
@@ -64,10 +64,10 @@ export default function PitcherShapeLevels({ pitcherId, initialType, levelAvg }:
         <div style={{ display: 'grid', gap: 8 }}>
           {here.map(({ l, t }) => {
             const exh = isExhibition(l.level)
-            const d = (a: number, b: number | undefined, k = 1) => (lo && l !== lo.l && b != null ? <span style={{ fontSize: 11.5, fontWeight: 700, color: '#3a352c' }}> {sg(a - b, k)}</span> : null)
+            const d = (a: number, b: number | undefined, k = 1) => (lo && l !== lo.l && b != null ? <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--x9-dk-3A352C, #3a352c)' }}> {sg(a - b, k)}</span> : null)
             const cell = (label: string, v: React.ReactNode) => <div><div style={{ fontSize: 9.5, letterSpacing: '.1em', fontWeight: 800, color: C.mute, textTransform: 'uppercase' }}>{label}</div><div style={{ fontWeight: 800, fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>{v}</div></div>
             return (
-              <div key={l.level} style={{ border: `1px solid ${C.line}`, borderLeft: `4px solid ${LEVEL_COLOUR[l.level]}`, borderRadius: 6, padding: '8px 12px', background: '#fff' }}>
+              <div key={l.level} style={{ border: `1px solid ${C.line}`, borderLeft: `4px solid ${LEVEL_COLOUR[l.level]}`, borderRadius: 6, padding: '8px 12px', background: 'var(--x9-card, #fff)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}><b>{LEVEL_LABEL[l.level]}</b><span style={{ color: C.mute }}>{l.season} · {t.n.toLocaleString()} pitches</span></div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8, marginTop: 4 }}>
                   {cell('Velocity', <>{t.velo.toFixed(1)}{d(t.velo, lo?.t.velo)}</>)}

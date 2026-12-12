@@ -12,6 +12,7 @@ import { decompose, normaliseWindow, type Why, type WindowLine } from './decompo
 import { getShapeSavedFor } from './results'
 import { PITCH_NAMES, type Hand } from './model'
 import { MIN_OWN_PITCHES } from './results-math'
+import { latestMlbSeason } from './season'
 
 export type Diagnosis = {
   pitcherId: number; season: number
@@ -86,11 +87,21 @@ export async function getDiagnosis(pitcherId: number, season: number): Promise<D
 export type WhyResult = (Why & { pitchType: string; hand: Hand; hb: number; ivb: number; halfHb: number; halfIvb: number; season: number }) | { needsSql: true } | null
 const WHY_TTL_MS = 60 * 60 * 1000
 const whyCache = new Map<string, { at: number; lines: WindowLine[] }>()
+/** reads already running, by key: a second ask for the same window (the server warm-up and the panel's own fetch) waits on the first read instead of starting another scan */
+const whyInFlight = new Map<string, Promise<WindowLine[] | 'missing' | null>>()
 
 async function windowLines(season: number, type: string, hand: string, hb: number | null, ivb: number | null, halfHb: number | null, halfIvb: number | null, pitcher: number | null): Promise<WindowLine[] | 'missing' | null> {
   const key = `${season}|${type}|${hand}|${hb?.toFixed(1)}|${ivb?.toFixed(1)}|${halfHb}|${halfIvb}|${pitcher}`
   const hit = whyCache.get(key)
   if (hit && Date.now() - hit.at <= WHY_TTL_MS) return hit.lines
+  const running = whyInFlight.get(key)
+  if (running) return running
+  const p = readWindow(key, season, type, hand, hb, ivb, halfHb, halfIvb, pitcher).finally(() => whyInFlight.delete(key))
+  whyInFlight.set(key, p)
+  return p
+}
+
+async function readWindow(key: string, season: number, type: string, hand: string, hb: number | null, ivb: number | null, halfHb: number | null, halfIvb: number | null, pitcher: number | null): Promise<WindowLine[] | 'missing' | null> {
   const { data, error } = await createAdminClient().rpc('shape_window_lines', { p_season: season, p_type: type, p_hand: hand, p_hb: hb, p_ivb: ivb, p_half_hb: halfHb, p_half_ivb: halfIvb, p_pitcher: pitcher })
   if (error) {
     if (missingFn(error.message)) return 'missing'
@@ -113,12 +124,19 @@ export async function getWhy(pitcherId: number, season: number, type: string, ha
   if (!data) return null
   const row = data as unknown as { p_throws: string; hb: string | number; ivb: string | number }
   const hand = row.p_throws === 'L' ? 'L' : 'R', hb = Number(row.hb), ivb = Number(row.ivb)
-  const his = await windowLines(season, type, hand, null, null, null, null, pitcherId)
-  if (his === 'missing') return { needsSql: true }
-  if (!his) return null
-  const league = await windowLines(season, type, hand, hb, ivb, halfHb, halfIvb, null)   // separate await: the league window is the slow, cached read
-  if (league === 'missing') return { needsSql: true }
-  if (!league) return null
+  // his own pitches and the league window only need his shape, so both reads run at once (the league window is the slow one: a scan of pitch_events)
+  const [his, league] = await Promise.all([
+    windowLines(season, type, hand, null, null, null, null, pitcherId),
+    windowLines(season, type, hand, hb, ivb, halfHb, halfIvb, null),
+  ])
+  if (his === 'missing' || league === 'missing') return { needsSql: true }
+  if (!his || !league) return null
   const why = decompose(his, league)
   return why ? { ...why, pitchType: type, hand: hand as Hand, hb, ivb, halfHb, halfIvb, season } : null
+}
+
+/** Starts the default breakdown (a 1 in window, this season) for a pitcher's pitch without waiting for it, so the read is cached or already running by the time the Why tab asks.
+ * Called by the server page when a pitcher is opened, Pro viewers and MLB only. Failures are logged inside getWhy; nothing is returned. */
+export function warmWhy(pitcherId: number, type: string): void {
+  latestMlbSeason().then(season => getWhy(pitcherId, season, type, 1, 1)).catch(e => logOnce('why:warm', 'warmWhy', 'failed', e instanceof Error ? e.message : String(e)))
 }

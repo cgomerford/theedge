@@ -57,15 +57,15 @@ export default function PitcherSearch({ level, levelName, current }: { level: st
             else if (e.key === 'Enter' && open && hits[i]) { e.preventDefault(); choose(hits[i]) }
             else if (e.key === 'Escape') setOpen(false)
           }}
-          style={{ width: '100%', padding: '10px 12px', border: `1px solid ${C.line}`, borderRadius: 8, background: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }} /></label>
-      {current && <div style={{ fontSize: 12.5, color: '#5b5347', marginTop: 4 }}>Showing {current}. <a href="/mlb/lab/pitch-shape" style={{ color: C.orange, fontWeight: 800, textDecoration: 'none' }}>Clear pitcher</a></div>}
+          style={{ width: '100%', padding: '10px 12px', border: `1px solid ${C.line}`, borderRadius: 8, background: 'var(--x9-card, #fff)', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', color: C.ink }} /></label>
+      {current && <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', marginTop: 4 }}>Showing {current}. <a href="/mlb/lab/pitch-shape" style={{ color: C.orange, fontWeight: 800, textDecoration: 'none' }}>Clear pitcher</a></div>}
       {open && (
-        <ul id="pitcher-hits" role="listbox" style={{ position: 'absolute', zIndex: 20, left: 0, right: 0, top: '100%', marginTop: 2, padding: 0, listStyle: 'none', background: '#fff', border: `1px solid ${C.ink}`, borderRadius: 8, maxHeight: 320, overflowY: 'auto', boxShadow: '0 6px 20px rgba(0,0,0,.12)' }}>
+        <ul id="pitcher-hits" role="listbox" style={{ position: 'absolute', zIndex: 20, left: 0, right: 0, top: '100%', marginTop: 2, padding: 0, listStyle: 'none', background: 'var(--x9-card, #fff)', border: `1px solid ${C.ink}`, borderRadius: 8, maxHeight: 320, overflowY: 'auto', boxShadow: '0 6px 20px rgba(0,0,0,.12)' }}>
           {busy ? <li style={{ padding: 10, fontSize: 12.5, color: C.mute }}>Searching…</li>
             : hits.length === 0 ? <li style={{ padding: 10, fontSize: 12.5, color: C.mute }}>No pitcher with pitch shape data at {levelName} matches “{q.trim()}”.</li>
             : hits.map((h, k) => (
               <li key={h.id} role="option" aria-selected={k === i} onMouseEnter={() => setI(k)} onMouseDown={e => { e.preventDefault(); choose(h) }}
-                style={{ padding: '9px 12px', cursor: 'pointer', background: k === i ? '#F4F1EA' : '#fff', borderBottom: `1px solid ${C.soft}` }}>
+                style={{ padding: '9px 12px', cursor: 'pointer', background: k === i ? '#F4F1EA' : 'var(--x9-card, #fff)', borderBottom: `1px solid ${C.soft}` }}>
                 <b style={{ fontSize: 14 }}>{h.name}</b> <span style={{ color: C.mute, fontSize: 12.5 }}>{h.team} · {h.hand === 'R' ? 'right' : 'left'}-handed</span>
                 <div style={{ fontSize: 11.5, color: C.mute }}>{h.types.slice(0, 5).map(t => `${PITCH_NAMES[t.code] ?? t.code} (${t.n.toLocaleString('en-US')})`).join(' · ')}</div>
               </li>))}

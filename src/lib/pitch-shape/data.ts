@@ -115,7 +115,18 @@ export function collapseSlot(bins: ShapeBin[]): ShapeBin[] {
 }
 
 /** Pitch types that have league rows, FF first. [] until the writer has run. */
+const typesCache = new Map<string, { at: number; types: string[] }>()
+/** Which pitch types have data: kept in memory for an hour (2026-12-11); it ran ten count queries on every page view, about a quarter of a second. Empty results are not kept. */
 export async function getAvailablePitchTypes(level: Level = 'mlb', season?: number): Promise<string[]> {
+  const k = `${level}|${season ?? ''}`
+  const hit = typesCache.get(k)
+  if (hit && Date.now() - hit.at <= CELLS_TTL_MS) return hit.types
+  const types = await readAvailablePitchTypes(level, season)
+  if (types.length) typesCache.set(k, { at: Date.now(), types })
+  return types
+}
+
+async function readAvailablePitchTypes(level: Level = 'mlb', season?: number): Promise<string[]> {
   const supa = isMilb(level) ? await milbDb() : createAdminClient()
   if (isMilb(level)) {
     const { data, error } = await supa.from('pitch_shape_cells_milb').select('pitch_type,n_pitches').eq('level', level).eq('span', String(season ?? new Date().getFullYear())).gt('n_pitches', 0)
@@ -575,6 +586,37 @@ export async function getPitcherRepertoire(pitcherId: number, season: number, pr
     nSwings: r.n_swings ?? 0, nWhiffs: r.n_whiffs ?? 0, diag: diagOf(r),
   }))
   return { pitcherId, totalPitches: all.reduce((t, r) => t + r.n_pitches, 0), name: all[0].pitcher_name, teamAbbr: all[0].team_abbr ?? '', hand: all[0].p_throws === 'L' ? 'L' : 'R', season, rows, lockedTypes: all.filter(r => !ok(r.pitch_type) && r.pitch_type in PITCH_NAMES).length }
+}
+
+/** one pitcher's one pitch type this season, for the Dial in a shape page: his average ride, run, speed and arm angle, and how much of his throwing it is (share of ALL his pitches) */
+export type ArsenalRow = { id: number; t: string; n: number; s: number; velo: number; ivb: number; hb: number; slot: number }
+const arsCache = new Map<string, { at: number; rows: ArsenalRow[] }>()
+/**
+ * Every MLB pitcher's pitch types for one hand and season (50+ pitches of a type), read in pages because the service caps one read at 1,000 rows, and kept an hour in memory.
+ * `s` is the share of all his pitches, computed BEFORE any Pro filtering so a free viewer still sees a true share. Types the viewer may not see are dropped here, on the server.
+ */
+export async function getArsenalsByHand(hand: Hand, season: number, proTypes: boolean, level: Level = 'mlb'): Promise<ArsenalRow[]> {
+  const k = `${level}|${hand}|${season}|${proTypes ? 1 : 0}`
+  const hit = arsCache.get(k)
+  if (hit && Date.now() - hit.at <= CELLS_TTL_MS) return hit.rows
+  const supa = isMilb(level) ? await milbDb() : createAdminClient()
+  type R = { pitcher_id: number; pitch_type: string; n_pitches: number; velo: string | number | null; ivb: string | number; hb: string | number; slot: string | number | null }
+  const all: R[] = []
+  for (let page = 0; page < 6; page++) {
+    const { data, error } = await pitcherScope(supa, level, 'pitcher_id,pitch_type,n_pitches,velo,ivb,hb,slot')
+      .eq('season', season).eq('p_throws', hand).gte('n_pitches', 50).order('pitcher_id').order('pitch_type').range(page * 1000, page * 1000 + 999)
+    if (error) { logOnce('getArsenalsByHand:' + 'Supabase error', 'getArsenalsByHand', 'Supabase error', error.message); return [] }
+    const got = (data ?? []) as unknown as R[]
+    all.push(...got)
+    if (got.length < 1000) break
+  }
+  const total = new Map<number, number>()
+  for (const r of all) total.set(r.pitcher_id, (total.get(r.pitcher_id) ?? 0) + r.n_pitches)
+  const ok = (t: string) => proTypes || (FREE_SANDBOX_TYPES as readonly string[]).includes(t)
+  const rows = all.filter(r => ok(r.pitch_type) && r.pitch_type in PITCH_NAMES && r.velo != null && r.slot != null)
+    .map(r => ({ id: r.pitcher_id, t: r.pitch_type, n: r.n_pitches, s: r.n_pitches / (total.get(r.pitcher_id) || 1), velo: Number(r.velo), ivb: Number(r.ivb), hb: Number(r.hb), slot: Number(r.slot) }))
+  arsCache.set(k, { at: Date.now(), rows })
+  return rows
 }
 
 /** One pitcher's sampled pitches (up to 60) as [hb, ivb], for drawing his dots. [] when he has none. */

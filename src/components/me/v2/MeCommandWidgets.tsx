@@ -32,7 +32,8 @@ const CREAM = '#FAF8F3'
 const NUMS: React.CSSProperties = { fontVariantNumeric: 'tabular-nums', fontFamily: SANS }
 
 // ── 1. Quick Ask the Stats Launcher ──────────────────────────────────────────
-export function QuickAskBar() {
+/** `bare` drops the card chrome so the bar can sit inside the v3 Nerve Center header. */
+export function QuickAskBar({ bare = false }: { bare?: boolean } = {}) {
   const router = useRouter()
   const [q, setQ] = useState('')
 
@@ -49,26 +50,31 @@ export function QuickAskBar() {
   return (
     <form
       onSubmit={onSubmit}
+      role="search"
+      className="me-ask"
       style={{
         display: 'flex',
         flexWrap: 'wrap',
         gap: 8,
-        background: '#FFFFFF',
-        border: `1px solid ${BORDER}`,
-        borderRadius: 10,
-        padding: '10px 12px',
+        background: bare ? 'transparent' : '#FFFFFF',
+        border: bare ? 'none' : `1px solid ${BORDER}`,
+        borderRadius: bare ? 0 : 10,
+        padding: bare ? 0 : '10px 12px',
         alignItems: 'center',
       }}
     >
-      <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: '0.09em', textTransform: 'uppercase', color: C.orange, paddingLeft: 4 }}>
+      <style>{`.me-ask input:focus-visible,.me-ask button:focus-visible{outline:2px solid ${C.orange};outline-offset:2px}`}</style>
+      <label htmlFor="me-ask-q" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: C.orangeText, paddingLeft: bare ? 0 : 4 }}>
         Ask Statcast
-      </span>
+      </label>
       <input
-        type="text"
+        id="me-ask-q"
+        type="search"
+        name="q"
+        autoComplete="off"
         value={q}
         onChange={e => setQ(e.target.value)}
-        placeholder="Ask any MLB question (e.g. Bryce Harper vs Nationals, Phillies 2-2 count)..."
-        aria-label="Ask any MLB Statcast question"
+        placeholder="Ask any MLB question, e.g. Bryce Harper vs Nationals…"
         style={{
           flex: '1 1 240px',
           minHeight: 40,
@@ -77,9 +83,8 @@ export function QuickAskBar() {
           border: `1px solid ${BORDER}`,
           background: CREAM,
           color: INK,
-          fontSize: 13.5,
+          fontSize: 14,
           fontFamily: SANS,
-          outline: 'none',
         }}
       />
       <button
@@ -89,7 +94,7 @@ export function QuickAskBar() {
           padding: '0 16px',
           borderRadius: 6,
           border: 'none',
-          background: INK,
+          background: C.orange,
           color: '#FFFFFF',
           fontSize: 13,
           fontWeight: 800,

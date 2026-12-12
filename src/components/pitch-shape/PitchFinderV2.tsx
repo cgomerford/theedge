@@ -500,19 +500,19 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
         <Link href="/mlb/lab/pitch-shape/guide" style={{ color: ORANGE_TEXT, fontWeight: 700, fontSize: 12.5, whiteSpace: 'nowrap' }}>Guide →</Link>
       </>} />
       {view === 'map' && readOpen && (
-        <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '10px 14px', marginBottom: 8 }}>
+        <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '10px 14px', marginBottom: 8 }}>
         <div className="pf2-read" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, margin: '2px 0 10px' }}>
           <style>{'@media(max-width:800px){.pf2-read{grid-template-columns:1fr !important}}'}</style>
-          <div style={{ fontSize: 13.5, lineHeight: 1.55, color: '#3a352c' }}><b>1 · The squares are not the strike zone.</b> Each square is a way a pitch can <i>move</i>: further right means more run toward the pitcher’s arm side, higher means more ride. Where the pitch crosses the plate is the separate plate view on the right.</div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.55, color: '#3a352c' }}><b>2 · The colour is how often hitters miss.</b> For every {lc} that moves like that square, orange means more swings missed than the league average, blue-grey fewer. Blank means too few swings to say.</div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.55, color: '#3a352c' }}><b>3 · Choose a red area.</b> That movement is the most effective shape. Below it are the pitchers who throw it: those getting the results the shape usually gets, and those who are not, which suggests something other than the shape is holding them back.</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)' }}><b>1 · The squares are not the strike zone.</b> Each square is a way a pitch can <i>move</i>: further right means more run toward the pitcher’s arm side, higher means more ride. Where the pitch crosses the plate is the separate plate view on the right.</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)' }}><b>2 · The colour is how often hitters miss.</b> For every {lc} that moves like that square, orange means more swings missed than the league average, blue-grey fewer. Blank means too few swings to say.</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)' }}><b>3 · Choose a red area.</b> That movement is the most effective shape. Below it are the pitchers who throw it: those getting the results the shape usually gets, and those who are not, which suggests something other than the shape is holding them back.</div>
         </div>
         </div>
       )}
       {view === 'changes' && <ShapeChanges season={latest} onOpen={openPitcher} />}
       {view === 'pitcher' && tabPitcher && <PitcherTab pitcherId={tabPitcher.id} season={latest} isPro={isPro} onClose={() => setView('map')} />}
       <div style={{ display: view === 'map' ? undefined : 'none' }}>
-      <div className="pf2-filters" role="group" aria-label="Filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px', alignItems: 'flex-end', background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '8px 12px', margin: '0 0 8px' }}>
+      <div className="pf2-filters" role="group" aria-label="Filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px', alignItems: 'flex-end', background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '8px 12px', margin: '0 0 8px' }}>
         <label style={fLabel}><span className="pv-k">Pitch</span>
           <select value={type} onChange={e => setType(e.target.value)} style={fSelect} aria-label="Pitch type">
             {types.map(t => { const lockedT = !isPro && !lookLeft && !isFree(t); return <option key={t} value={t} disabled={lockedT}>{PITCH_NAMES[t] ?? t}{lockedT ? ' (Pro)' : ''}</option> })}
@@ -548,7 +548,7 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
             {teams.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
-        <button type="button" onClick={() => { setMeasure('whiff'); setSpan('latest'); setRadius(1); setHand('R'); setPlace(null); setFocus(null); setTeam('') }} style={{ minHeight: 40, padding: '0 12px', borderRadius: 4, border: `1px solid ${C.line}`, background: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', marginLeft: 'auto' }}>Reset</button>
+        <button type="button" onClick={() => { setMeasure('whiff'); setSpan('latest'); setRadius(1); setHand('R'); setPlace(null); setFocus(null); setTeam('') }} style={{ minHeight: 40, padding: '0 12px', borderRadius: 4, border: `1px solid ${C.line}`, background: 'var(--x9-card, #fff)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', marginLeft: 'auto' }}>Reset</button>
       </div>
 
       {!mlb && !locked && (
@@ -561,13 +561,13 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
         : payload === null || !grid || leagueRate == null ? <Empty>{mlb ? <>The 0.1-inch league map isn’t built for {handWord(hand)} {lc}s yet.</> : caps && caps.coverage === 'none' ? <>No {LEVEL_LABEL[level]} data is loaded yet.</> : <>{LEVEL_LABEL[level]} has no {handWord(hand)} {lc} map in the data yet.</>}</Empty>
         : (
         <>
-        <div id="pf2-selected" role="status" aria-live="polite" style={{ background: '#fff', color: C.ink, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.orange}`, borderRadius: 8, padding: '12px 16px', margin: '4px 0 10px', display: 'flex', flexWrap: 'wrap', gap: '8px 22px', alignItems: 'center' }}>
+        <div id="pf2-selected" role="status" aria-live="polite" style={{ background: 'var(--x9-card, #fff)', color: C.ink, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.orange}`, borderRadius: 8, padding: '12px 16px', margin: '4px 0 10px', display: 'flex', flexWrap: 'wrap', gap: '8px 22px', alignItems: 'center' }}>
           {(() => {
             const k2: React.CSSProperties = { fontSize: 10.5, letterSpacing: '.14em', fontWeight: 800, textTransform: 'uppercase', color: ORANGE_TEXT }
             const big: React.CSSProperties = { fontWeight: 800, fontSize: 22, letterSpacing: '-.01em', lineHeight: 1.1 }
             const num: React.CSSProperties = { fontWeight: 800, fontSize: 17, fontVariantNumeric: 'tabular-nums' }
-            const sub: React.CSSProperties = { fontSize: 12.5, color: '#5b5347', lineHeight: 1.4 }
-            const bt: React.CSSProperties = { minHeight: 38, padding: '0 14px', borderRadius: 4, border: `1px solid ${C.line}`, background: '#fff', color: C.ink, fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }
+            const sub: React.CSSProperties = { fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.4 }
+            const bt: React.CSSProperties = { minHeight: 38, padding: '0 14px', borderRadius: 4, border: `1px solid ${C.line}`, background: 'var(--x9-card, #fff)', color: C.ink, fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }
             if (focus != null) {
               const fr = board?.rows.find(r => r.pitcherId === focus) ?? null
               const nm = fr?.name ?? focusDot?.name ?? 'this pitcher', tm = fr?.teamAbbr ?? focusDot?.teamAbbr ?? ''
@@ -598,14 +598,14 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
                 <>
                   <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                     <div style={k2}>Shape selected</div>
-                    <div style={{ ...big, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{spotName.name}{tone && <span style={{ fontSize: 10.5, letterSpacing: '.1em', fontWeight: 800, padding: '4px 8px', borderRadius: 3, background: tone === 'red' ? '#FFE4D6' : tone === 'blue' ? '#E3EAF2' : C.soft, color: tone === 'red' ? ORANGE_TEXT : tone === 'blue' ? '#3F5F86' : '#5b5347' }}>{tone === 'red' ? 'HIGH-MISS SHAPE' : tone === 'blue' ? 'LOW-MISS SHAPE' : 'ORDINARY SHAPE'}</span>}</div>
+                    <div style={{ ...big, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{spotName.name}{tone && <span style={{ fontSize: 10.5, letterSpacing: '.1em', fontWeight: 800, padding: '4px 8px', borderRadius: 3, background: tone === 'red' ? 'var(--x9-dk-FFE4D6, #FFE4D6)' : tone === 'blue' ? 'var(--x9-dk-E3EAF2, #E3EAF2)' : C.soft, color: tone === 'red' ? ORANGE_TEXT : tone === 'blue' ? 'var(--x9-dk-3F5F86, #3F5F86)' : 'var(--x9-body, #5b5347)' }}>{tone === 'red' ? 'HIGH-MISS SHAPE' : tone === 'blue' ? 'LOW-MISS SHAPE' : 'ORDINARY SHAPE'}</span>}</div>
                     <div style={sub}>{spotName.why}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
                     <div><div style={k2}>Ride</div><div style={num}>{place.ivb.toFixed(1)} in</div></div>
                     <div><div style={k2}>Run</div><div style={num}>{place.hb.toFixed(1)} in</div></div>
                     <div><div style={k2}>Window</div><div style={num}>±{radius} in</div></div>
-                    {placeRate != null && <div><div style={k2}>Hitters miss</div><div style={num}>{(placeRate * 100).toFixed(1)}%{diffPts != null ? <span style={{ fontSize: 12.5, fontWeight: 700, color: '#5b5347' }}> {pts(diffPts)} vs avg</span> : null}</div></div>}
+                    {placeRate != null && <div><div style={k2}>Hitters miss</div><div style={num}>{(placeRate * 100).toFixed(1)}%{diffPts != null ? <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--x9-body, #5b5347)' }}> {pts(diffPts)} vs avg</span> : null}</div></div>}
                   </div>
                 </>
               )
@@ -621,14 +621,14 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
         </div>
         <div className="pf2-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1fr)', gap: 16, alignItems: 'start', marginTop: 4 }}>
           <div>
-            <div style={{ fontSize: 12.5, color: '#5b5347', lineHeight: 1.4, margin: '0 0 6px' }}><b style={{ color: C.ink }}>↑ More ride:</b> the ball drops less than the hitter expects. <b style={{ color: C.ink }}>→ More run:</b> it moves further toward the pitcher’s arm side. Click anywhere to change the shape.</div>
-            {carryMsg && <div role="status" style={{ background: C.soft, border: `1px solid ${C.line}`, borderRadius: 6, padding: '9px 12px', fontSize: 13.5, color: '#3a352c', marginBottom: 10 }}>{carryMsg}</div>}
+            <div style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.4, margin: '0 0 6px' }}><b style={{ color: C.ink }}>↑ More ride:</b> the ball drops less than the hitter expects. <b style={{ color: C.ink }}>→ More run:</b> it moves further toward the pitcher’s arm side. Click anywhere to change the shape.</div>
+            {carryMsg && <div role="status" style={{ background: C.soft, border: `1px solid ${C.line}`, borderRadius: 6, padding: '9px 12px', fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', marginBottom: 10 }}>{carryMsg}</div>}
 
             <div style={{ display: 'grid', gridTemplateColumns: '26px minmax(0,1fr)', gridTemplateRows: 'auto 22px', maxWidth: 'max(420px, min(100%, calc(100vh - 160px)))', margin: '0 auto' }}>
               <div style={{ position: 'relative' }}>
                 {yticks.map(v => <span key={v} style={{ position: 'absolute', right: 4, top: `${((payload.ivb0 + HALF - v) / (2 * HALF)) * 100}%`, transform: 'translateY(-50%)', fontSize: 10.5, color: C.mute }}>{v}</span>)}
               </div>
-              <div id="pf2-map" style={{ position: 'relative', aspectRatio: '1 / 1', border: `1px solid ${C.line}`, borderRadius: 6, overflow: 'hidden', cursor: 'crosshair', background: '#EDE8DC' }}
+              <div id="pf2-map" style={{ position: 'relative', aspectRatio: '1 / 1', border: `1px solid ${C.line}`, borderRadius: 6, overflow: 'hidden', cursor: 'crosshair', background: 'var(--x9-dk-EDE8DC, #EDE8DC)' }}
                 onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); setHover({ hb: payload.hb0 - HALF + ((e.clientX - r.left) / r.width) * 2 * HALF, ivb: payload.ivb0 + HALF - ((e.clientY - r.top) / r.height) * 2 * HALF, x: e.clientX - r.left, y: e.clientY - r.top }) }}
                 onMouseLeave={() => setHover(null)}
                 onClick={e => {
@@ -649,20 +649,20 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
                   {shown && (() => { const b = toBox(shown.hb, shown.ivb); return <circle cx={b.x} cy={b.y} r={N / 38} fill="none" stroke={C.ink} strokeWidth={N / 130} /> })()}
                   {teamOn && focus == null && teamLabels.map(l => { const d = teamDots.find(x => x.pitcherId === l.id); if (!d) return null; const b = toBox(d.hb, d.ivb); return l.leader ? <line key={`l${l.id}`} x1={b.x} y1={b.y} x2={l.x} y2={l.y - N / 120} stroke={C.ink} strokeWidth={N / 600} strokeOpacity={0.55} /> : null })}
                   {teamOn && focus == null && teamDots.map(d => { const b = toBox(d.hb, d.ivb); return <circle key={d.pitcherId} cx={b.x} cy={b.y} r={N / 70} fill={C.orange} fillOpacity={0.92} stroke={C.ink} strokeWidth={N / 220} /> })}
-                  {teamOn && focus == null && teamLabels.map(l => <text key={`t${l.id}`} x={l.x} y={l.y} textAnchor={l.anchor} fontSize={N / 44} fontWeight={800} fill={C.ink} stroke="#EDE8DC" strokeWidth={N / 190} paintOrder="stroke">{l.text}</text>)}
+                  {teamOn && focus == null && teamLabels.map(l => <text key={`t${l.id}`} x={l.x} y={l.y} textAnchor={l.anchor} fontSize={N / 44} fontWeight={800} fill={C.ink} stroke="var(--x9-dk-EDE8DC, #EDE8DC)" strokeWidth={N / 190} paintOrder="stroke">{l.text}</text>)}
                   {showLevels && (hand === 'B' ? (['R', 'L'] as const) : ([hand] as const)).flatMap(h => { const cd = h === 'R' ? cmpR : cmpL; return (cd ? cd.levels : []).map(l => ({ l, h })) }).map(({ l, h }) => { const b = toBox(l.mean.hb, l.mean.ivb); return (
                     <g key={`${l.level}${h}`}><circle cx={b.x} cy={b.y} r={N / 42} fill={LEVEL_COLOUR[l.level]} fillOpacity={0.18} stroke={LEVEL_COLOUR[l.level]} strokeWidth={N / 110} strokeDasharray={hand === 'B' && h === 'L' ? `${N / 90} ${N / 140}` : undefined} />
-                      <text x={b.x} y={b.y - N / 34} textAnchor="middle" fontSize={N / 40} fontWeight={800} fill={LEVEL_COLOUR[l.level]} stroke="#EDE8DC" strokeWidth={N / 190} paintOrder="stroke">{LEVEL_SHORT[l.level]}{hand === 'B' ? ` ${h}` : ''}</text></g>) })}
+                      <text x={b.x} y={b.y - N / 34} textAnchor="middle" fontSize={N / 40} fontWeight={800} fill={LEVEL_COLOUR[l.level]} stroke="var(--x9-dk-EDE8DC, #EDE8DC)" strokeWidth={N / 190} paintOrder="stroke">{LEVEL_SHORT[l.level]}{hand === 'B' ? ` ${h}` : ''}</text></g>) })}
                 </svg>
                 {hover && metric && rGrid && rLeague && (() => {
                   const m = measuresOf(windowSums(rGrid, Math.round(hover.hb * 10), Math.round(hover.ivb * 10), r10), lim.gated), v = metric.get(m, rLeague)
                   return (
-                    <div style={{ position: 'absolute', left: Math.min(hover.x + 12, 9999), top: hover.y + 12, background: C.ink, color: '#fff', fontSize: 12, padding: '6px 9px', borderRadius: 4, pointerEvents: 'none', whiteSpace: 'nowrap', transform: hover.x > 260 ? 'translateX(-110%)' : undefined }}>
+                    <div style={{ position: 'absolute', left: Math.min(hover.x + 12, 9999), top: hover.y + 12, background: C.ink, color: 'var(--x9-card, #fff)', fontSize: 12, padding: '6px 9px', borderRadius: 4, pointerEvents: 'none', whiteSpace: 'nowrap', transform: hover.x > 260 ? 'translateX(-110%)' : undefined }}>
                       {v == null ? `${m.pitches.toLocaleString()} pitches · too few to show ${metric.label.toLowerCase()}` : `${metric.label}: ${metric.fmt(v)} · ${m.pitches.toLocaleString()} pitches`}
                     </div>)
                 })()}
                 {hover && !metric && (() => { const w = win(hover.hb, hover.ivb); return w ? (
-                  <div style={{ position: 'absolute', left: Math.min(hover.x + 12, 9999), top: hover.y + 12, background: C.ink, color: '#fff', fontSize: 12, padding: '6px 9px', borderRadius: 4, pointerEvents: 'none', whiteSpace: 'nowrap', transform: hover.x > 260 ? 'translateX(-110%)' : undefined }}>
+                  <div style={{ position: 'absolute', left: Math.min(hover.x + 12, 9999), top: hover.y + 12, background: C.ink, color: 'var(--x9-card, #fff)', fontSize: 12, padding: '6px 9px', borderRadius: 4, pointerEvents: 'none', whiteSpace: 'nowrap', transform: hover.x > 260 ? 'translateX(-110%)' : undefined }}>
                     {w.rate != null ? `${(w.rate * 100).toFixed(1)}% of ${w.swings.toLocaleString()} swings miss · ${w.swings >= lim.strongSwings ? 'strong' : 'thin'} sample` : `${w.swings} swings · ${w.swings === 0 ? 'none here' : `under ${lim.windowSwings}`}, not estimated`}
                   </div>) : null })()}
               </div>
@@ -673,27 +673,27 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, letterSpacing: '.12em', fontWeight: 800, color: C.mute, margin: '2px 0 8px', paddingLeft: 26 }}><span>↑ RIDE (INDUCED VERTICAL BREAK, IN)</span><span>RUN (ARM-SIDE BREAK, IN) →</span></div>
 
-            {metric && <div style={{ marginBottom: 10 }}>{rGrid ? <ResultsLegend metric={metric} lc={lc} level={level} /> : <div style={{ fontSize: 13, color: '#5b5347', padding: '8px 2px' }}>{resPayload === undefined ? 'Loading what these shapes have produced…' : 'What these shapes have produced isn’t built for this pitch yet; it fills after the weekly shape-results job runs.'}</div>}</div>}
-            <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '12px 14px', fontSize: 13 }}>
+            {metric && <div style={{ marginBottom: 10 }}>{rGrid ? <ResultsLegend metric={metric} lc={lc} level={level} /> : <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', padding: '8px 2px' }}>{resPayload === undefined ? 'Loading what these shapes have produced…' : 'What these shapes have produced isn’t built for this pitch yet; it fills after the weekly shape-results job runs.'}</div>}</div>}
+            <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '12px 14px', fontSize: 13 }}>
               {!metric && <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, flexWrap: 'wrap' }}>
                 <span>Fewer misses than average</span>
-                <span style={{ flex: 1, minWidth: 120, maxWidth: 340, height: 12, borderRadius: 3, position: 'relative', background: 'linear-gradient(90deg,#5E7A99 0%,#F4EEE3 50%,#FF8A50 75%,#A8300E 100%)' }}><i style={{ position: 'absolute', left: '50%', top: -3, width: 2, height: 18, background: C.ink }} /></span>
+                <span style={{ flex: 1, minWidth: 120, maxWidth: 340, height: 12, borderRadius: 3, position: 'relative', background: 'linear-gradient(90deg,var(--x9-dk-5E7A99, #5E7A99) 0%,var(--x9-dk-F4EEE3, #F4EEE3) 50%,#FF8A50 75%,#A8300E 100%)' }}><i style={{ position: 'absolute', left: '50%', top: -3, width: 2, height: 18, background: C.ink }} /></span>
                 <span>More misses than average</span>
               </div>}
-              {!metric && <div style={{ color: '#5b5347', marginTop: 6 }}>League average: <b style={{ color: C.ink }}>{(leagueRate * 100).toFixed(1)}%</b> of swings miss</div>}
-              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 12.5, color: '#3a352c' }}>
-                {focus != null && <button type="button" onClick={() => setFocus(null)} style={{ minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1.5px solid ${C.orange}`, background: '#fff7f3', color: ORANGE_TEXT, fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Clear selected pitcher</button>}
-                <button type="button" aria-pressed={showLevels} disabled={!cmpData || cmpData.levels.length === 0} onClick={() => setShowLevels(v => !v)} title="Draw the average pitch at every level we hold" style={{ minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1px solid ${showLevels ? C.ink : C.line}`, background: showLevels ? C.ink : '#fff', color: showLevels ? '#fff' : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', opacity: cmpData && cmpData.levels.length ? 1 : 0.5 }}>{showLevels ? 'Level averages: on' : 'Level averages: off'}</button>
+              {!metric && <div style={{ color: 'var(--x9-body, #5b5347)', marginTop: 6 }}>League average: <b style={{ color: C.ink }}>{(leagueRate * 100).toFixed(1)}%</b> of swings miss</div>}
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 12.5, color: 'var(--x9-dk-3A352C, #3a352c)' }}>
+                {focus != null && <button type="button" onClick={() => setFocus(null)} style={{ minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1.5px solid ${C.orange}`, background: 'var(--x9-dk-FFF7F3, #fff7f3)', color: ORANGE_TEXT, fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Clear selected pitcher</button>}
+                <button type="button" aria-pressed={showLevels} disabled={!cmpData || cmpData.levels.length === 0} onClick={() => setShowLevels(v => !v)} title="Draw the average pitch at every level we hold" style={{ minHeight: 44, padding: '0 12px', borderRadius: 4, border: `1px solid ${showLevels ? C.orangeBorder : C.line}`, background: showLevels ? C.orangeTint : 'var(--x9-card, #fff)', color: showLevels ? 'var(--x9-card, #fff)' : C.ink, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', opacity: cmpData && cmpData.levels.length ? 1 : 0.5 }}>{showLevels ? 'Level averages: on' : 'Level averages: off'}</button>
                 {teamOn && teamDots.length > 0 && <div style={{ flexBasis: '100%', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                   <b>{teamOn} {lc} throwers, each dot is his average movement on the map:</b>
-                  {teamDots.map(d => <button key={d.pitcherId} type="button" onClick={() => setFocus(f => (f === d.pitcherId ? null : d.pitcherId))} style={{ minHeight: 34, padding: '0 10px', borderRadius: 4, border: `1px solid ${focus === d.pitcherId ? C.ink : C.line}`, background: focus === d.pitcherId ? C.ink : '#fff', color: focus === d.pitcherId ? C.cream : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>{d.name}</button>)}
+                  {teamDots.map(d => <button key={d.pitcherId} type="button" onClick={() => setFocus(f => (f === d.pitcherId ? null : d.pitcherId))} style={{ minHeight: 34, padding: '0 10px', borderRadius: 4, border: `1px solid ${focus === d.pitcherId ? C.orangeBorder : C.line}`, background: focus === d.pitcherId ? C.orangeTint : 'var(--x9-card, #fff)', color: focus === d.pitcherId ? C.orangeText : C.ink, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>{d.name}</button>)}
                 </div>}
               </div>
-              <div style={{ color: '#5b5347', marginTop: 4, fontSize: 12.5 }}>Faded squares = thinner sample ({lim.windowSwings}–{lim.strongSwings} swings) · blank = {lim.gated ? <>under {lim.windowSwings}, not estimated</> : <>no swing recorded; a square with few swings is pulled toward the league average, so one swing cannot paint it red or blue</>}</div>
+              <div style={{ color: 'var(--x9-body, #5b5347)', marginTop: 4, fontSize: 12.5 }}>Faded squares = thinner sample ({lim.windowSwings}–{lim.strongSwings} swings) · blank = {lim.gated ? <>under {lim.windowSwings}, not estimated</> : <>no swing recorded; a square with few swings is pulled toward the league average, so one swing cannot paint it red or blue</>}</div>
             </div>
 
             {place && (
-              <details style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.55, color: '#3a352c', marginTop: 10 }}>
+              <details style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '10px 14px', fontSize: 13, lineHeight: 1.55, color: 'var(--x9-dk-3A352C, #3a352c)', marginTop: 10 }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 700, minHeight: 28 }}>What is drawn on the map</summary>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 6 }}>
                   <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden style={{ flex: 'none', marginTop: 1 }}><rect x="3" y="3" width="16" height="16" fill="none" stroke={C.ink} strokeWidth="1.6" strokeDasharray="4 3" /></svg>
@@ -711,23 +711,23 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
                     </div>
                   </>
                 ) : (
-                  <div style={{ marginTop: 8, color: '#5b5347' }}>Click a pitcher in the list beside the map, and his pitches appear here as dots with a ring at his average.</div>
+                  <div style={{ marginTop: 8, color: 'var(--x9-body, #5b5347)' }}>Click a pitcher in the list beside the map, and his pitches appear here as dots with a ring at his average.</div>
                 )}
               </details>
             )}
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginTop: 12, position: 'relative' }}>
               <b style={{ fontSize: 14 }}>Show a pitcher on this map</b>
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search a pitcher…" aria-label="Search a pitcher" style={{ flex: 1, minWidth: 180, minHeight: 44, border: `1px solid ${C.line}`, borderRadius: 4, padding: '0 12px', background: '#fff', fontFamily: 'inherit', fontSize: 14 }} />
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search a pitcher…" aria-label="Search a pitcher" style={{ flex: 1, minWidth: 180, minHeight: 44, border: `1px solid ${C.line}`, borderRadius: 4, padding: '0 12px', background: 'var(--x9-card, #fff)', fontFamily: 'inherit', fontSize: 14 }} />
               {hits.length > 0 && (
-                <div style={{ position: 'absolute', top: 54, left: 0, right: 0, zIndex: 5, background: '#fff', border: `1px solid ${C.line}`, borderRadius: 4, maxHeight: 240, overflow: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
+                <div style={{ position: 'absolute', top: 54, left: 0, right: 0, zIndex: 5, background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 4, maxHeight: 240, overflow: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
                   {hits.map(h => <button key={h.id} type="button" onClick={() => pickPitcher(h)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, borderBottom: `1px solid ${C.soft}`, padding: '10px 12px', fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }}>{h.name} · {h.team} · {h.hand}HP</button>)}
                 </div>
               )}
             </div>
-            {shownMsg && <div style={{ fontSize: 13, color: '#5b5347', marginTop: 8 }}>{shownMsg}</div>}
+            {shownMsg && <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)', marginTop: 8 }}>{shownMsg}</div>}
             {shown && (
-              <div style={{ fontSize: 13.5, color: '#3a352c', marginTop: 8, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 13.5, color: 'var(--x9-dk-3A352C, #3a352c)', marginTop: 8, lineHeight: 1.5 }}>
                 <b>{shown.name}</b> ({shown.team}) · his average {lc}: {shown.velo.toFixed(1)} mph, {shown.ivb.toFixed(1)} in of ride, {shown.hb.toFixed(1)} in of run (the ring on the map).{' '}
                 {shownStats?.rate != null ? <>The ring is his average movement. Across the league, {lc}s that move like his get {(shownStats.rate * 100).toFixed(1)}% misses per swing ({pts((shownStats.rate - leagueRate) * 100)} vs average). The dashed box is the area you chose, so compare where the ring sits with it. To see his individual pitches as dots, find him in the “Ahead or behind the shape” section below and choose Show on map.</> : 'Too few league swings at his shape to give a rate.'}
               </div>
@@ -744,28 +744,28 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
             </div>
             <div style={{ display: side === 'shape' ? undefined : 'none' }}>
             {place && placeStats && spotName ? (
-              <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, marginBottom: 14 }}>
+              <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, marginBottom: 14 }}>
                 {rGrid && rLeague ? (() => {
                   const here = measuresOf(windowSums(rGrid, Math.round(place.hb * 10), Math.round(place.ivb * 10), r10), lim.gated), saved = runsSaved(here, rLeague)
                   const score = saved != null && board && board.dist.length ? percentile(board.dist, saved) : null
                   return <ResultsReadout flush level={level} here={here} league={rLeague} saved={saved} score={score} lc={lc} radius={radius} spanLabel={span === 'latest' ? String(latest) : `${payload.seasons[0].season}–${latest}`} />
-                })() : <div style={{ fontSize: 13, color: '#5b5347' }}>{resPayload === undefined ? 'Loading what this shape has produced…' : 'What these shapes have produced isn’t built for this pitch yet; it fills after the weekly shape-results job runs.'}</div>}
-                {placeRate == null && <p style={{ fontSize: 13.5, color: '#5b5347', margin: '10px 0 0' }}>{lim.gated ? <>Under {lim.windowSwings} swings of league {lc}s move like this, so no rate is shown.</> : <>No swing at league {lc}s that move like this has been recorded, so no rate is shown.</>} Choose a coloured square.</p>}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10, fontSize: 12.5, color: '#5b5347' }}>
-                  <span style={{ fontSize: 10.5, letterSpacing: '.1em', fontWeight: 800, padding: '4px 8px', borderRadius: 3, background: placeStats.swings >= SPOT_MIN_SWINGS ? '#FFE4D6' : C.soft, color: placeStats.swings >= SPOT_MIN_SWINGS ? ORANGE_TEXT : C.ink }}>{placeStats.swings >= SPOT_MIN_SWINGS ? 'STRONG SAMPLE' : placeStats.swings >= lim.strongSwings ? 'MODERATE SAMPLE' : 'THIN SAMPLE'}</span>
+                })() : <div style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>{resPayload === undefined ? 'Loading what this shape has produced…' : 'What these shapes have produced isn’t built for this pitch yet; it fills after the weekly shape-results job runs.'}</div>}
+                {placeRate == null && <p style={{ fontSize: 13.5, color: 'var(--x9-body, #5b5347)', margin: '10px 0 0' }}>{lim.gated ? <>Under {lim.windowSwings} swings of league {lc}s move like this, so no rate is shown.</> : <>No swing at league {lc}s that move like this has been recorded, so no rate is shown.</>} Choose a coloured square.</p>}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10, fontSize: 12.5, color: 'var(--x9-body, #5b5347)' }}>
+                  <span style={{ fontSize: 10.5, letterSpacing: '.1em', fontWeight: 800, padding: '4px 8px', borderRadius: 3, background: placeStats.swings >= SPOT_MIN_SWINGS ? 'var(--x9-dk-FFE4D6, #FFE4D6)' : C.soft, color: placeStats.swings >= SPOT_MIN_SWINGS ? ORANGE_TEXT : C.ink }}>{placeStats.swings >= SPOT_MIN_SWINGS ? 'STRONG SAMPLE' : placeStats.swings >= lim.strongSwings ? 'MODERATE SAMPLE' : 'THIN SAMPLE'}</span>
                   <span>{placeStats.swings.toLocaleString()} swings within ±{radius} in of this movement</span>
                 </div>
               </div>
-            ) : <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, marginBottom: 14, fontSize: 14, color: '#5b5347' }}>Click anywhere on the map to dial in a pitch movement and see what it is worth and who throws it.</div>}
+            ) : <div style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: 16, marginBottom: 14, fontSize: 14, color: 'var(--x9-body, #5b5347)' }}>Click anywhere on the map to dial in a pitch movement and see what it is worth and who throws it.</div>}
 
             {place && <div style={{ marginBottom: 14 }}><ShapePlayersPanel level={level} only={idFilter} chipsFor={chipsFor} board={board} hb={place.hb} ivb={place.ivb} radius={radius} lc={lc} selectedId={focus} overall={overall} shapeAt={shapeAt} bins={shapeBins} diagnosis={diagnosis} pitchType={type} season={payload?.latest ?? null} exportMap={null} onSelect={setFocus} onOpen={openPitcher} headshot={id => headshotCutoutUrl(id, 240)} /></div>}
 
             {place && (
-              <details style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 6, padding: '12px 16px' }}>
+              <details style={{ background: 'var(--x9-card, #fff)', border: `1px solid ${C.line}`, borderRadius: 6, padding: '12px 16px' }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 16, minHeight: 28 }}>What it looks like on the plate</summary>
-                {hand === 'B' && <p role="note" style={{ margin: '8px 0 0', fontSize: 13, color: '#5b5347' }}>Where a pitch crosses the plate is seen from behind it, so it is different for left- and right-handers. This view shows right-handed pitches; choose Left to see left-handed ones.</p>}
+                {hand === 'B' && <p role="note" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>Where a pitch crosses the plate is seen from behind it, so it is different for left- and right-handers. This view shows right-handed pitches; choose Left to see left-handed ones.</p>}
                 <h3 style={{ margin: '8px 0 4px', fontSize: 15, fontWeight: 700 }}>Where these pitches cross, and how they travel</h3>
-                <p style={{ fontSize: 12.5, color: '#5b5347', margin: '0 0 8px' }}>The map above is movement. This is the other half: where pitches that move like your chosen spot cross the plate, from the batter’s side.</p>
+                <p style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', margin: '0 0 8px' }}>The map above is movement. This is the other half: where pitches that move like your chosen spot cross the plate, from the batter’s side.</p>
                 <div className="pf2-plate" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 16, alignItems: 'start' }}>
                   <LocationPanel pitchType={type} hand={dataHand} probe={{ hb: place.hb, ivb: place.ivb }} radius={radius} span={span} scope="league" pitchName={name} explainHeight onSummary={setPlate} />
                   <div style={{ minWidth: 0 }}>
@@ -774,12 +774,12 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
                       <>
                         <div style={{ maxWidth: 300 }}><FlightPlayer key={`${place.hb}|${place.ivb}|${slow}|${type}|${hand}`} paths={[flight]} slow={slow} showPlate /></div>
                         <SpeedToggle slow={slow} setSlow={setSlow} />
-                        <p style={{ fontSize: 12.5, color: '#5b5347', lineHeight: 1.5, margin: '6px 0 0' }}>
+                        <p style={{ fontSize: 12.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5, margin: '6px 0 0' }}>
                           A {lc} with {place.ivb.toFixed(1)} in of ride and {place.hb.toFixed(1)} in of run, thrown at about {flightSpeed.mph.toFixed(0)} mph, from behind the plate. The dashed box is the strike zone and the ball ends where these pitches cross on average, drawn for a right-handed batter.
                         </p>
                         <p style={{ fontSize: 11, color: C.faint, lineHeight: 1.5, margin: '4px 0 0' }}>Illustrative: the movement, speed ({flightSpeed.real ? 'the average of pitchers who throw this shape' : 'a typical speed for the pitch'}) and where it crosses come from your choice; the release point is a typical one for {hand === 'L' ? 'left' : 'right'}-handers.</p>
                       </>
-                    ) : <p style={{ fontSize: 13, color: '#5b5347' }}>{plate === null ? 'Too few pitches near this spot to draw how it travels.' : 'Drawing…'}</p>}
+                    ) : <p style={{ fontSize: 13, color: 'var(--x9-body, #5b5347)' }}>{plate === null ? 'Too few pitches near this spot to draw how it travels.' : 'Drawing…'}</p>}
                   </div>
                 </div>
               </details>
@@ -807,7 +807,7 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
         </details>
       )}
 
-      <div className="pf2-foot" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 24, borderTop: `1px solid ${C.line}`, marginTop: 26, paddingTop: 14, fontSize: 13.5, lineHeight: 1.55, color: '#5b5347' }}>
+      <div className="pf2-foot" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 24, borderTop: `1px solid ${C.line}`, marginTop: 26, paddingTop: 14, fontSize: 13.5, lineHeight: 1.55, color: 'var(--x9-body, #5b5347)' }}>
         <style>{'@media(max-width:800px){.pf2-foot{grid-template-columns:1fr !important}}'}</style>
         <div><b style={{ color: C.ink }}>What a square means.</b> Every league {lc} within ±{radius} inch of that square’s movement: of the swings at them, the share that missed. It is a movement shape, not a place in the zone.</div>
         <div><b style={{ color: C.ink }}>What it can’t tell you.</b> Command, deception and sequencing aren’t in the map. It describes what pitches like this have done; it doesn’t predict.</div>
@@ -819,6 +819,6 @@ export default function PitchFinderV2({ isPro, lookLeft = false, pitchTypes, v3 
 }
 
 const fLabel: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }
-const fSelect: React.CSSProperties = { minHeight: 40, minWidth: 150, border: `1px solid ${C.line}`, borderRadius: 4, background: '#fff', padding: '0 10px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: C.ink, cursor: 'pointer' }
-const fSeg = (on: boolean, first: boolean): React.CSSProperties => ({ minHeight: 40, minWidth: 64, padding: '0 14px', border: `1px solid ${on ? C.ink : C.line}`, background: on ? C.ink : '#fff', color: on ? '#FAF8F3' : C.ink, fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', borderRadius: first ? '4px 0 0 4px' : '0 4px 4px 0', marginLeft: first ? 0 : -1 })
-const tabStyle = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 16px', borderRadius: 4, border: `1px solid ${on ? '#1A1A1A' : '#e7e2d8'}`, background: on ? '#1A1A1A' : '#fff', color: on ? '#FAF8F3' : '#1A1A1A', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' })
+const fSelect: React.CSSProperties = { minHeight: 40, minWidth: 150, border: `1px solid ${C.line}`, borderRadius: 4, background: 'var(--x9-card, #fff)', padding: '0 10px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: C.ink, cursor: 'pointer' }
+const fSeg = (on: boolean, first: boolean): React.CSSProperties => ({ minHeight: 40, minWidth: 64, padding: '0 14px', border: `1px solid ${on ? C.orangeBorder : C.line}`, background: on ? C.orangeTint : 'var(--x9-card, #fff)', color: on ? 'var(--x9-cream, #FAF8F3)' : C.ink, fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', borderRadius: first ? '4px 0 0 4px' : '0 4px 4px 0', marginLeft: first ? 0 : -1 })
+const tabStyle = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: '0 16px', borderRadius: 4, border: `1px solid ${on ? 'var(--x9-ink, #1A1A1A)' : 'var(--x9-dk-E7E2D8, #e7e2d8)'}`, background: on ? 'var(--x9-ink, #1A1A1A)' : 'var(--x9-card, #fff)', color: on ? 'var(--x9-cream, #FAF8F3)' : 'var(--x9-ink, #1A1A1A)', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' })

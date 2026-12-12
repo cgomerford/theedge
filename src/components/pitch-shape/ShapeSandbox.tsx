@@ -41,13 +41,13 @@ function Readout({ who, compare, hand, pitchType, L, league }: { who: 'A' | 'B';
       <div style={{ fontSize: 20, fontWeight: 800 }}>{f(v)}</div><div style={{ fontSize: 11, color: C.mute }}>league {f(avg)}</div></div>
   )
   return (
-    <div style={{ border: `1px solid ${C.line}`, borderTop: `4px solid ${who === 'A' ? C.orange : C.ink}`, borderRadius: 12, padding: 12, background: '#fff' }}>
+    <div style={{ border: `1px solid ${C.line}`, borderTop: `4px solid ${who === 'A' ? C.orange : C.ink}`, borderRadius: 12, padding: 12, background: 'var(--x9-card, #fff)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase' }}>
         <span>{compare ? `Shape ${who}` : 'This shape'}</span><StatusBadge reach={L.reach} />
       </div>
       {L.whiff.value == null
         ? <div style={{ margin: '8px 0' }}><EmptyBox title="Not enough pitches like this">Only {fmtN(L.swings)} swings in the ±2-bin neighborhood (needs {GATE.swings}). We don’t estimate — try a shape closer to the middle of the map.</EmptyBox></div>
-        : <div style={{ fontSize: 14, color: '#5b5347', margin: '6px 0 8px' }}>{hand === 'L' ? 'Left' : 'Right'}-handed {lc}s shaped like this have produced <b style={{ color: C.ink }}>{pct(L.whiff.value)} whiffs per swing</b> (n = {fmtN(L.swings)} swings).</div>}
+        : <div style={{ fontSize: 14, color: 'var(--x9-body, #5b5347)', margin: '6px 0 8px' }}>{hand === 'L' ? 'Left' : 'Right'}-handed {lc}s shaped like this have produced <b style={{ color: C.ink }}>{pct(L.whiff.value)} whiffs per swing</b> (n = {fmtN(L.swings)} swings).</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
         {mini('Whiff%', L.whiff.value, pct, league.whiff)}{mini('CSW%', L.csw.value, pct, league.csw)}{mini('GB%', L.gb.value, pct, league.gb)}{mini('xwOBAcon', L.xwobaCon.value, woba, league.xwobaCon)}
       </div>
@@ -157,7 +157,7 @@ export default function ShapeSandbox({ isPro, lookLeft = false, pitchTypes, load
         <label htmlFor="ps-pitcher" style={lblStyle}>Use a real pitcher</label>
         <input id="ps-pitcher" className="ps-select" type="search" autoComplete="off" placeholder="Search a pitcher…" value={q} onChange={e => setQ(e.target.value)} style={{ marginTop: 6 }} />
         {q.trim().length >= 2 && (
-          <div style={{ border: `1px solid ${C.line}`, borderRadius: 8, marginTop: 6, background: '#fff', maxHeight: 280, overflowY: 'auto' }}>
+          <div style={{ border: `1px solid ${C.line}`, borderRadius: 8, marginTop: 6, background: 'var(--x9-card, #fff)', maxHeight: 280, overflowY: 'auto' }}>
             {searching && !hits && <div style={{ padding: 10, fontSize: 12, color: C.mute }}>Searching…</div>}
             {hits && hits.length === 0 && <div style={{ padding: 10, fontSize: 12, color: C.mute }}>No pitcher found{!isPro ? ' (free covers four-seam and sweeper)' : ''}.</div>}
             {hits?.map(h => (
@@ -221,7 +221,7 @@ export default function ShapeSandbox({ isPro, lookLeft = false, pitchTypes, load
             </Card>
             <div className="ps-grid2">
               <Card title="Where it sits">
-                <p style={{ color: '#5b5347', fontSize: 13, margin: '0 0 12px' }}>League outcome space for this pitch type. Your shape is the crosshair.</p>
+                <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13, margin: '0 0 12px' }}>League outcome space for this pitch type. Your shape is the crosshair.</p>
                 <MovementMap bins={bins} markers={markers} ariaLabel="Sandbox movement map" />
                 <MapLegend withPitcher={false} />
               </Card>
@@ -229,7 +229,7 @@ export default function ShapeSandbox({ isPro, lookLeft = false, pitchTypes, load
                 {isPro ? (
                   <>
                     <Card title="Outcome profile">
-                      <p style={{ color: '#5b5347', fontSize: 13, margin: '0 0 12px' }}>Neighborhood vs the league average for this pitch type.</p>
+                      <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13, margin: '0 0 12px' }}>Neighborhood vs the league average for this pitch type.</p>
                       {LB ? (
                         <div className="ps-grid2e">
                           <div><b style={{ fontSize: 11, color: C.orange }}>A</b><OutcomeBars look={LA} league={league} /></div>
@@ -238,7 +238,7 @@ export default function ShapeSandbox({ isPro, lookLeft = false, pitchTypes, load
                       ) : <OutcomeBars look={LA} league={league} />}
                     </Card>
                     <Card title="Same shape, other arm slots">
-                      <p style={{ color: '#5b5347', fontSize: 13, margin: '0 0 12px' }}>Whiff% for this velocity / IVB / HB at each arm-angle band.</p>
+                      <p style={{ color: 'var(--x9-body, #5b5347)', fontSize: 13, margin: '0 0 12px' }}>Whiff% for this velocity / IVB / HB at each arm-angle band.</p>
                       <SlotStrip reads={slotStrip(index, A)} />
                     </Card>
                   </>

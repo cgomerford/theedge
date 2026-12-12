@@ -11,13 +11,15 @@ import SiteHeader from '@/components/SiteHeader'
 import MLBSubNav from '@/components/MLBSubNav'
 import LabArt from '@/components/lab/LabArt'
 import { LABS_MENU } from '@/lib/nav/labsMenu'
+import { COMING_SOON_LABS } from '@/lib/release-flags'
 import { C, SANS, MONO } from '@/components/team/ui'
 
-const stubFor = (slug: string) => LABS_MENU.find(i => i.status === 'soon' && i.href === `/mlb/lab/${slug}`)
+// Held-back labs (release-flags) have their own folders, which show their own Coming soon page; they never come through here.
+const stubFor = (slug: string) => LABS_MENU.find(i => i.status === 'soon' && !COMING_SOON_LABS.includes(i.href) && i.href === `/mlb/lab/${slug}`)
 
 export const dynamicParams = false
 export function generateStaticParams() {
-  return LABS_MENU.filter(i => i.status === 'soon').map(i => ({ slug: i.href.split('/').pop()! }))
+  return LABS_MENU.filter(i => i.status === 'soon' && !COMING_SOON_LABS.includes(i.href)).map(i => ({ slug: i.href.split('/').pop()! }))
 }
 
 export default async function LabStub({ params }: { params: Promise<{ slug: string }> }) {
