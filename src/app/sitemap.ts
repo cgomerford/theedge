@@ -5,6 +5,8 @@
  *  - team pages use the short slugs in src/lib/teams.ts (/mlb/teams/yankees)
  *  - game pages use "-vs-" (/mlb/yankees-vs-red-sox-2026-09-27 style, via teamSlug())
  *  - players are in /players-sitemap.xml as /mlb/players/{name}-{id}
+ * lastModified is only set where there is a real date (a game's date, an article's updated_at); static pages, labs and teams have none, so it is left out rather than faked as "now".
+ * /mlb/leaders and /mlb/swing-decisions are redirects (to /mlb/stats and /mlb/lab/contact), so they are not listed; a sitemap names final URLs only.
  * Left out on purpose: /login, /signup, /me, /lab, /account, /admin, /dev, /preferences, /maintenance.
  */
 
@@ -13,7 +15,6 @@ import { isMaintenanceGated } from '@/lib/maintenance-gates'
 import { createAdminClient } from '@/lib/supabase'
 import { teamSlug } from '@/lib/mlb'
 import { MLB_TEAMS } from '@/lib/teams'
-import { LABS_MENU } from '@/lib/nav/labsMenu'
 import { getLatestArticles } from '@/lib/articles'
 import { authorFor } from '@/lib/authors'
 import { SITE_URL } from '@/lib/site'
@@ -28,9 +29,14 @@ const STATIC_PATHS: { path: string; changeFrequency: Entry['changeFrequency']; p
   { path: '/mlb', changeFrequency: 'daily', priority: 0.9 },
   { path: '/mlb/scores', changeFrequency: 'daily', priority: 0.8 },
   { path: '/mlb/stats', changeFrequency: 'daily', priority: 0.8 },
+  { path: '/mlb/front-office', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/mlb/abs', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/mlb/scout-reports', changeFrequency: 'daily', priority: 0.6 },
   { path: '/mlb/ask', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/mlb/glossary', changeFrequency: 'monthly', priority: 0.5 },
-  { path: '/mlb/lab/pitch-shape/guide', changeFrequency: 'monthly', priority: 0.5 },
+  { path: '/mlb/lab', changeFrequency: 'weekly', priority: 0.7 },
+  { path: '/mlb/lab/pitch-shape/guide', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/mlb/lab/pitch-shape/how-shape-is-built', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/articles', changeFrequency: 'daily', priority: 0.6 },
   { path: '/how-it-works', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/why-edge', changeFrequency: 'monthly', priority: 0.5 },
@@ -48,22 +54,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticPages: MetadataRoute.Sitemap = STATIC_PATHS.map(p => ({
     url: p.path === '/' ? `${SITE_URL}/` : url(p.path),
-    lastModified: now,
     changeFrequency: p.changeFrequency,
     priority: p.priority,
   }))
 
-  // Built labs only ("soon" labs are stub pages).
-  const labPages: MetadataRoute.Sitemap = LABS_MENU.filter(l => l.status !== 'soon').map(l => ({
-    url: url(l.href),
-    lastModified: now,
-    changeFrequency: 'weekly',
-    priority: 0.6,
-  }))
+  // Individual /mlb/lab/* interactive labs sit behind the free-account wall (307 -> /signup noindex),
+  // so only the open shop-window pages (/mlb/lab, /guide, /how-shape-is-built in STATIC_PATHS) are listed.
+  const labPages: MetadataRoute.Sitemap = []
 
   const teamPages: MetadataRoute.Sitemap = MLB_TEAMS.map(t => ({
     url: url(`/mlb/teams/${t.slug}`),
-    lastModified: now,
     changeFrequency: 'daily',
     priority: 0.7,
   }))

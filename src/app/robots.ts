@@ -17,6 +17,11 @@ export default function robots(): MetadataRoute.Robots {
           '/dev/',
           '/preferences',
           '/stats/player/',
+          '/share',
+          '/preview',
+          '/maintenance',
+          '/*/print',
+          '/*/share',
         ],
       },
       {
@@ -27,6 +32,7 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: [
       `${SITE_URL}/sitemap.xml`,
       `${SITE_URL}/players-sitemap.xml`,
+      `${SITE_URL}/news-sitemap.xml`,
     ],
   }
 }

@@ -12,6 +12,9 @@
 import { isProViewer } from '@/lib/require-pro'
 import { getPitcherPitchLog } from '@/lib/pitcher-pitch-log'
 import { getWhy, type WhyResult } from '@/lib/pitch-shape/diagnosis'
+import { getShapeGraphicData } from '@/lib/pitch-shape/graphic-data'
+import { toExportData } from '@/lib/pitch-shape/export-card'
+import type { ExportData } from '@/components/pitch-shape/ShapeExportCard'
 import { getPitchViewMonths, getLeagueBins, getPitcherPoints, getPitcherRepertoire, getPitcherSampleRows, searchPitchers } from '@/lib/pitch-shape/data'
 import { getMilbBoard, getResultsPayloadAround, getShapeBoard, type Board } from '@/lib/pitch-shape/results'
 import { getPitcherOverall, type Overall } from '@/lib/pitch-shape/overall'
@@ -379,4 +382,25 @@ export async function pitcherWhy(input: { id: number; type: string; level: strin
   if (!(await isProViewer())) return { ok: false, error: 'pro' }
   const half = num(input.half, 0.5, 2, 1), season = await latestMlbSeason()
   return { ok: true, why: await getWhy(id, season, input.type, half, half), season }
+}
+
+/** The X card is a Pro tool. The browser asks the server (the real subscriber session), so a hidden button is never the only gate. Nothing is shown to a viewer who is not Pro. */
+export async function canMakeShapeCard(): Promise<boolean> {
+  return isProViewer()
+}
+
+/**
+ * The data for the X card, for one pitcher's one pitch. Pro only, refused here on the server before anything is read (the button is not the gate). Same reads as the Lab page
+ * (graphic-data.ts), shaped by export-card.ts. null when a piece is missing: nothing is estimated.
+ */
+export async function shapeCardData(pitcherId: number, pitchType: string): Promise<ExportData | null | 'pro'> {
+  if (!(await isProViewer())) return 'pro'
+  if (!Number.isInteger(pitcherId) || pitcherId <= 0 || !(pitchType in PITCH_NAMES)) return null
+  try {
+    const g = await getShapeGraphicData(pitcherId, pitchType)
+    return g && g.pitchType === pitchType ? toExportData(g) : null
+  } catch (e) {
+    console.error('[shapeCardData] failed:', e instanceof Error ? e.message : e)
+    return null
+  }
 }

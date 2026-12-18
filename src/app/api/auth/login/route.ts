@@ -1,3 +1,4 @@
+import { publicUrl } from '@/lib/public-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { createLoginLink } from '@/lib/auth'
 import { loginLinkEmail } from '@/lib/email/auth'
@@ -12,6 +13,13 @@ import { log } from '@/lib/log'
 const Schema = z.object({
   email: z.string().email().toLowerCase().trim(),
 })
+
+export const dynamic = 'force-dynamic'
+
+const NO_STORE = {
+  'Cache-Control': 'private, no-store, no-cache, must-revalidate',
+  Pragma: 'no-cache',
+}
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req)
@@ -32,10 +40,10 @@ export async function POST(req: NextRequest) {
   }
   // The pop-up form asks for JSON so it can swap to "Check your email" without leaving the page.
   const reply = (query: string) => {
-    if (!wantsJson) return NextResponse.redirect(new URL(back(query), req.url), { status: 303 })
+    if (!wantsJson) return NextResponse.redirect(publicUrl(req, back(query)), { status: 303, headers: NO_STORE })
     const q = new URLSearchParams(query)
     const error = q.get('error')
-    return NextResponse.json(error ? { ok: false, error } : { ok: true }, { status: error ? 400 : 200 })
+    return NextResponse.json(error ? { ok: false, error } : { ok: true }, { status: error ? 400 : 200, headers: NO_STORE })
   }
 
   // === Turnstile gate ===

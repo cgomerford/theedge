@@ -18,7 +18,9 @@
 // against a few known relievers who also spot-started before trusting it for
 // the position filter.
 
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { createAdminClient } from '@/lib/supabase'
+import { withSavantCache } from '@/lib/savant-cache'
 import {
   getBatterSeasonStats,
   getBatterStatcast,
@@ -91,24 +93,48 @@ export async function getPitcherStatsTable(opts: {
                   // filtering out the position-player noise.
 }): Promise<StatsRow[]> {
   const minIp = opts.minIp ?? 3
-  const supa = createAdminClient()
-  let query = supa.from('pitcher_stats').select('*').eq('season', opts.season)
-  if (opts.teamId) query = query.eq('team_id', opts.teamId)
-
-  const { data, error } = await query
-  if (error) {
-    log.error('stats-data', 'pitcher_stats query failed', error)
-    return []
+  let rawRows: Record<string, any>[] = []
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const sql = opts.teamId
+        ? `SELECT * FROM public.pitcher_stats WHERE season = $1 AND team_id = $2 LIMIT 1500`
+        : `SELECT * FROM public.pitcher_stats WHERE season = $1 LIMIT 1500`
+      const params = opts.teamId ? [opts.season, opts.teamId] : [opts.season]
+      const res = await pool.query<Record<string, any>>(sql, params)
+      rawRows = res.rows.map(r => {
+        const coerced: Record<string, any> = { ...r }
+        for (const [k, v] of Object.entries(r)) {
+          if (typeof v === 'string' && v !== '' && k !== 'player_name' && k !== 'updated_at' && k !== 'tto_verified_at' && !isNaN(Number(v))) {
+            coerced[k] = Number(v)
+          }
+        }
+        return coerced
+      })
+    } catch (e) {
+      log.error('stats-data', 'Cloud SQL pitcher_stats query failed', e instanceof Error ? e.message : String(e))
+      return []
+    }
+  } else {
+    const supa = createAdminClient()
+    let query = supa.from('pitcher_stats').select('*').eq('season', opts.season)
+    if (opts.teamId) query = query.eq('team_id', opts.teamId)
+    const { data, error } = await query
+    if (error) {
+      log.error('stats-data', 'pitcher_stats query failed', error)
+      return []
+    }
+    rawRows = (data ?? []) as Record<string, any>[]
   }
 
-  let rows: StatsRow[] = (data ?? [])
-    .filter((r: any) => (r.innings_pitched ?? 0) >= minIp)
+  let rows: StatsRow[] = rawRows
+    .filter((r: any) => (Number(r.innings_pitched ?? 0)) >= minIp)
     .map((r: any) => ({
-      id: r.player_id,
+      id: Number(r.player_id),
       name: r.player_name,
       team: abbrevForTeamId(r.team_id),
-      teamId: r.team_id,
-      pos: (r.starts ?? 0) > 0 ? 'SP' : 'RP', // proxy — see file header note
+      teamId: Number(r.team_id),
+      pos: Number(r.starts ?? 0) > 0 ? 'SP' : 'RP', // proxy — see file header note
       age: null,
       stats: { ...r },
     }))
@@ -272,27 +298,33 @@ function blankStatcast(): BatterStatcast {
 }
 
 async function fetchSavantCSV(url: string): Promise<{ headers: string[]; lines: string[] } | null> {
-  try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/csv,*/*',
-      },
-    })
-    if (!res.ok) {
-      log.error('stats-data', `Savant CSV fetch failed: ${res.status} — ${url}`)
-      return null
-    }
-    const text = await res.text()
-    const lines = text.trim().split('\n')
-    if (lines.length < 2) return null
-    const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/"/g, ''))
-    return { headers, lines }
-  } catch (err) {
-    log.error('stats-data', 'Savant CSV fetch threw', err)
-    return null
-  }
+  return withSavantCache<{ headers: string[]; lines: string[] } | null>(
+    `stats-data-csv:v1:${url}`,
+    12 * 3600,
+    async () => {
+      try {
+        const res = await fetch(url, {
+          cache: 'no-store',
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/csv,*/*',
+          },
+        })
+        if (!res.ok) {
+          log.error('stats-data', `Savant CSV fetch failed: ${res.status} — ${url}`)
+          return null
+        }
+        const text = await res.text()
+        const lines = text.trim().split('\n')
+        if (lines.length < 2) return null
+        const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase().replace(/"/g, ''))
+        return { headers, lines }
+      } catch (err) {
+        log.error('stats-data', 'Savant CSV fetch threw', err)
+        return null
+      }
+    },
+  )
 }
 
 export async function getBatterStatcastBatch(

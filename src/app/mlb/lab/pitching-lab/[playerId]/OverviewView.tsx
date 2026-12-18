@@ -18,9 +18,11 @@ export default async function PitchingLabOverviewView({ playerId: rawId, level }
   const playerId = Number(rawId)
   const data = await getPlayerPageData(playerId)
   if (!data) notFound()
-  const o = await getPlayerOverview(data, level)
-  // The dashboard (approved mockup 2026-12-08) is MLB only: it needs an MLB season line. A chosen minor-league level keeps the old view.
-  const kpis = level ? null : await getPitcherKpis(playerId)
+  const [o, kpis] = await Promise.all([
+    getPlayerOverview(data, level),
+    // The dashboard (approved mockup 2026-12-08) is MLB only: it needs an MLB season line. A chosen minor-league level keeps the old view.
+    level ? Promise.resolve(null) : getPitcherKpis(playerId),
+  ])
 
   const base = labPath('pitching', playerId, data.identity.fullName)
   const club = MLB_TEAMS.find(t => t.id === data.identity.currentTeam?.id)

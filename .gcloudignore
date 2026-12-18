@@ -30,3 +30,6 @@
 *.parquet
 *.pkl
 *.joblib
+* 2.*
+* 3.*
+* 4.*

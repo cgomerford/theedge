@@ -51,6 +51,8 @@ import { mlb } from '@/lib/mlb-cockpit.server-fetch-allowed'
 import { teamLogoUrl } from '@/lib/mlb'
 import { pageMeta, noindex } from '@/lib/seo'
 import { fitDescription } from '@/lib/game-slug'
+import { latestMlbSeason } from '@/lib/pitch-shape/season'
+import Breadcrumbs from '@/components/Breadcrumbs'
 import { SportsTeamSchema, BreadcrumbSchema } from '@/components/StructuredData'
 
 export const revalidate = 300
@@ -75,11 +77,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const team = findTeamBySlug(slug)
   if (!team) return { title: 'Team not found', ...noindex() }
+  const season = await latestMlbSeason()   // the active data season (a calendar year would say the new year in January, before any of its data exists)
   const description = fitDescription(
-    `${team.name} 2026: MLB percentile rankings, record, run differential, batting and pitching leaders, transactions, MiLB affiliates, park index, and staff pitch mix.`,
+    `${team.name} ${season}: MLB percentile rankings, record, run differential, batting and pitching leaders, transactions, MiLB affiliates, park index, and staff pitch mix.`,
     ['Free account.'],
   )
-  return pageMeta({ title: `${team.name} 2026`, description, path: `/mlb/teams/${slug}` })
+  return pageMeta({ title: `${team.name} ${season}`, description, path: `/mlb/teams/${slug}`, image: { path: `/mlb/teams/${slug}/opengraph-image`, alt: `${team.name} on x9Lab` } })
 }
 
 const CREAM = '#FAF8F3'
@@ -329,17 +332,14 @@ export default async function TeamRoute({ params, searchParams }: Props) {
     whiteSpace: 'nowrap',
   }
 
+  // one list feeds both the BreadcrumbList JSON-LD and the visible trail, so they cannot disagree
+  const crumbs = [{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: team.name, path: `/mlb/teams/${slug}` }]
   return (
     <div style={{ minHeight: '100vh', background: CREAM, color: INK, overflowX: 'clip' }}>
       <SportsTeamSchema name={team.name} path={`/mlb/teams/${slug}`} />
-      <BreadcrumbSchema
-        items={[
-          { name: 'Home', path: '/' },
-          { name: 'MLB', path: '/mlb' },
-          { name: team.name, path: `/mlb/teams/${slug}` },
-        ]}
-      />
+      <BreadcrumbSchema items={crumbs} />
       <SiteHeader variant="page" />
+      <Breadcrumbs items={crumbs} />
 
       <main className="tm-shell" id="main-content">
         <style>{`

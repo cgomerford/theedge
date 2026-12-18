@@ -1,3 +1,4 @@
+import { publicUrl } from '@/lib/public-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
 import { preferencesLimit, getClientIp } from '@/lib/ratelimit'
@@ -8,7 +9,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req)
   const { success } = await preferencesLimit.limit(ip)
   if (!success) {
-    return NextResponse.redirect(new URL('/?error=rate-limit', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=rate-limit'), { status: 303 })
   }
 
   const formData = await req.formData()
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
   const teams = formData.getAll('teams') as string[]
 
   if (!token) {
-    return NextResponse.redirect(new URL('/?error=invalid-token', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=invalid-token'), { status: 303 })
   }
 
   const supa = createAdminClient()
@@ -46,8 +47,8 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     log.error('primary', 'Preferences save error', error)
-    return NextResponse.redirect(new URL('/?error=server', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=server'), { status: 303 })
   }
 
-  return NextResponse.redirect(new URL(`/preferences/${token}?saved=1`, req.url), { status: 303 })
+  return NextResponse.redirect(publicUrl(req, `/preferences/${token}?saved=1`), { status: 303 })
 }

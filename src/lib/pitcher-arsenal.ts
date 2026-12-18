@@ -11,6 +11,7 @@
  * Companion to hot-zones.ts. Same key shape (player_id, season, split).
  */
 
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { createAdminClient } from '@/lib/supabase'
 import { getBatterHotZones, type BatterHotZones, type ZoneCell } from '@/lib/hot-zones'
 import { cache } from 'react'
@@ -67,8 +68,34 @@ export const getPitcherZoneArsenal = cache(async function getPitcherZoneArsenal(
   playerId: number,
 ): Promise<Record<string, PitcherZoneArsenal>> {
   const season = new Date().getFullYear()
-  const supa = createAdminClient()
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const res = await pool.query<PitcherZoneArsenal>(
+        `SELECT player_id, player_name, team_id, season, split, total_pitches, arsenal
+         FROM public.pitcher_zone_arsenal
+         WHERE player_id = $1 AND season = $2
+         LIMIT 10`,
+        [playerId, season],
+      )
+      const result: Record<string, PitcherZoneArsenal> = {}
+      for (const row of res.rows) {
+        result[row.split] = {
+          ...row,
+          player_id: Number(row.player_id),
+          team_id: row.team_id == null ? null : Number(row.team_id),
+          season: Number(row.season),
+          total_pitches: Number(row.total_pitches ?? 0),
+        }
+      }
+      return result
+    } catch (e) {
+      console.error('[getPitcherZoneArsenal] DB error:', e instanceof Error ? e.message : e)
+      return {}
+    }
+  }
 
+  const supa = createAdminClient()
   const { data, error } = await supa
     .from('pitcher_zone_arsenal')
     .select('*')
@@ -77,7 +104,7 @@ export const getPitcherZoneArsenal = cache(async function getPitcherZoneArsenal(
 
   if (error || !data) return {}
 
-const result: Record<string, PitcherZoneArsenal> = {}
+  const result: Record<string, PitcherZoneArsenal> = {}
   for (const row of data) {
     result[row.split] = row as PitcherZoneArsenal
   }

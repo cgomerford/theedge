@@ -1283,7 +1283,7 @@ export default function HomeSaasClient({
               <span className="x9s-pill-dot" aria-hidden="true" />
               <span>My x9Lab · Personal MLB &amp; MiLB Analytics Desk</span>
             </div>
-            <h1 className="x9s-h1">Your personal MLB analytics desk.</h1>
+            <h1 className="x9s-h1">MLB Analytics, Statcast Leaderboards &amp; Pitch Shape Labs</h1>
             <p className="x9s-lead">
               Follow your players and clubs, get automatic Statcast alerts when pitch shape or contact quality shifts, and open every Pitching, Batting, and Pitch Shape Lab in one click.
             </p>

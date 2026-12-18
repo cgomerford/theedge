@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pitch Shape X Card (Portrait 4:5 v3) - x9Lab Mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #FAF8F3;
+      --card: #FFFFFF;
+      --sand: #F5F2EB;
+      --line: #ECE8E0;
+      --line-strong: #E2DDD3;
+      --ink: #231F1B;
+      --body: #5B5347;
+      --mute: #7B7266;
+      --faint: #9A9083;
+      --orange: #FF5722;
+      --orange-text: #C83B0E;
+      --orange-tint: #FFF4EF;
+      --orange-border: #F2D8CC;
+      --blue: #3F7CC4;
+      --blue-text: #245A99;
+      --stone: #B5AC9D;
+      --good: #1D9E75;
+      --good-text: #137959;
+      --bad: #D4533B;
+      --bad-text: #9E3119;
+      --bad-tint: #FBEAE4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Red Hat Display', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: #E8E3D9;
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .viewer-bar {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .viewer-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .viewer-title span {
+      color: var(--mute);
+      font-weight: 500;
+      margin-left: 8px;
+    }
+    .viewer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .v-btn {
+      appearance: none;
+      background: var(--sand);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--body);
+      cursor: pointer;
+    }
+    .v-btn.active {
+      background: var(--orange-tint);
+      border-color: var(--orange-border);
+      color: var(--orange-text);
+    }
+
+    .stage-wrap {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+    .stage-scale {
+      transform-origin: top center;
+      border: 1px solid var(--line-strong);
+    }
+
+    /* ============================================================
+       EXPORT ARTBOARD: 1080 x 1350 (4:5 Portrait for X)
+       ============================================================ */
+    .artboard {
+      width: 1080px;
+      height: 1350px;
+      background: var(--cream);
+      color: var(--ink);
+      padding: 32px 38px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kicker {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--orange-text);
+    }
+    .brand {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .brand span {
+      color: var(--orange);
+    }
+    .headline-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .player-title {
+      font-size: 58px;
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+    .player-title .pitch-orange {
+      color: var(--orange);
+    }
+    .verdict-tag {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--bad-text);
+      background: var(--bad-tint);
+      border: 1px solid #F2CBC2;
+      border-radius: 6px;
+      padding: 6px 14px;
+      white-space: nowrap;
+      align-self: center;
+    }
+    .subline {
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--body);
+    }
+    .subline strong {
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    /* Shared editorial card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .card-kicker {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--orange-text);
+    }
+    .card-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mute);
+    }
+
+    /* Top Hero Row: Whiff Map (Left) + Pitching Lab ReleaseFigure & Specs (Right) */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 446px 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .map-canvas-wrap {
+      width: 408px;
+      height: 408px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #ECEAE3;
+    }
+    .map-caption {
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--body);
+    }
+    .map-caption strong {
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    /* Right hero card: ReleaseFigure (top) + 4 MeasureTiles (bottom) */
+    .release-wrap {
+      display: grid;
+      grid-template-columns: 274px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .release-svg-box {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 8px 4px;
+    }
+    .release-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .r-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .r-stat-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--mute);
+    }
+    .r-stat-val {
+      font-size: 23px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--ink);
+    }
+    .r-stat-val span {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--orange-text);
+      margin-left: 4px;
+    }
+    .r-stat-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--body);
+      line-height: 1.25;
+    }
+
+    /* MeasureTile 2x2 grid (Velocity, Ride vs exp, Run vs exp, Approach Angle) */
+    .measures-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 18px;
+      flex: 1;
+      align-content: space-between;
+    }
+    .measure-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .m-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .m-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mute);
+    }
+    .m-delta {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--orange-text);
+    }
+    .m-delta.muted {
+      color: var(--mute);
+      font-weight: 600;
+    }
+    .m-val {
+      font-size: 27px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .m-val small {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--body);
+      margin-left: 2px;
+    }
+    .m-bar-row {
+      display: grid;
+      grid-template-columns: 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      margin-top: 2px;
+    }
+    .m-track {
+      height: 8px;
+      background: #EDEAE2;
+      border-radius: 4px;
+      position: relative;
+    }
+    .m-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--orange);
+    }
+    .m-fill.low {
+      background: var(--blue);
+    }
+    .m-mid-tick {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: var(--stone);
+      border-radius: 1px;
+    }
+    .m-pct {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    /* Middle Card: Exact PairLine Dumbbell Dot-Plots */
+    .pair-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--body);
+    }
+    .pl-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pl-dot-him {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--orange);
+      display: inline-block;
+    }
+    .pl-dot-shape {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2.5px solid var(--ink);
+      background: var(--card);
+      display: inline-block;
+    }
+    .pl-tick-lg {
+      width: 3px;
+      height: 12px;
+      background: var(--stone);
+      display: inline-block;
+    }
+
+    .pair-rows {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 28px;
+    }
+    .pair-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .pr-label {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .pr-nums {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--mute);
+      white-space: nowrap;
+    }
+    .pr-nums .him-val {
+      font-weight: 900;
+      color: var(--bad-text);
+    }
+    .pr-nums .him-val.good {
+      color: var(--good-text);
+    }
+    .pr-nums .shape-val {
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .dumbbell {
+      position: relative;
+      height: 20px;
+      display: flex;
+      align-items: center;
+    }
+    .db-rail {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #E5E0D5;
+    }
+    .db-span {
+      position: absolute;
+      height: 6px;
+      border-radius: 3px;
+      background: #E79C88;
+    }
+    .db-span.good {
+      background: #8BCAB4;
+    }
+    .db-league {
+      position: absolute;
+      width: 3px;
+      height: 14px;
+      background: #B5AC9D;
+      transform: translateX(-50%);
+    }
+    .db-shape {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 3px solid var(--ink);
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+    .db-him {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--orange);
+      transform: translateX(-50%);
+      z-index: 3;
+    }
+
+    /* Bottom Split: Season Shape Trends (Left) + Why the Line Lags (Right) */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 446px 1fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .trend-charts {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+    }
+    .trend-block {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .trend-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .trend-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .trend-delta {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--orange-text);
+    }
+    .trend-delta.good {
+      color: var(--good-text);
+    }
+
+    .why-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      flex: 1;
+    }
+    .why-row {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .why-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .why-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .why-delta {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--bad-text);
+      white-space: nowrap;
+    }
+    .why-delta.help {
+      color: var(--good-text);
+    }
+    .why-desc {
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.32;
+      color: var(--body);
+    }
+
+    /* Footer */
+    .card-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 2px solid var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .footer-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .footer-handle {
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--orange);
+    }
+  </style>
+</head>
+<body>
+  <div class="viewer-bar">
+    <div class="viewer-title">
+      Pitch Shape Portrait X Card (v3) <span>Whiff Map + Pitching Lab ReleaseFigure + Dumbbell Plots + Monthly Trends + Why Line Lags</span>
+    </div>
+    <div class="viewer-controls">
+      <button class="v-btn active" id="btn-hart" onclick="loadProfile('kyleHartST')">Kyle Hart Sweeper (LHP)</button>
+      <button class="v-btn" id="btn-miller" onclick="loadProfile('bryceMillerFF')">Bryce Miller Four-Seam (RHP)</button>
+      <span style="color: #E2DDD3;">|</span>
+      <button class="v-btn active" id="btn-fit" onclick="setScale(0.66)">Desktop Fit</button>
+      <button class="v-btn" id="btn-100" onclick="setScale(1)">Full 1080px</button>
+      <button class="v-btn" id="btn-phone" onclick="setScale(0.36)">Phone X Feed (390px)</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage-scale" id="stageScale" style="transform: scale(0.66);">
+      <div class="artboard" id="artboard">
+        <!-- Header -->
+        <header class="header">
+          <div class="header-top">
+            <div class="kicker" id="kickerText">PITCH SHAPE LAB · LHP · SD · 2026</div>
+            <div class="brand">x9<span>Lab</span></div>
+          </div>
+          <div class="headline-row">
+            <h1 class="player-title"><span id="playerName">Kyle Hart's</span> <span class="pitch-orange" id="pitchName">sweeper</span></h1>
+            <div class="verdict-tag" id="verdictTag">Results behind his shape</div>
+          </div>
+          <div class="subline" id="subline"></div>
+        </header>
+
+        <!-- Hero Row: Iconic League Whiff Map (Left) + Real Pitching Lab ReleaseFigure & Specs (Right) -->
+        <section class="hero-grid">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-kicker" id="mapKicker">WHERE IT SITS AMONG LEAGUE SWEEPERS</div>
+              <div class="card-sub" id="mapSample">n = 284</div>
+            </div>
+            <div class="map-canvas-wrap">
+              <canvas id="whiffCanvas" width="408" height="408"></canvas>
+            </div>
+            <div class="map-caption">
+              <strong>Orange:</strong> hitters miss more than average. <strong>Blue-grey:</strong> fewer. Dots are his pitches, <strong>ring</strong> is his average.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-kicker" id="specsKicker">RELEASE ANGLE &amp; SHAPE VS LEAGUE</div>
+            </div>
+
+            <!-- Real Pitching Lab ReleaseFigure (exact PITCHER_TRACE geometry from ArsenalCharts.tsx) -->
+            <div class="release-wrap">
+              <div class="release-svg-box">
+                <svg id="releaseFigureSvg" width="100%" style="display: block;"></svg>
+              </div>
+              <div class="release-stats" id="releaseStats"></div>
+            </div>
+
+            <!-- 4 Signature MeasureTiles -->
+            <div class="measures-grid" id="measuresGrid"></div>
+          </div>
+        </section>
+
+        <!-- Middle Card: Exact Kyle Hart PairLine Dumbbell Dot-Plots (2x2 clean grid) -->
+        <section class="card">
+          <div class="card-head" style="margin-bottom: 10px;">
+            <div class="card-kicker">HIS RESULTS VS PITCHES SHAPED LIKE HIS</div>
+            <div class="pair-legend">
+              <span class="pl-item"><i class="pl-dot-him"></i> Him</span>
+              <span class="pl-item"><i class="pl-dot-shape"></i> His shape</span>
+              <span class="pl-item"><i class="pl-tick-lg"></i> League</span>
+            </div>
+          </div>
+          <div class="pair-rows" id="pairRows"></div>
+        </section>
+
+        <!-- Bottom Row: Monthly Shape Trends (Left) + Why the Line Lags (Right) -->
+        <section class="bottom-grid">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-kicker">SEASON SHAPE TREND</div>
+              <div class="card-sub" id="trendMeta">Apr to Sep · Monthly avg</div>
+            </div>
+            <div class="trend-charts" id="trendCharts"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-kicker">What could be the reason?</div>
+              <div class="card-sub" id="whyMeta">Reliability R = 0.64</div>
+            </div>
+            <div class="why-list" id="whyList"></div>
+          </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="card-footer">
+          <div class="footer-text">Built on public game data. Independent, not affiliated with MLB.</div>
+          <div class="footer-handle">@x9LabHQ</div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Exact PITCHER_TRACE from src/components/pitching-lab/dashboard/pitcherTrace.ts
+    const PITCHER_TRACE = {
+      body: 'M249.0 201.7C252.5 201.0 252.5 201.0 256.0 201.3C259.5 201.7 266.3 202.8 270.0 203.9C273.7 204.9 275.4 205.8 278.0 207.5C280.6 209.1 283.5 211.3 285.5 213.6C287.5 215.9 288.4 216.4 290.0 221.0C291.6 225.6 294.4 235.4 295.2 241.0C296.0 246.6 293.9 251.8 294.5 254.7C295.2 257.6 297.1 257.8 299.0 258.5C300.9 259.1 292.3 260.7 306.0 258.7C319.7 256.7 363.2 248.5 381.0 246.4C398.8 244.3 406.1 245.6 413.0 246.0C419.9 246.4 419.9 246.9 422.5 249.1C425.2 251.2 427.9 253.2 428.9 259.0C429.9 264.8 430.0 275.5 428.5 284.0C427.0 292.5 421.7 300.0 420.0 310.0C418.3 320.0 417.9 332.3 418.0 344.0C418.1 355.7 418.4 363.5 420.6 380.0C422.8 396.5 429.3 428.3 431.4 443.0C433.5 457.7 432.6 454.0 433.0 468.0C433.4 482.0 434.5 504.0 434.0 527.0C433.5 550.0 431.2 591.5 430.1 606.0C429.1 620.5 428.8 611.3 427.5 614.0C426.2 616.7 427.2 617.0 422.3 621.9C417.4 626.9 402.8 639.2 398.1 643.7C393.4 648.3 394.7 644.8 394.1 649.1C393.6 653.5 395.2 663.2 394.8 670.0C394.4 676.8 392.9 684.7 391.7 690.0C390.5 695.3 389.3 699.0 387.5 701.9C385.7 704.7 384.0 706.2 380.9 707.3C377.8 708.3 381.0 707.9 369.0 708.0C357.0 708.1 319.9 708.2 309.0 708.0C298.1 707.8 304.9 707.7 303.4 706.9C301.9 706.2 300.7 704.9 300.0 703.5C299.3 702.2 299.2 700.9 299.4 699.0C299.6 697.1 298.2 697.3 301.3 692.0C304.5 686.7 315.1 673.2 318.3 667.0C321.5 660.8 321.0 663.2 320.5 655.0C320.0 646.8 319.8 638.5 315.3 618.0C310.9 597.5 298.7 555.0 293.6 532.0C288.5 509.0 287.6 494.5 284.9 480.0C282.1 465.5 279.4 451.7 277.1 445.1C274.8 438.5 273.1 440.8 271.0 440.3C268.9 439.8 266.5 440.5 264.3 442.1C262.2 443.7 260.3 445.4 257.9 450.0C255.5 454.6 252.7 465.2 249.9 469.5C247.0 473.9 244.0 474.9 241.0 476.3C238.0 477.6 234.7 477.8 232.0 477.6C229.3 477.4 227.2 476.3 225.1 475.0C223.0 473.7 222.5 475.9 219.5 469.9C216.5 463.9 209.3 445.5 207.1 439.0C204.8 432.5 206.0 448.5 206.0 431.0C206.0 413.5 205.6 355.2 206.9 334.0C208.3 312.8 210.7 312.8 214.1 304.0C217.5 295.2 224.9 285.8 227.4 281.0C229.9 276.2 231.3 281.0 229.1 275.0C227.0 269.0 216.9 252.2 214.4 245.0C211.9 237.8 213.5 235.8 214.0 232.0C214.5 228.2 215.3 225.6 217.3 222.0C219.4 218.4 223.5 213.3 226.4 210.5C229.3 207.8 231.2 206.9 235.0 205.4C238.8 203.9 245.5 202.3 249.0 201.7Z',
+      shadow: 'M249.0 201.7C252.5 201.0 253.0 201.1 256.0 201.3C259.0 201.6 264.5 202.6 267.0 203.2C269.5 203.8 270.2 204.4 271.3 205.1C272.3 205.9 273.1 206.2 273.4 207.7C273.7 209.1 274.3 210.4 273.1 214.0C271.8 217.6 267.2 224.7 265.8 229.0C264.4 233.3 265.6 236.3 264.9 240.0C264.1 243.7 261.9 248.0 261.4 251.0C260.9 254.0 259.3 252.7 261.8 258.0C264.3 263.3 271.4 275.8 276.4 283.0C281.4 290.2 288.4 295.8 291.7 301.0C295.0 306.2 293.9 311.2 296.1 314.3C298.4 317.5 303.1 318.2 305.0 319.9C306.9 321.5 307.3 321.7 307.6 324.1C307.9 326.4 307.7 330.8 306.9 334.0C306.1 337.2 303.6 341.3 302.9 343.5C302.1 345.6 302.3 345.9 302.5 347.0C302.8 348.1 302.9 348.9 304.5 350.1C306.1 351.4 310.7 353.1 312.2 354.5C313.7 355.8 313.6 356.6 313.5 358.1C313.3 359.7 313.0 361.5 311.5 363.7C310.0 366.0 305.9 369.7 304.4 371.7C302.9 373.8 302.7 371.8 302.4 376.0C302.1 380.2 302.2 392.6 302.8 396.9C303.4 401.3 303.7 400.7 305.7 402.1C307.7 403.4 312.6 404.1 314.7 405.0C316.9 405.9 317.2 405.7 318.7 407.7C320.2 409.7 323.1 414.1 323.8 417.0C324.5 419.9 324.9 421.8 323.1 424.9C321.2 428.1 314.5 433.1 312.6 435.7C310.7 438.4 311.0 438.9 311.5 441.0C312.0 443.1 313.2 446.2 315.7 448.3C318.2 450.3 324.2 452.0 326.4 453.4C328.6 454.8 328.5 455.2 328.8 456.4C329.1 457.6 329.6 458.5 328.1 460.9C326.7 463.2 321.7 468.2 320.3 470.5C318.9 472.9 318.8 471.8 319.7 475.0C320.5 478.2 323.7 484.8 325.2 490.0C326.7 495.2 326.9 500.5 328.9 506.0C330.9 511.5 335.9 519.2 337.3 523.0C338.7 526.8 337.9 526.2 337.3 529.0C336.6 531.8 334.0 537.4 333.4 540.0C332.8 542.6 331.8 542.4 333.5 544.3C335.3 546.3 341.6 548.6 343.8 551.7C346.0 554.8 346.4 559.6 346.7 563.0C347.0 566.4 346.7 568.5 345.5 572.0C344.3 575.5 340.3 580.3 339.5 584.3C338.8 588.3 341.2 592.1 341.0 596.0C340.8 599.9 338.5 605.1 338.3 607.6C338.1 610.1 338.6 609.3 339.7 610.8C340.9 612.3 344.1 614.4 345.3 616.4C346.6 618.4 347.4 617.1 347.3 623.0C347.3 628.9 344.6 644.0 344.9 652.0C345.2 660.0 349.3 664.8 349.1 671.0C348.9 677.2 344.5 685.2 343.8 689.0C343.1 692.8 343.8 691.8 344.7 694.0C345.7 696.2 348.4 700.0 349.3 701.9C350.2 703.9 350.3 704.7 350.1 705.6C350.0 706.5 349.4 706.9 348.5 707.3C347.7 707.7 350.9 707.9 345.0 708.0C339.1 708.1 319.3 708.0 313.0 708.0C306.7 708.0 308.7 708.1 307.0 707.7C305.3 707.4 303.8 706.8 302.7 706.1C301.6 705.4 300.9 704.7 300.4 703.5C299.9 702.4 299.0 701.6 299.5 699.0C300.0 696.4 300.5 693.0 303.5 688.0C306.4 683.0 314.4 673.2 317.1 669.0C319.9 664.8 319.4 665.3 319.9 663.0C320.5 660.7 320.9 660.3 320.5 655.0C320.1 649.7 318.5 637.8 317.5 631.0C316.5 624.2 318.5 631.2 314.4 614.0C310.3 596.8 298.7 555.7 292.7 528.0C286.8 500.3 281.3 462.1 278.5 448.0C275.7 433.9 276.9 444.6 275.9 443.5C275.0 442.3 274.0 441.5 272.9 441.0C271.7 440.5 270.3 440.1 269.0 440.2C267.7 440.3 267.0 440.0 265.2 441.5C263.4 442.9 260.6 445.1 258.5 449.0C256.4 452.9 254.3 461.3 252.6 465.0C250.9 468.7 250.5 469.2 248.4 471.1C246.3 473.1 242.7 475.5 240.0 476.5C237.3 477.6 234.6 477.8 232.0 477.5C229.4 477.1 226.4 476.0 224.1 474.4C221.8 472.8 220.9 473.2 218.3 468.0C215.6 462.8 210.3 448.7 208.3 443.0C206.3 437.3 206.6 450.7 206.2 434.0C205.8 417.3 205.9 359.7 206.0 343.0C206.1 326.3 205.6 340.5 206.9 334.0C208.3 327.5 210.7 312.8 214.1 304.0C217.5 295.2 224.9 285.8 227.4 281.0C229.9 276.2 229.1 276.8 229.1 275.0C229.2 273.2 230.2 275.0 227.8 270.0C225.4 265.0 216.8 251.3 214.5 245.0C212.2 238.7 213.5 235.8 214.0 232.0C214.5 228.2 215.3 225.6 217.3 222.0C219.4 218.4 223.5 213.4 226.4 210.6C229.3 207.8 231.2 207.0 235.0 205.5C238.8 204.0 245.5 202.4 249.0 201.7Z',
+      limbs: 'M214 248 Q256 254 300 247 M207 436 Q234 441 262 436 M262 386 Q267 412 264 440 M300 404 Q356 396 414 399 M302 411 Q357 403 414 406 M350 500 Q352 560 358 622',
+      FOOT: { x: 342, y: 708 },
+      SHOULDER: { x: 418, y: 262 },
+      armOnRight: true
+    };
+
+    const PROFILES = {
+      kyleHartST: {
+        kicker: 'PITCH SHAPE LAB · LHP · SD · 2026',
+        name: "Kyle Hart's",
+        pitch: 'sweeper',
+        verdict: 'Results behind his shape',
+        subline: 'He allows <strong>0.52 more runs per 100</strong> sweepers than league sweepers with this shape, despite 90th-percentile velocity and low-slot sweep.',
+        mapKicker: 'WHERE IT SITS AMONG LEAGUE SWEEPERS',
+        mapSample: 'n = 284 pitches',
+        specsKicker: 'RELEASE POINT, ANGLES & SHAPE · PERCENTILE',
+        throws: 'L',
+        release: {
+          code: 'ST',
+          short: 'Sweeper',
+          x: 2.35,      // catcher view: LHP on 1B side (+x)
+          z: 5.35,      // ft high
+          arm: 28,      // deg
+          ext: 6.7,     // ft
+          color: '#FF5722',
+          others: [
+            { code: 'FF', x: 2.15, z: 5.52, color: '#8C6D46' },
+            { code: 'CH', x: 2.28, z: 5.25, color: '#1D9E75' }
+          ]
+        },
+        releaseStats: [
+          { label: 'ARM SLOT', val: '28°', tag: 'Low 3/4', sub: '10° lower than MLB sweeper avg (38°)' },
+          { label: 'RELEASE POINT', val: '5.4 ft', tag: '6.7 ft ext', sub: 'Releases within 4.1 in of fastball' },
+          { label: 'SLOT-ADJUSTED BREAK', val: '-2.4 in', tag: 'extra sweep', sub: 'More horizontal sweep than his slot predicts' }
+        ],
+        measures: [
+          { label: 'VELOCITY', val: '83.2', unit: 'mph', delta: '+2.3 vs MLB', deltaMuted: false, pct: 90, tier: 'mid' },
+          { label: 'RIDE (IVB)', val: '+1.3', unit: 'in', delta: '+0.4" vs slot', deltaMuted: true, pct: 63, tier: 'mid' },
+          { label: 'RUN (HB)', val: '-16.3', unit: 'in', delta: '-2.4" vs slot', deltaMuted: false, pct: 23, tier: 'low' },
+          { label: 'APPROACH (HAA)', val: '-3.1°', unit: '', delta: 'Wide late plane', deltaMuted: false, pct: 86, tier: 'mid' }
+        ],
+        pairs: [
+          { label: 'Runs saved per 100', himText: '-0.35', shapeText: '+0.91', himGood: false, himPos: 24, shapePos: 86, leaguePos: 42 },
+          { label: 'wOBA', himText: '.323', shapeText: '.259', himGood: false, himPos: 86, shapePos: 26, leaguePos: 39 },
+          { label: 'xwOBA', himText: '.285', shapeText: '.258', himGood: false, himPos: 76, shapePos: 34, leaguePos: 29 },
+          { label: 'Whiffs per swing', himText: '23.8%', shapeText: '27.7%', himGood: false, himPos: 27, shapePos: 85, leaguePos: 65 }
+        ],
+        trends: [
+          {
+            label: 'Velocity (mph)',
+            delta: 'Apr 81.8 -> Sep 84.1 (+2.3)',
+            deltaGood: true,
+            months: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+            values: [81.8, 82.4, 83.0, 83.4, 83.8, 84.1],
+            leagueAvg: 80.9,
+            unit: ''
+          },
+          {
+            label: 'Horizontal Sweep (in)',
+            delta: 'Apr -14.6 -> Sep -17.2 (+2.6" sweep)',
+            deltaGood: true,
+            months: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+            values: [14.6, 15.1, 16.0, 16.4, 16.9, 17.2],
+            leagueAvg: 13.8,
+            unit: '"'
+          }
+        ],
+        whyMeta: 'Reliability R = 0.64 · Matched on velo, arm angle, ride and run',
+        why: [
+          { title: 'Contact Luck (wOBA - xwOBA)', delta: '-0.54 / 100', cls: '', desc: 'Hitters posted a .323 wOBA despite a .285 xwOBA on batted balls, a 38-point gap above expected contact.' },
+          { title: 'Zone Target & Heart Misses', delta: '-0.48 / 100', cls: '', desc: 'Heart-of-zone rate is 6.1 pts higher than matched sweepers, costing whiffs on glove-side edges.' },
+          { title: 'Late-Season Shape Gain', delta: 'Shape Asset', cls: 'help', desc: 'Added +2.3 mph and +2.6 in of sweep from April to September while maintaining a 28° low slot.' }
+        ],
+        map: {
+          avgX: 0.50, avgY: 0.50, seed: 42,
+          hotZones: [
+            { x: 0.84, y: 0.80, r: 0.28, w: 1.0 },
+            { x: 0.80, y: 0.14, r: 0.26, w: 0.72 },
+            { x: 0.25, y: 0.62, r: 0.15, w: 0.42 }
+          ],
+          coldZones: [
+            { x: 0.46, y: 0.64, r: 0.26, w: -0.92 },
+            { x: 0.44, y: 0.38, r: 0.22, w: -0.68 },
+            { x: 0.24, y: 0.72, r: 0.18, w: -0.62 }
+          ]
+        }
+      },
+      bryceMillerFF: {
+        kicker: 'PITCH SHAPE LAB · RHP · SEA · 2026',
+        name: "Bryce Miller's",
+        pitch: 'four-seam',
+        verdict: 'Results behind his shape',
+        subline: 'He saves <strong>1.30 fewer runs per 100</strong> four-seamers than matched shapes, even with +2.6 in of extra ride for his low 30° arm slot.',
+        mapKicker: 'WHERE IT SITS AMONG LEAGUE FOUR-SEAMS',
+        mapSample: 'n = 612 pitches',
+        specsKicker: 'RELEASE POINT, ANGLES & SHAPE · PERCENTILE',
+        throws: 'R',
+        release: {
+          code: 'FF',
+          short: '4-Seam',
+          x: -2.25,     // catcher view: RHP on 3B side (-x)
+          z: 5.20,
+          arm: 30,
+          ext: 7.1,
+          color: '#FF5722',
+          others: [
+            { code: 'SL', x: -2.18, z: 5.10, color: '#3F7CC4' },
+            { code: 'FS', x: -2.30, z: 5.26, color: '#1D9E75' }
+          ]
+        },
+        releaseStats: [
+          { label: 'ARM SLOT', val: '30°', tag: 'Low 3/4', sub: '11° lower than MLB four-seam avg (41°)' },
+          { label: 'RELEASE POINT', val: '5.2 ft', tag: '7.1 ft ext', sub: '4.9 in cluster across main pitches' },
+          { label: 'SLOT-ADJUSTED RIDE', val: '+2.6 in', tag: 'above exp', sub: 'Flat -4.2° VAA plays up at top of zone' }
+        ],
+        measures: [
+          { label: 'VELOCITY', val: '95.6', unit: 'mph', delta: '+1.4 vs MLB', deltaMuted: false, pct: 81, tier: 'mid' },
+          { label: 'RIDE (IVB)', val: '+17.8', unit: 'in', delta: '+2.6" vs slot', deltaMuted: false, pct: 92, tier: 'mid' },
+          { label: 'RUN (HB)', val: '+9.4', unit: 'in', delta: '-1.8" vs slot', deltaMuted: true, pct: 61, tier: 'mid' },
+          { label: 'APPROACH (VAA)', val: '-4.2°', unit: '', delta: 'Flat top plane', deltaMuted: false, pct: 90, tier: 'mid' }
+        ],
+        pairs: [
+          { label: 'Runs saved per 100', himText: '+0.40', shapeText: '+1.70', himGood: false, himPos: 34, shapePos: 86, leaguePos: 26 },
+          { label: 'wOBA', himText: '.338', shapeText: '.294', himGood: false, himPos: 84, shapePos: 32, leaguePos: 54 },
+          { label: 'xwOBA', himText: '.289', shapeText: '.296', himGood: true, himPos: 28, shapePos: 38, leaguePos: 58 },
+          { label: 'Whiffs per swing', himText: '27.4%', shapeText: '25.8%', himGood: true, himPos: 84, shapePos: 74, leaguePos: 40 }
+        ],
+        trends: [
+          {
+            label: 'Velocity (mph)',
+            delta: 'Apr 94.8 -> Sep 96.3 (+1.5)',
+            deltaGood: true,
+            months: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+            values: [94.8, 95.1, 95.4, 95.7, 96.0, 96.3],
+            leagueAvg: 94.2,
+            unit: ''
+          },
+          {
+            label: 'Induced Vertical Break (in)',
+            delta: 'Apr 16.9 -> Sep 18.4 (+1.5" ride)',
+            deltaGood: true,
+            months: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+            values: [16.9, 17.2, 17.5, 17.9, 18.1, 18.4],
+            leagueAvg: 15.8,
+            unit: '"'
+          }
+        ],
+        whyMeta: 'Reliability R = 0.74 · Matched on velo, arm angle, ride and run',
+        why: [
+          { title: 'Batted-Ball Luck (wOBA - xwOBA)', delta: '-0.82 / 100', cls: '', desc: 'Actual .338 wOBA sits 49 points above his .289 xwOBA, driving most of the run-value gap.' },
+          { title: 'Heart-of-Zone Misses', delta: '-0.46 / 100', cls: '', desc: '34.2% heart rate vs 27.8% for matched shapes; elevated misses leave room for loud contact.' },
+          { title: 'Rising Ride & Flat VAA', delta: 'Shape Asset', cls: 'help', desc: 'Ride climbed +1.5 in across the season from a 30° slot, driving a 27.4% whiff rate.' }
+        ],
+        map: {
+          avgX: 0.62, avgY: 0.28, seed: 99,
+          hotZones: [
+            { x: 0.60, y: 0.22, r: 0.30, w: 1.0 },
+            { x: 0.42, y: 0.18, r: 0.24, w: 0.78 }
+          ],
+          coldZones: [
+            { x: 0.54, y: 0.72, r: 0.30, w: -0.95 },
+            { x: 0.28, y: 0.56, r: 0.22, w: -0.70 }
+          ]
+        }
+      }
+    };
+
+    function seededRand(seed) {
+      let s = seed;
+      return () => {
+        s = (s * 1664525 + 1013904223) % 4294967296;
+        return s / 4294967296;
+      };
+    }
+
+    // Exact ReleaseFigure geometry from src/components/pitching-lab/dashboard/ArsenalCharts.tsx
+    function renderReleaseFigure(rel, throwsHand) {
+      const svg = document.getElementById('releaseFigureSvg');
+      const width = 260;
+      const X0 = -4.5, X1 = 4.5, Z1 = 8, mL = 24, mB = 20, mT = 6;
+      const k = (width - mL - 6) / (X1 - X0);
+      const plotH = Z1 * k;
+      const height = Math.round(plotH + mB + mT);
+      const px = x => mL + (x - X0) * k;
+      const pz = z => mT + (Z1 - z) * k;
+
+      const FOOT_Z = 0.95;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const g = throwsHand === 'R' ? 1 : -1;
+      const a = (rel.arm * Math.PI) / 180;
+      const Sraw = { x: rel.x + g * 2.1 * Math.cos(a), z: rel.z - 2.1 * Math.sin(a) };
+      const span = PITCHER_TRACE.FOOT.y - PITCHER_TRACE.SHOULDER.y;
+      const f = clamp(Sraw.z - FOOT_Z, 2.8, 5) / span;
+      const S = { x: Sraw.x, z: FOOT_Z + span * f };
+
+      const sx = px(S.x), sy = pz(S.z);
+      const hx = px(rel.x), hy = pz(rel.z);
+      const ballR = Math.max(6, 0.17 * k);
+      const jointR = Math.max(5, 0.22 * k);
+
+      const figScaleX = (PITCHER_TRACE.armOnRight ? -g : g) * f * k;
+      const figTransform = `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) scale(${figScaleX.toFixed(4)} ${(f * k).toFixed(4)}) translate(${-PITCHER_TRACE.SHOULDER.x} ${-PITCHER_TRACE.SHOULDER.y})`;
+
+      function beamPts(bx, by) {
+        const L = Math.hypot(bx - sx, by - sy) || 1;
+        const nx = -(by - sy) / L, ny = (bx - sx) / L;
+        const r1 = jointR * 0.8, r2 = ballR * 0.85;
+        return `${sx + nx * r1},${sy + ny * r1} ${bx + nx * r2},${by + ny * r2} ${bx - nx * r2},${by - ny * r2} ${sx - nx * r1},${sy - ny * r1}`;
+      }
+
+      // Arm-slot label along shoulder -> hand line
+      const slotText = `${Math.round(rel.arm)}° arm slot · ${rel.short}`;
+      let ang = (Math.atan2(hy - sy, hx - sx) * 180) / Math.PI;
+      if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
+      const ll = Math.hypot(hx - sx, hy - sy) || 1;
+      let ox = -(hy - sy) / ll, oy = (hx - sx) / ll;
+      if (oy > 0) { ox = -ox; oy = -oy; }
+      const dx = (hx - sx) / ll, dy = (hy - sy) / ll;
+      const tw = slotText.length * 5.0;
+      const back = Math.max(ll / 2, ballR + 4 + tw / 2);
+      const lx = hx - dx * back + ox * (ballR + 5);
+      const ly = hy - dy * back + oy * (ballR + 5);
+
+      let out = '';
+      // Grid lines (0, 2, 4, 6, 8 ft)
+      [0, 2, 4, 6, 8].forEach(z => {
+        out += `<line x1="${mL}" x2="${width - 6}" y1="${pz(z)}" y2="${pz(z)}" stroke="#ECE8E0" stroke-width="1" />`;
+        out += `<text x="${mL - 5}" y="${pz(z) + 3}" font-size="9.5" fill="#7B7266" text-anchor="end">${z}</text>`;
+      });
+      out += `<text x="${mL + 4}" y="${pz(8) + 11}" font-size="8.5" fill="#9A9083">ft high</text>`;
+      out += `<defs><clipPath id="rf-clip"><rect x="${mL}" y="${mT}" width="${width - 6 - mL}" height="${plotH}" /></clipPath></defs>`;
+
+      // Mound & rubber
+      out += `<path d="M${px(X0)},${pz(0)} Q${px(-2.6)},${pz(0.85)} ${px(0)},${pz(0.85)} Q${px(2.6)},${pz(0.85)} ${px(X1)},${pz(0)} Z" fill="#F1ECE2" stroke="#E2DDD3" />`;
+      out += `<rect x="${px(-1)}" y="${pz(FOOT_Z)}" width="${2 * k}" height="${0.12 * k + 2}" fill="#FFFFFF" stroke="#B5AC9D" />`;
+
+      // Traced pitcher silhouette
+      out += `<g clip-path="url(#rf-clip)">`;
+      out += `<g transform="${figTransform}">`;
+      out += `<path d="${PITCHER_TRACE.body}" fill="#EFEAE0" />`;
+      out += `<path d="${PITCHER_TRACE.shadow}" fill="#B5AC9D" fill-opacity="0.42" />`;
+      out += `<path d="${PITCHER_TRACE.limbs}" fill="none" stroke="#5B5347" stroke-opacity="0.5" stroke-width="1" stroke-linecap="round" vector-effect="non-scaling-stroke" />`;
+      out += `<path d="${PITCHER_TRACE.body}" fill="none" stroke="#5B5347" stroke-opacity="0.8" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />`;
+      out += `</g>`;
+
+      // Secondary pitch beams (subtle) + primary pitch beam
+      rel.others.forEach(o => {
+        out += `<polygon points="${beamPts(px(o.x), pz(o.z))}" fill="#EFEAE0" fill-opacity="0.45" stroke="#5B5347" stroke-opacity="0.22" stroke-width="1" />`;
+      });
+      out += `<polygon points="${beamPts(hx, hy)}" fill="#EFEAE0" fill-opacity="0.88" stroke="#5B5347" stroke-opacity="0.72" stroke-width="1.2" stroke-linejoin="round" />`;
+      out += `<circle cx="${sx}" cy="${sy}" r="${jointR}" fill="#EFEAE0" stroke="#5B5347" stroke-opacity="0.8" stroke-width="1.5" />`;
+      out += `<line x1="${sx}" y1="${sy}" x2="${hx}" y2="${hy}" stroke="#231F1B" stroke-width="1.3" stroke-dasharray="4 3" stroke-linecap="round" />`;
+      out += `<text x="${lx}" y="${ly}" transform="rotate(${ang.toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})" font-size="9.5" font-weight="800" fill="#231F1B" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" stroke="#FAF8F3" stroke-width="3.5" stroke-linejoin="round">${slotText}</text>`;
+      out += `</g>`;
+
+      // Faint single-pitch release cloud
+      const r = seededRand(123);
+      for (let i = 0; i < 24; i++) {
+        const cx = hx + (r() - 0.5) * 16;
+        const cy = hy + (r() - 0.5) * 14;
+        out += `<circle cx="${cx}" cy="${cy}" r="1.6" fill="${rel.color}" fill-opacity="0.28" />`;
+      }
+
+      // Secondary pitch release dots (dimmed) + primary pitch ball
+      rel.others.forEach(o => {
+        out += `<circle cx="${px(o.x)}" cy="${pz(o.z)}" r="${ballR * 0.78}" fill="${o.color}" stroke="#FFFFFF" stroke-width="1.5" opacity="0.5" />`;
+      });
+      out += `<circle cx="${hx}" cy="${hy}" r="${ballR * 1.15}" fill="${rel.color}" stroke="#231F1B" stroke-width="2" />`;
+
+      // Catcher's view side captions
+      out += `<text x="${mL}" y="${height - 5}" font-size="9.5" fill="#9A9083">← 3B side</text>`;
+      out += `<text x="${width - 6}" y="${height - 5}" font-size="9.5" fill="#9A9083" text-anchor="end">1B side →</text>`;
+
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.innerHTML = out;
+    }
+
+    function drawWhiffHeatmap(m) {
+      const canvas = document.getElementById('whiffCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#ECEAE3';
+      ctx.fillRect(0, 0, W, H);
+
+      const grid = 60;
+      const cell = W / grid;
+      const rand = seededRand(m.seed);
+
+      for (let gx = 0; gx < grid; gx++) {
+        for (let gy = 0; gy < grid; gy++) {
+          const nx = (gx + 0.5) / grid;
+          const ny = (gy + 0.5) / grid;
+          const dx = (nx - 0.54) / 0.44;
+          const dy = (ny - 0.50) / 0.46;
+          if (dx * dx + dy * dy + (rand() - 0.5) * 0.12 > 1.05) continue;
+
+          let val = (rand() - 0.5) * 0.18;
+          for (const h of m.hotZones) {
+            const d = Math.hypot(nx - h.x, ny - h.y) / h.r;
+            if (d < 1.5) val += h.w * Math.exp(-d * d * 1.4);
+          }
+          for (const c of m.coldZones) {
+            const d = Math.hypot(nx - c.x, ny - c.y) / c.r;
+            if (d < 1.5) val += c.w * Math.exp(-d * d * 1.5);
+          }
+          val = Math.max(-1, Math.min(1, val));
+
+          let r, g, b;
+          if (val >= 0) {
+            r = Math.round(236 + (229 - 236) * val);
+            g = Math.round(234 + (90 - 234) * val);
+            b = Math.round(227 + (43 - 227) * val);
+          } else {
+            const t = -val;
+            r = Math.round(236 + (117 - 236) * t);
+            g = Math.round(234 + (139 - 234) * t);
+            b = Math.round(227 + (158 - 227) * t);
+          }
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(gx * cell, gy * cell, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+
+      const ax = m.avgX * W, ay = m.avgY * H;
+      const dotRand = seededRand(m.seed + 7);
+      for (let i = 0; i < 46; i++) {
+        const u1 = Math.max(0.001, dotRand());
+        const u2 = dotRand();
+        const z0 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        const z1 = Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2);
+        const px = ax + z0 * 58;
+        const py = ay + z1 * 52;
+        if (px < 16 || px > W - 16 || py < 16 || py > H - 16) continue;
+        ctx.beginPath();
+        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#3A3530';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+      }
+
+      // Ringed centroid (exact Kyle Hart 16:9 look)
+      ctx.beginPath();
+      ctx.arc(ax, ay, 13, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#231F1B';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(ax, ay, 5.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#FF5722';
+      ctx.fill();
+    }
+
+    function renderTrendSvg(t) {
+      const W = 384, H = 96;
+      const padL = 32, padR = 16, padT = 14, padB = 20;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const all = [...t.values, t.leagueAvg];
+      const vMin = Math.min(...all) - 0.5;
+      const vMax = Math.max(...all) + 0.5;
+      const sx = i => padL + (i / (t.values.length - 1)) * pw;
+      const sy = v => padT + ((vMax - v) / (vMax - vMin)) * ph;
+
+      const avgY = sy(t.leagueAvg);
+      const pts = t.values.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
+
+      let out = '';
+      // League avg dashed line
+      out += `<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W - padR}" y2="${avgY.toFixed(1)}" stroke="#B5AC9D" stroke-width="1.2" stroke-dasharray="4 3" />`;
+      out += `<text x="${padL - 4}" y="${avgY + 3}" text-anchor="end" font-size="9.5" font-weight="700" fill="#9A9083">MLB</text>`;
+
+      // Trend polyline
+      out += `<polyline points="${pts}" fill="none" stroke="#FF5722" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`;
+
+      // Points + start/end value callouts + month labels
+      t.values.forEach((v, i) => {
+        const cx = sx(i), cy = sy(v);
+        const isEnd = i === 0 || i === t.values.length - 1;
+        out += `<circle cx="${cx}" cy="${cy}" r="${isEnd ? 4.5 : 3}" fill="${isEnd ? '#FF5722' : '#FFFFFF'}" stroke="#FF5722" stroke-width="2" />`;
+        if (isEnd) {
+          out += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="11" font-weight="800" fill="#231F1B">${v.toFixed(1)}${t.unit}</text>`;
+        }
+        out += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7B7266">${t.months[i]}</text>`;
+      });
+
+      return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display: block;">${out}</svg>`;
+    }
+
+    function ordinal(n) {
+      const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+      return s[(v - 20) % 10] || s[v] || s[0];
+    }
+
+    function loadProfile(key) {
+      const p = PROFILES[key];
+      document.getElementById('btn-hart').classList.toggle('active', key === 'kyleHartST');
+      document.getElementById('btn-miller').classList.toggle('active', key === 'bryceMillerFF');
+
+      document.getElementById('kickerText').textContent = p.kicker;
+      document.getElementById('playerName').textContent = p.name;
+      document.getElementById('pitchName').textContent = p.pitch;
+      document.getElementById('verdictTag').textContent = p.verdict;
+      document.getElementById('subline').innerHTML = p.subline;
+      document.getElementById('mapKicker').textContent = p.mapKicker;
+      document.getElementById('mapSample').textContent = p.mapSample;
+      document.getElementById('specsKicker').textContent = p.specsKicker;
+      document.getElementById('whyMeta').textContent = p.whyMeta;
+
+      drawWhiffHeatmap(p.map);
+      renderReleaseFigure(p.release, p.throws);
+
+      document.getElementById('releaseStats').innerHTML = p.releaseStats.map(s => `
+        <div class="r-stat">
+          <div class="r-stat-label">${s.label}</div>
+          <div class="r-stat-val">${s.val}<span>${s.tag}</span></div>
+          <div class="r-stat-sub">${s.sub}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('measuresGrid').innerHTML = p.measures.map(m => `
+        <div class="measure-tile">
+          <div class="m-label-row">
+            <span class="m-label">${m.label}</span>
+            <span class="m-delta ${m.deltaMuted ? 'muted' : ''}">${m.delta}</span>
+          </div>
+          <div class="m-val">${m.val}<small>${m.unit}</small></div>
+          <div class="m-bar-row">
+            <div class="m-track">
+              <div class="m-fill ${m.tier}" style="width: ${m.pct}%;"></div>
+              <div class="m-mid-tick"></div>
+            </div>
+            <div class="m-pct">${m.pct}${ordinal(m.pct)}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('pairRows').innerHTML = p.pairs.map(r => {
+        const left = Math.min(r.himPos, r.shapePos);
+        const width = Math.abs(r.himPos - r.shapePos);
+        return `
+          <div class="pair-row">
+            <div class="pr-top">
+              <span class="pr-label">${r.label}</span>
+              <span class="pr-nums">
+                him <span class="him-val ${r.himGood ? 'good' : ''}">${r.himText}</span> · shape <span class="shape-val">${r.shapeText}</span>
+              </span>
+            </div>
+            <div class="dumbbell">
+              <div class="db-rail"></div>
+              <div class="db-span ${r.himGood ? 'good' : ''}" style="left: ${left}%; width: ${width}%;"></div>
+              <div class="db-league" style="left: ${r.leaguePos}%;"></div>
+              <div class="db-shape" style="left: ${r.shapePos}%;"></div>
+              <div class="db-him" style="left: ${r.himPos}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('trendCharts').innerHTML = p.trends.map(t => `
+        <div class="trend-block">
+          <div class="trend-top">
+            <span class="trend-label">${t.label}</span>
+            <span class="trend-delta ${t.deltaGood ? 'good' : ''}">${t.delta}</span>
+          </div>
+          ${renderTrendSvg(t)}
+        </div>
+      `).join('');
+
+      document.getElementById('whyList').innerHTML = p.why.map(w => `
+        <div class="why-row">
+          <div class="why-top">
+            <span class="why-title">${w.title}</span>
+            <span class="why-delta ${w.cls}">${w.delta}</span>
+          </div>
+          <div class="why-desc">${w.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function setScale(s) {
+      const el = document.getElementById('stageScale');
+      el.style.transform = `scale(${s})`;
+      el.parentElement.style.height = `${Math.round(1350 * s) + 20}px`;
+      document.getElementById('btn-fit').classList.toggle('active', s === 0.66);
+      document.getElementById('btn-100').classList.toggle('active', s === 1);
+      document.getElementById('btn-phone').classList.toggle('active', s === 0.36);
+    }
+
+    loadProfile('kyleHartST');
+    setScale(0.66);
+  </script>
+</body>
+</html>

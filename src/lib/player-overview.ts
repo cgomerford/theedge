@@ -2,6 +2,7 @@
 // All fetched on the server in parallel (Promise.all); the page passes them down as props. Every metric carries its n.
 // Sources: MLB Stats API (cached 5 min), pitcher_zone_arsenal and batter_pitch_type_splits (Savant data already stored).
 import { mlb } from '@/lib/mlb-cockpit.server-fetch-allowed'
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { createAdminClient } from '@/lib/supabase'
 import { mixFromArsenal, type PitchMixRow } from '@/lib/game-cockpit'
 import { getPitcherZoneArsenal } from '@/lib/pitcher-arsenal'
@@ -27,13 +28,33 @@ export type BatterPitchRow = { code: string; name: string; pa: number; whiffPct:
 const leagueSpin = new Map<string, { at: number; v: { rpm: number | null; ivb: number | null; hb: number | null } }>()
 export async function getLeagueSpin(season: number, codes: string[]): Promise<Record<string, { rpm: number | null; ivb: number | null; hb: number | null }>> {
   const out: Record<string, { rpm: number | null; ivb: number | null; hb: number | null }> = {}
+  const pool = getGcpSqlPool()
   await Promise.all(codes.map(async code => {
     const key = `${season}|${code}`
     const hit = leagueSpin.get(key)
     if (hit && Date.now() - hit.at < 6 * 3600_000) { out[code] = hit.v; return }
-    const { data, error } = await createAdminClient().from('pitch_shape_monthly').select('n_pitches, release_spin_rate, ivb, hb').eq('season', season).eq('pitch_type', code).order('n_pitches', { ascending: false }).limit(400)
-    if (error) { log.error('getLeagueSpin', 'Supabase error', error.message); return }
-    const wavg = (f: string) => { let sum = 0, n = 0; for (const r of (data ?? []) as Record<string, unknown>[]) { const v = r[f] == null ? NaN : Number(r[f]), w = Number(r.n_pitches ?? 0); if (Number.isFinite(v) && w > 0) { sum += v * w; n += w } } return n >= 100 ? sum / n : null }
+    let rows: Record<string, unknown>[] = []
+    if (pool) {
+      try {
+        const res = await pool.query<Record<string, unknown>>(
+          `SELECT n_pitches, release_spin_rate, ivb, hb
+           FROM public.pitch_shape_monthly
+           WHERE season = $1 AND pitch_type = $2
+           ORDER BY n_pitches DESC
+           LIMIT 400`,
+          [season, code],
+        )
+        rows = res.rows
+      } catch (e) {
+        log.error('getLeagueSpin', 'Cloud SQL error', e instanceof Error ? e.message : String(e))
+        return
+      }
+    } else {
+      const { data, error } = await createAdminClient().from('pitch_shape_monthly').select('n_pitches, release_spin_rate, ivb, hb').eq('season', season).eq('pitch_type', code).order('n_pitches', { ascending: false }).limit(400)
+      if (error) { log.error('getLeagueSpin', 'Supabase error', error.message); return }
+      rows = (data ?? []) as Record<string, unknown>[]
+    }
+    const wavg = (f: string) => { let sum = 0, n = 0; for (const r of rows) { const v = r[f] == null ? NaN : Number(r[f]), w = Number(r.n_pitches ?? 0); if (Number.isFinite(v) && w > 0) { sum += v * w; n += w } } return n >= 100 ? sum / n : null }
     const v = { rpm: wavg('release_spin_rate'), ivb: wavg('ivb'), hb: wavg('hb') }
     leagueSpin.set(key, { at: Date.now(), v }); out[code] = v
   }))
@@ -74,6 +95,68 @@ export type PlayerOverview = {
 }
 
 const BATTER_METRICS = ['avg', 'obp', 'slg', 'ops', 'homeRuns', 'rbi', 'stolenBases', 'hits', 'doubles', 'triples', 'baseOnBalls', 'totalBases'] as const
+
+type BatterMetricKey = (typeof BATTER_METRICS)[number]
+const GCP_STAT_KEY: Record<BatterMetricKey, { field: string; qualifiedOnly: boolean }> = {
+  avg: { field: 'avg', qualifiedOnly: true },
+  obp: { field: 'obp', qualifiedOnly: true },
+  slg: { field: 'slg', qualifiedOnly: true },
+  ops: { field: 'ops', qualifiedOnly: true },
+  homeRuns: { field: 'hr', qualifiedOnly: false },
+  rbi: { field: 'rbi', qualifiedOnly: false },
+  stolenBases: { field: 'sb', qualifiedOnly: false },
+  hits: { field: 'h', qualifiedOnly: false },
+  doubles: { field: 'd', qualifiedOnly: false },
+  triples: { field: 't', qualifiedOnly: false },
+  baseOnBalls: { field: 'bb', qualifiedOnly: false },
+  totalBases: { field: 'tb', qualifiedOnly: false },
+}
+
+type BatterPoolRow = { playerId: number; qualified: boolean; stats: Record<string, number> }
+const batterPoolCache = new Map<number, { at: number; rows: BatterPoolRow[] }>()
+const BATTER_POOL_TTL = 10 * 60_000
+
+/**
+ * Compute all 12 MLB batter percentiles from one cached Cloud SQL read of public.league_player_season
+ * instead of firing 12 parallel statsapi.mlb.com limit=500 calls on every batter page load.
+ * Returns null if Cloud SQL has no hitting rows for that season (caller falls back cleanly).
+ */
+async function getBatterPercentilesFromGcp(season: number, playerId: number): Promise<({ percentile: number } | null)[] | null> {
+  const pool = getGcpSqlPool()
+  if (!pool) return null
+  try {
+    let hit = batterPoolCache.get(season)
+    if (!hit || Date.now() - hit.at > BATTER_POOL_TTL) {
+      const res = await pool.query<{ player_id: number; qualified: boolean; stats: Record<string, number> }>(
+        `SELECT player_id, qualified, stats
+         FROM public.league_player_season
+         WHERE league_key = 'mlb' AND season = $1 AND grp = 'hitting'
+         LIMIT 1500`,
+        [season],
+      )
+      if (!res.rows.length) return null
+      hit = { at: Date.now(), rows: res.rows.map(r => ({ playerId: Number(r.player_id), qualified: Boolean(r.qualified), stats: r.stats ?? {} })) }
+      batterPoolCache.set(season, hit)
+    }
+    const me = hit.rows.find(r => r.playerId === playerId)
+    if (!me) return null
+    return BATTER_METRICS.map(k => {
+      const { field, qualifiedOnly } = GCP_STAT_KEY[k]
+      const myVal = Number(me.stats[field])
+      if (!Number.isFinite(myVal)) return null
+      const subset = qualifiedOnly ? hit!.rows.filter(r => r.qualified) : hit!.rows
+      const vals = subset.map(r => Number(r.stats[field])).filter(Number.isFinite)
+      if (vals.length < 10) return null
+      const below = vals.filter(v => v < myVal).length
+      const equal = vals.filter(v => v === myVal).length
+      const pctRank = Math.round(((below + equal * 0.5) / vals.length) * 100)
+      return { percentile: Math.max(1, Math.min(99, pctRank)) }
+    })
+  } catch (e) {
+    console.error('[getBatterPercentilesFromGcp] DB error:', e instanceof Error ? e.message : e)
+    return null
+  }
+}
 
 const STAGE: Record<string, string> = { W: 'World Series', L: 'Championship Series', D: 'Division Series', F: 'Wild Card' }
 const iso = (d: Date) => d.toISOString().slice(0, 10)
@@ -160,9 +243,28 @@ export async function getPlayerOverview(data: PlayerPageData, requestedLevel?: s
     season === thisYear ? mlb<StatsResp>(`/people/${id}/stats?stats=byDateRange&group=${group}&startDate=${iso(start)}&endDate=${iso(end)}${lvlQ}`) : Promise.resolve(null),
     isPitcher && isMlb ? getPitcherZoneArsenal(id).catch(() => ({})) : Promise.resolve({}),
     isPitcher && isMlb ? getSpinByPitch(id).catch(() => ({})) : Promise.resolve({}),
-    isPitcher || !isMlb ? Promise.resolve([]) : createAdminClient().from('batter_pitch_type_splits').select('pitch_type, pitch_name, pa, whiff_percent, est_woba, computed_date').eq('player_id', id).eq('season', season).range(0, 999).then(r => (r.data ?? []) as { pitch_type: string | null; pitch_name: string | null; pa: number | string | null; whiff_percent: number | string | null; est_woba: number | string | null; computed_date: string | null }[]),
+    isPitcher || !isMlb ? Promise.resolve([]) : (async () => {
+      type SplitRowRaw = { pitch_type: string | null; pitch_name: string | null; pa: number | string | null; whiff_percent: number | string | null; est_woba: number | string | null; computed_date: string | null }
+      const pool = getGcpSqlPool()
+      if (pool) {
+        try {
+          const res = await pool.query<SplitRowRaw>(
+            `SELECT pitch_type, pitch_name, pa, whiff_percent, est_woba, computed_date::text AS computed_date
+             FROM public.batter_pitch_type_splits
+             WHERE player_id = $1 AND season = $2
+             LIMIT 100`,
+            [id, season],
+          )
+          return res.rows
+        } catch (e) {
+          log.error('getPlayerOverview', 'Cloud SQL batter_pitch_type_splits error', e instanceof Error ? e.message : String(e))
+          return []
+        }
+      }
+      return createAdminClient().from('batter_pitch_type_splits').select('pitch_type, pitch_name, pa, whiff_percent, est_woba, computed_date').eq('player_id', id).eq('season', season).range(0, 999).then(r => (r.data ?? []) as SplitRowRaw[])
+    })(),
     isPitcher && isMlb ? getPitcherPercentiles(id, season).catch(() => null) : Promise.resolve(null),
-    isPitcher || !isMlb ? Promise.resolve([]) : Promise.all(BATTER_METRICS.map(k => getMetricPercentile(k, season, id, 500).catch(() => null))),
+    isPitcher || !isMlb ? Promise.resolve([]) : getBatterPercentilesFromGcp(season, id).then(gcp => gcp ?? Promise.all(BATTER_METRICS.map(k => getMetricPercentile(k, season, id, 500).catch(() => null)))),
   ])
 
   const line = seasonResp?.stats?.[0]?.splits?.[0]?.stat ?? null

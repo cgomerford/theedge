@@ -18,7 +18,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { TiltBoard, CHASE_ALIGN } from '@/components/pitching-lab/ZoneGrid'
 import { CHART_BLUE, CHART_ORANGE } from './charts/LineChart'
-import { COUNTS, type PitcherAttackData, type SplitKey } from '@/lib/scout/pitcher-attack'
+import type { PitcherAttackData, SplitKey } from '@/lib/scout/pitcher-attack'
+
+const COUNTS = ['0-0', '0-1', '0-2', '1-0', '1-1', '1-2', '2-0', '2-1', '2-2', '3-0', '3-1', '3-2']
 
 export type AttackMeta = { clubName: string; abbr: string; logo: string; pitcherName: string; pitcherId: number | null }
 

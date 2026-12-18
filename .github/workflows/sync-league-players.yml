@@ -1,0 +1,44 @@
+name: sync-league-players
+
+# Single writer of public.league_player_season and public.league_team_season
+# (scripts/sql/create_league_player_season_gcp.sql) in GCP Cloud SQL (x9lab-db).
+# Syncs ALL 6 levels (mlb, aaa, aa, higha, fsl, afl) dynamically for the current season
+# so 2027+ runs automatically with zero hardcoded years.
+
+on:
+  schedule:
+    # 10:15 UTC daily Mar-Nov (after sync-league-landscape and load-statcast-pitches)
+    - cron: '15 10 * 3-11 *'
+  workflow_dispatch:
+    inputs:
+      league:
+        description: 'Comma-separated levels (default: all 6 levels)'
+        required: false
+        default: 'mlb,aaa,aa,higha,fsl,afl'
+      season:
+        description: 'Season year (blank = current UTC year)'
+        required: false
+        default: ''
+
+jobs:
+  sync-players:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python deps
+        run: pip install requests python-dotenv psycopg2-binary
+
+      - name: Sync league player & club season tables (all levels -> GCP Cloud SQL)
+        env:
+          GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}
+        run: |
+          SEASON="${{ github.event.inputs.season }}"
+          if [ -z "$SEASON" ]; then SEASON=$(date -u +%Y); fi
+          LEAGUES="${{ github.event.inputs.league || 'mlb,aaa,aa,higha,fsl,afl' }}"
+          python scripts/sync_league_players.py --league "$LEAGUES" --season "$SEASON" --yes

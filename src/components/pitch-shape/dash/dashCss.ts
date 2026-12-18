@@ -335,7 +335,7 @@ html[data-psd-theme="dark"] .psd-tile.heat{background:var(--hd);color:var(--td)}
   .sd-range input{min-height:44px}
 }
 .dm-cross{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:4;background:linear-gradient(${C.ink},${C.ink}) center/2px 100% no-repeat,linear-gradient(${C.ink},${C.ink}) center/100% 2px no-repeat;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.8) inset}
-.dm-tip{position:absolute;z-index:5;width:180px;background:${C.card};border:1px solid ${C.lineStrong};border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.45;color:${C.ink};pointer-events:none}
+.dm-tip{position:fixed;z-index:1000;width:220px;font-family:${SANS};font-variant-numeric:tabular-nums;background:${C.card};border:1px solid ${C.lineStrong};border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.45;color:${C.ink};pointer-events:none}
 .dm-tip b{font-size:14px} .dm-tip small{color:${C.body}}
 .dm-xt{position:absolute;left:28px;right:0;bottom:22px;height:16px}
 .dm-xt span{position:absolute;transform:translateX(-50%);font-size:11px;color:${C.mute}}
@@ -510,6 +510,7 @@ export const STORY_CSS = `
 .st-big{margin:0;font-size:20px;font-weight:800;line-height:1.3;color:${C.ink};max-width:1000px}
 .st-kpis{display:flex;flex-direction:row;flex-wrap:wrap;border:1px solid ${C.line};border-radius:6px;overflow:hidden}
 .st-kpis > div:last-child{border-right:0}
+@media (max-width:520px){.st-kpis{display:grid;grid-template-columns:1fr 1fr}.st-kpis > div{border-right:0;border-bottom:1px solid ${C.line}}.st-kpis > div:nth-child(odd){border-right:1px solid ${C.line}}}
 .st-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}
 .st-verdict b{font-size:18px;font-weight:800} .st-verdict span{font-size:13px;color:${C.body}}
 .st-dbwrap{max-width:640px}

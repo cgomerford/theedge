@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { STAT_CATALOG, getStatLeaderboard, PITCH_TYPES, type PitchTypeCode } from '@/lib/stats-search'
+import { withSavantCache } from '@/lib/savant-cache'
 import { publicJson } from '@/lib/cache-headers'
 
 export const revalidate = 1800
@@ -28,6 +29,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ rows: [], error: `Unknown stat key: ${key}` }, { status: 400 })
   }
 
-  const rows = await getStatLeaderboard(entry, limit, pitchType)
+  const season = new Date().getFullYear()
+  const rows = await withSavantCache(
+    `stats-search-res:v1:${season}:${entry.key}:${limit}:${pitchType ?? 'all'}`,
+    12 * 3600,
+    () => getStatLeaderboard(entry, limit, pitchType),
+  )
   return publicJson({ rows }, 3600)
 }

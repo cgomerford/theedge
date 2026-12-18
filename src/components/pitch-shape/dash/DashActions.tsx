@@ -16,8 +16,10 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 
 export type ResearchRow = [section: string, measure: string, value: string, sample: string, comparison: string]
 
-export default function DashActions({ isPro, refId, label, href, rows, fileName, targetId }: {
+export default function DashActions({ isPro, refId, label, href, rows, fileName, targetId, extra }: {
   isPro: boolean; refId: string; label: string; href: string; rows: ResearchRow[]; fileName: string; targetId: string
+  /** more buttons for the row (the pitcher view's X card); built by the server only for a Pro viewer */
+  extra?: React.ReactNode
 }) {
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -59,6 +61,7 @@ export default function DashActions({ isPro, refId, label, href, rows, fileName,
         ? <button type="button" onClick={save}>Save to My x9Lab</button>
         : <Link href="/pricing" className="psd-act-pro">Save to My x9Lab <em>Pro</em></Link>}
       <button type="button" onClick={png} disabled={busy}>{busy ? 'Drawing…' : 'Image'}</button>
+      {extra}
       <button type="button" onClick={csv}>Numbers (CSV)</button>
       <button type="button" onClick={copy}>Copy link</button>
       <span className="psd-act-msg" role="status" aria-live="polite">{msg}</span>

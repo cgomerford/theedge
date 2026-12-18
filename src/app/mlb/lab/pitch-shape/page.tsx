@@ -7,12 +7,12 @@ import SiteHeader from '@/components/SiteHeader'
 import MLBSubNav from '@/components/MLBSubNav'
 import PitchShapeContent, { type SP } from '@/components/pitch-shape/PitchShapeContent'
 import { C } from '@/components/team/ui'
-import { pageMeta, noindex } from '@/lib/seo'
+import { pageMeta } from '@/lib/seo'
 import RecordView from '@/components/mlb-hub/RecordView'
 import PitchShapeDashboard from '@/components/pitch-shape/dash/PitchShapeDashboard'
 import { isProViewer } from '@/lib/require-pro'
 
-export const metadata: Metadata = { ...pageMeta({ title: 'Pitch Shape Lab', description: 'League movement maps by pitch type: where pitches move and how often hitters miss them.', path: '/mlb/lab/pitch-shape' }), ...noindex() }
+export const metadata: Metadata = pageMeta({ title: 'Pitch Movement & Shape Leaderboard: IVB, HB, Whiff%', description: 'MLB and minor league pitch movement by pitch type: induced vertical break, horizontal break, velocity and whiff rate, with the sample behind each number.', path: '/mlb/lab/pitch-shape' })
 export const dynamic = 'force-dynamic'
 
 export default async function PitchShapePage({ searchParams }: { searchParams: Promise<SP> }) {

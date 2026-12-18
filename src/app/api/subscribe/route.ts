@@ -1,3 +1,4 @@
+import { publicUrl } from '@/lib/public-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
 import { verificationEmail } from '@/lib/email/auth'
@@ -73,31 +74,31 @@ let fanType: string = 'casual'
   // === Gate 1: Turnstile token must be present and valid ===
   if (!turnstileToken) {
     log.warn('subscribe', 'Signup rejected: missing Turnstile token')
-    return NextResponse.redirect(new URL('/?error=verify-failed', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=verify-failed'), { status: 303 })
   }
 
   const turnstileOk = await verifyTurnstile(turnstileToken, ip)
   if (!turnstileOk) {
-    return NextResponse.redirect(new URL('/?error=verify-failed', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=verify-failed'), { status: 303 })
   }
 
   // === Gate 2: Rate limit (existing) ===
   const { success } = await signupLimit.limit(ip)
   if (!success) {
-    return NextResponse.redirect(new URL('/?error=rate-limit', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=rate-limit'), { status: 303 })
   }
 
   // === Gate 3: Validate email format ===
   const parsed = SignupSchema.safeParse({ email, source })
   if (!parsed.success) {
-    return NextResponse.redirect(new URL('/?error=invalid', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=invalid'), { status: 303 })
   }
 
   // === Gate 4: Disposable-domain check ===
   if (isLikelyDisposable(parsed.data.email)) {
     log.warn('subscribe', 'Signup rejected: disposable email domain', parsed.data.email)
     // Pretend it succeeded — don't tell bots which domains we block
-    return NextResponse.redirect(new URL('/?check-email=1', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?check-email=1'), { status: 303 })
   }
 
   const supa = createAdminClient()
@@ -111,7 +112,7 @@ let fanType: string = 'casual'
 
   // If already verified, redirect to confirmation
   if (existing?.email_verified) {
-    return NextResponse.redirect(new URL('/?already-subscribed=1', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?already-subscribed=1'), { status: 303 })
   }
 
   // Insert or update — set unverified, generate fresh tokens
@@ -133,7 +134,7 @@ let fanType: string = 'casual'
 
   if (dbError) {
     log.error('subscribe', 'Subscribe DB error', dbError)
-    return NextResponse.redirect(new URL('/?error=server', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?error=server'), { status: 303 })
   }
 
   // Send verification email
@@ -155,5 +156,5 @@ let fanType: string = 'casual'
     }
   }
 
-  return NextResponse.redirect(new URL('/?check-email=1', req.url), { status: 303 })
+  return NextResponse.redirect(publicUrl(req, '/?check-email=1'), { status: 303 })
 }

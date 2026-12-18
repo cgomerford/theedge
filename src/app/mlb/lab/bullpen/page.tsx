@@ -25,6 +25,8 @@ import { MLB_TEAMS } from '@/lib/teams'
 import { getBullpenSeasons, getLeagueBullpen, getTeamBullpen, getTeamPas, getLeagueRelievers, getLeagueClubRelief } from '@/lib/bullpen/data'
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
+import LabComingSoon from '@/components/lab/LabComingSoon'
+import { PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 export const metadata = pageMeta({
   title: 'Bullpen Lab',
@@ -49,6 +51,7 @@ export default async function BullpenLabPage({ searchParams }: { searchParams: P
       <div style={{ maxWidth: 1800, margin: '0 auto', padding: '24px 32px 96px' }}>{body}</div>
     </main>
   )
+  if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/bullpen" />
   if (!(await isSignedIn())) {
     return <SignUpGate title="Sign up to open the Bullpen Lab" blurb="See how every club chained its pitchers through games, and whether its relievers came in for the matchup or the pressure."
       preview={<ChartFramePreview title="Relay web" x="Inning entered" y="Pitchers" />} features={FEATURES} />
@@ -70,11 +73,13 @@ export default async function BullpenLabPage({ searchParams }: { searchParams: P
   const seasons = await getBullpenSeasons()
   const asked = Number(sp.season)
   const season = seasons.includes(asked) ? asked : seasons[0] ?? new Date().getFullYear()
-  const [data, league] = await Promise.all([getTeamBullpen(season, team.id), getLeagueBullpen(season)])
-  // Separate Promise.all (CLAUDE.md 4: never extend a positional destructure): plate appearances and the league reliever table.
-  const [pasRows, relievers] = await Promise.all([getTeamPas(season, team.id), getLeagueRelievers(season)])
-  // And a third, separate one: each club's whole relief line, for the ranks among the 30 bullpens.
-  const [clubRelief] = await Promise.all([getLeagueClubRelief(season)])
+  const [data, league, pasRows, relievers, clubRelief] = await Promise.all([
+    getTeamBullpen(season, team.id),
+    getLeagueBullpen(season),
+    getTeamPas(season, team.id),
+    getLeagueRelievers(season),
+    getLeagueClubRelief(season),
+  ])
   const teams: TeamStyle[] = [...MLB_TEAMS].sort((a, b) => a.name.localeCompare(b.name))
     .map(t => ({ id: t.id, abbrev: t.abbrev, name: t.name, short: t.short, primary: t.primary_color, text: t.text_on_primary }))
   const style = teams.find(t => t.id === team.id)!

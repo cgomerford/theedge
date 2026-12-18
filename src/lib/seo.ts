@@ -19,13 +19,15 @@ export function noindex(): Pick<Metadata, 'robots'> {
  * Standard metadata for a public page: title, description, canonical (no query string),
  * and matching og:title / og:description / og:url. The root layout's title template adds " · x9Lab".
  */
-export function pageMeta(opts: { title: string; description: string; path: string; type?: 'website' | 'article' }): Metadata {
+export function pageMeta(opts: { title: string; description: string; path: string; type?: 'website' | 'article'; image?: { path: string; alt: string } }): Metadata {
   const url = canonical(opts.path)
+  // a page with its own share card (an opengraph-image file) passes its path; every other page keeps the site card
+  const img = opts.image ? { url: canonical(opts.image.path), width: 1200, height: 630, alt: opts.image.alt } : DEFAULT_OG_IMAGE
   return {
     title: opts.title,
     description: opts.description,
     alternates: { canonical: url },
-    openGraph: { title: opts.title, description: opts.description, url, type: opts.type ?? 'website', siteName: SITE_NAME, images: [DEFAULT_OG_IMAGE] },
-    twitter: { card: 'summary_large_image', title: opts.title, description: opts.description, images: [DEFAULT_OG_IMAGE.url] },
+    openGraph: { title: opts.title, description: opts.description, url, type: opts.type ?? 'website', siteName: SITE_NAME, images: [img] },
+    twitter: { card: 'summary_large_image', title: opts.title, description: opts.description, images: [img.url] },
   }
 }

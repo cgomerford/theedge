@@ -6,6 +6,9 @@
 // contact quality) and a builder: choose any measure, any pitches, either hitter side, game by game or month by month, one to five seasons,
 // an optional rolling average, lines or bars, and save it under a name (kept in this browser). Everything is counted from the per-pitch
 // log (src/lib/pitcher-pitch-log.ts); a rate point is drawn only when enough pitches stand behind it, and the count shows on hover.
+// Run prevention (ERA, FIP, xERA): ERA and FIP are pooled from the official box score (/api/mlb/pitcher-box: IP, ER, HR, BB, HBP, SO per game) because the
+// pitch log has no runs; FIP uses that season's league constant. xERA is NOT Savant's number: it is the pitch log's xwOBA against mapped onto the ERA scale by a straight
+// line we fit across the league that season (also from /api/mlb/pitcher-box), so every PA is counted the same way as in the xwOBA line. All three pool the window of games (ERA and FIP need 5+ innings).
 // Lines are always straight between points. A rolling average pools the counts of the last few games (it is not a curve fit).
 // Year on year puts each season on its own line over the same calendar (month, or game number) so seasons sit on top of each other. The dashed
 // trend line is a straight least-squares fit through the plotted points of a line; it only describes the points drawn, it does not project past them.
@@ -18,8 +21,9 @@ import SpinBall, { SpinBallStyles } from '@/components/home/SpinBall'
 import { C, SANS } from '@/components/team/ui'
 import { pitchColor } from '@/lib/mlb'
 import type { PitcherPitchLog, RawPitch } from '@/lib/pitcher-pitch-log'
+import type { PitcherBox, PitcherBoxGame, XeraFit } from '@/app/api/mlb/pitcher-box/route'
 import { buildPaths } from './PitchFlight'
-import { fetchLabLog, onlyHand, type LabRole } from '@/lib/lab-log'
+import { fetchLabLog, labJson, onlyHand, type LabRole } from '@/lib/lab-log'
 import { Pills, kick, note, star, tile } from './LocationExplorer'
 
 // ─── Measures ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -28,8 +32,12 @@ const WHIFF = new Set(['swinging_strike', 'swinging_strike_blocked', 'missed_bun
 const SWING = new Set(['swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'foul_bunt', 'missed_bunt', 'hit_into_play'])
 const isIn = (z: string | null) => z != null && Number(z) >= 1 && Number(z) <= 9
 
-type MKey = 'avg' | 'obp' | 'slg' | 'ops' | 'iso' | 'babip' | 'hr' | 'bbr' | 'kr' | 'ev' | 'la' | 'batspeed' | 'swinglen' | 'velo' | 'spin' | 'ext' | 'relz' | 'relx' | 'arm' | 'ivb' | 'hb' | 'usage' | 'whiff' | 'csw' | 'zone' | 'chase' | 'swing' | 'hard' | 'xwoba' | 'pitches'
-type Measure = { key: MKey; label: string; group: string; unit: string; digits: number; min: number; sum?: boolean; needsType?: boolean; per: (p: RawPitch, t: string | null) => [number, number]; hint: string; armSign?: boolean; per2?: (p: RawPitch, t: string | null) => [number, number]; sign2?: 1 | -1; min2?: number; of?: string }
+type MKey = 'avg' | 'obp' | 'slg' | 'ops' | 'iso' | 'babip' | 'hr' | 'bbr' | 'kr' | 'ev' | 'la' | 'batspeed' | 'swinglen' | 'velo' | 'spin' | 'ext' | 'relz' | 'relx' | 'arm' | 'ivb' | 'hb' | 'usage' | 'whiff' | 'csw' | 'zone' | 'chase' | 'swing' | 'hard' | 'xwoba' | 'pitches' | 'era' | 'fip' | 'xera'
+type BoxGame = PitcherBoxGame & { cFIP: number | null }   // one official box line, with that season's league FIP constant
+type Log = PitcherPitchLog & { box?: BoxGame[] }
+// League fit for xERA by season, filled in when a season's box data arrives (a small module-level table: the per-pitch maths below is plain functions).
+const XFIT = new Map<string, XeraFit>()
+type Measure = { key: MKey; label: string; group: string; unit: string; digits: number; min: number; sum?: boolean; needsType?: boolean; per: (p: RawPitch, t: string | null) => [number, number]; hint: string; armSign?: boolean; boxPer?: (g: BoxGame) => [number, number]; boxPer2?: (g: BoxGame) => [number, number]; per2?: (p: RawPitch, t: string | null) => [number, number]; sign2?: 1 | -1; min2?: number; of?: string }
 const MEASURES: Measure[] = [
   { key: 'velo', label: 'Velocity', group: 'Stuff', unit: ' mph', digits: 1, min: 8, per: p => (p.velo != null ? [p.velo, 1] : [0, 0]), hint: 'Average release speed' },
   { key: 'spin', label: 'Spin rate', group: 'Stuff', unit: ' rpm', digits: 0, min: 8, per: p => (p.spinRate != null ? [p.spinRate, 1] : [0, 0]), hint: 'Average spin rate' },
@@ -42,6 +50,13 @@ const MEASURES: Measure[] = [
   { key: 'usage', label: 'Pitch mix (share of pitches)', group: 'Approach', unit: '%', digits: 1, min: 15, needsType: true, per: (p, t) => [p.pitchType === t ? 1 : 0, 1], hint: 'Share of the pitches thrown that were this pitch' },
   { key: 'zone', label: 'Zone rate', group: 'Approach', unit: '%', digits: 1, min: 8, per: p => (p.zone ? [isIn(p.zone) ? 1 : 0, 1] : [0, 0]), hint: 'Pitches in the strike zone' },
   { key: 'pitches', label: 'Pitches thrown', group: 'Approach', unit: '', digits: 0, min: 1, sum: true, per: () => [1, 1], hint: 'How many pitches' },
+  { key: 'era', label: 'ERA (official box score)', group: 'Run prevention', unit: '', digits: 2, min: 5, per: () => [0, 0], boxPer: g => [g.er * 9, g.ip], hint: 'Earned runs per nine innings, pooled over the window (5+ innings)' },
+  { key: 'fip', label: 'FIP (official box score)', group: 'Run prevention', unit: '', digits: 2, min: 5, min2: 5, per: () => [0, 0],
+    boxPer: g => (g.cFIP == null ? [0, 0] : [13 * g.hr + 3 * (g.bb + g.hbp) - 2 * g.so, g.ip]), boxPer2: g => (g.cFIP == null ? [0, 0] : [g.cFIP * g.ip, g.ip]), sign2: 1,
+    hint: 'Home runs, walks, hit batters and strikeouts per nine, plus the league constant for that season (5+ innings)' },
+  { key: 'xera', label: 'xERA (estimate from xwOBA against)', group: 'Run prevention', unit: '', digits: 2, min: 25, of: 'plate appearances',
+    per: p => { if (p.wobaDen == null || p.wobaDen <= 0) return [0, 0]; const f = XFIT.get(p.date.slice(0, 4)); if (!f) return [0, 0]; const x = p.description === 'hit_into_play' && p.xwoba != null ? p.xwoba : p.woba ?? 0; return [f.intercept + f.slope * x, p.wobaDen] },
+    hint: 'Expected wOBA against, put on the ERA scale by a line fitted across the league that season. An estimate, not Savant’s published xERA' },
   { key: 'whiff', label: 'Whiff rate', group: 'Results', unit: '%', digits: 1, min: 6, per: p => (SWING.has(p.description ?? '') ? [WHIFF.has(p.description ?? '') ? 1 : 0, 1] : [0, 0]), hint: 'Swings and misses per swing' },
   { key: 'csw', label: 'Called + swinging strike rate', group: 'Results', unit: '%', digits: 1, min: 8, per: p => [p.description === 'called_strike' || WHIFF.has(p.description ?? '') ? 1 : 0, 1], hint: 'Called strikes plus swinging strikes per pitch' },
   { key: 'swing', label: 'Swing rate', group: 'Results', unit: '%', digits: 1, min: 8, per: p => [SWING.has(p.description ?? '') ? 1 : 0, 1], hint: 'Swings per pitch' },
@@ -80,7 +95,7 @@ const BATTER_ONLY: Measure[] = [
   { key: 'batspeed', label: 'Bat speed', group: 'Contact', unit: ' mph', digits: 1, min: 8, per: p => (p.batSpeed != null ? [p.batSpeed, 1] : [0, 0]), hint: 'Average bat speed on swings' },
   { key: 'swinglen', label: 'Swing length', group: 'Contact', unit: ' ft', digits: 2, min: 8, per: p => (p.swingLength != null ? [p.swingLength, 1] : [0, 0]), hint: 'Average swing length on swings' },
 ]
-const PITCH_ONLY_GROUPS = new Set(['Delivery'])   // a hitter's page has no use for the pitcher's own delivery numbers
+const PITCH_ONLY_GROUPS = new Set(['Delivery', 'Run prevention'])   // a hitter's page has no use for the pitcher's own delivery numbers
 const measuresFor = (role: LabRole): Measure[] => [...battingFor(role), ...measuresForBase(role)]
 const measuresForBase = (role: LabRole): Measure[] => (role === 'batter' ? [...BATTER_ONLY, ...MEASURES.filter(m => !PITCH_ONLY_GROUPS.has(m.group)).map(m => (['Stuff', 'Approach'].includes(m.group) ? { ...m, label: m.key === 'usage' ? 'Pitch mix faced (share of pitches)' : m.key === 'zone' ? 'Zone rate of pitches faced' : m.key === 'pitches' ? 'Pitches seen' : `${m.label} faced`, group: m.group === 'Stuff' ? 'Pitches faced' : 'Approach' } : m))] : MEASURES)
 const MBY = Object.fromEntries([...battingFor('batter'), ...MEASURES, ...BATTER_ONLY].map(m => [m.key, m])) as Record<MKey, Measure>
@@ -124,10 +139,12 @@ type Series = { key: string; name: string; color: string; m?: Measure }
 const MULTI_COLORS = [C.orange, '#2F6DB5', '#1D9E75', '#B06FD8']
 type Point = { label: string; key: string; [s: string]: number | string | null }
 
-function compute(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string }[], hand: 'L' | 'R' | null) {
+function compute(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string }[], hand: 'L' | 'R' | null, box: BoxGame[] = []) {
   const m = MBY[cfg.metric]
   const yoy = cfg.view === 'yoy'
-  const use = pitches.filter(p => cfg.side === 'any' || p.stand === cfg.side)
+  // ERA and FIP are counted from box-score games (one stand-in row per game, dated); every other measure from pitches. The hitter side and pitch filters do not apply to a box line.
+  const boxM = !!m.boxPer
+  const use: RawPitch[] = boxM ? box.map(g => ({ date: g.date, pitchType: '', stand: null, g }) as unknown as RawPitch) : pitches.filter(p => cfg.side === 'any' || p.stand === cfg.side)
   const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   let series: Series[]
   let keyOf: (p: RawPitch) => string
@@ -142,10 +159,10 @@ function compute(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string
     keyOf = p => (cfg.period === 'game' ? ord.get(p.date) ?? '000' : p.date.slice(5, 7))
     const pset = new Set(cfg.pitches)
     const usedType = cfg.pitches[0] ?? types[0]?.t ?? null
-    skip = (p, s) => p.date.slice(0, 4) !== s.key || (!m.needsType && pset.size > 0 && !pset.has(p.pitchType))
+    skip = (p, s) => p.date.slice(0, 4) !== s.key || (!boxM && !m.needsType && pset.size > 0 && !pset.has(p.pitchType))
     tOf = () => (m.needsType ? usedType : null)
   } else {
-    const chosen = cfg.pitches.length ? cfg.pitches : m.needsType || cfg.split ? types.slice(0, 5).map(t => t.t) : []
+    const chosen = boxM ? [] : cfg.pitches.length ? cfg.pitches : m.needsType || cfg.split ? types.slice(0, 5).map(t => t.t) : []
     series = chosen.length ? chosen.map(t => ({ key: t, name: types.find(x => x.t === t)?.name ?? t, color: pitchColor(t) })) : [{ key: 'ALL', name: 'All pitches', color: C.orange }]
     keyOf = p => (cfg.period === 'game' ? p.date : cfg.period === 'year' ? p.date.slice(0, 4) : p.date.slice(0, 7))
     skip = (p, s) => s.key !== 'ALL' && !m.needsType && p.pitchType !== s.key
@@ -158,8 +175,9 @@ function compute(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string
     const k = keyOf(p)
     for (const s of series) {
       if (skip(p, s)) continue
-      const [n, d] = m.per(p, tOf(s))
-      const [n2, d2] = m.per2 ? m.per2(p, tOf(s)) : [0, 0]
+      const bg = boxM ? (p as unknown as { g: BoxGame }).g : null
+      const [n, d] = bg ? m.boxPer!(bg) : m.per(p, tOf(s))
+      const [n2, d2] = bg ? (m.boxPer2 ? m.boxPer2(bg) : [0, 0]) : m.per2 ? m.per2(p, tOf(s)) : [0, 0]
       if (d === 0 && n === 0 && d2 === 0) continue
       const id = `${k}|${s.key}`
       const e = tot.get(id) ?? { num: 0, den: 0, n2: 0, d2: 0 }
@@ -179,8 +197,8 @@ function compute(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string
       let num = 0, den = 0, n2 = 0, d2 = 0
       for (let j = Math.max(0, i - cfg.roll + 1); j <= i; j++) { const e = tot.get(`${keys[j]}|${s.key}`); if (e) { num += e.num; den += e.den; n2 += e.n2; d2 += e.d2 } }
       counts[s.key][k] = den
-      const ok = den >= m.min && (!m.per2 || d2 >= (m.min2 ?? m.min))
-      const v = !ok ? null : m.sum ? num : (num / den) * sign + (m.per2 ? (m.sign2 ?? 1) * (n2 / d2) : 0)
+      const ok = den >= m.min && ((!m.per2 && !m.boxPer2) || d2 >= (m.min2 ?? m.min))
+      const v = !ok ? null : m.sum ? num : (num / den) * sign + (m.per2 || m.boxPer2 ? (m.sign2 ?? 1) * (n2 / d2) : 0)
       rows[i][s.key] = v == null ? null : RATE.includes(cfg.metric) ? v * 100 : v
     })
   }
@@ -207,11 +225,11 @@ function compute(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string
 
 // Several stats on one chart: each stat is computed on its own (all pitches, or the one pitch chosen) and lined up on the same calendar. Each gets its own axis scale
 // so the shapes can be compared; the hover shows the real numbers.
-function computeMulti(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string }[], hand: 'L' | 'R' | null, ms: MKey[]) {
+function computeMulti(pitches: RawPitch[], cfg: Cfg, types: { t: string; name: string }[], hand: 'L' | 'R' | null, ms: MKey[], box: BoxGame[] = []) {
   const parts = ms.map(k => {
     const mm = MBY[k]
     const pit = cfg.pitches.length ? cfg.pitches.slice(0, 1) : mm.needsType ? types.slice(0, 1).map(t => t.t) : []
-    const r = compute(pitches, { ...cfg, metric: k, pitches: pit, split: false, view: 'time', extra: [] }, types, hand)
+    const r = compute(pitches, { ...cfg, metric: k, pitches: pit, split: false, view: 'time', extra: [] }, types, hand, box)
     return { k, mm, r, s0: r.series[0].key }
   })
   const keys = [...new Set(parts.flatMap(p => p.r.rows.map(r => r.key as string)))].sort()
@@ -233,7 +251,7 @@ const fmt = (m: Measure, v: number) => `${m.digits === 3 ? v.toFixed(3).replace(
 // ─── Chart ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Year on year, side by side: one chart per season, all on the same scale so the heights can be compared.
-function TrendChart(props: { log: PitcherPitchLog; cfg: Cfg; height?: number; title?: string; readout?: boolean }) {
+function TrendChart(props: { log: Log; cfg: Cfg; height?: number; title?: string; readout?: boolean }) {
   const { log, cfg } = props
   const split = cfg.view === 'yoy' && cfg.layout === 'split'
   const info = useMemo(() => {
@@ -241,7 +259,7 @@ function TrendChart(props: { log: PitcherPitchLog; cfg: Cfg; height?: number; ti
     const by = new Map<string, number>()
     for (const p of log.pitches) by.set(p.pitchType, (by.get(p.pitchType) ?? 0) + 1)
     const types = [...by.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => ({ t, name: log.pitchNames[t] ?? t }))
-    const { rows, series } = compute(log.pitches, { ...cfg, trend: false }, types, log.throws)
+    const { rows, series } = compute(log.pitches, { ...cfg, trend: false }, types, log.throws, log.box)
     const vals = rows.flatMap(r => series.map(s => r[s.key])).filter((v): v is number => typeof v === 'number')
     const years = series.map(s => s.key).sort().reverse()
     return { years, domain: vals.length ? ([Math.min(...vals), Math.max(...vals)] as [number, number]) : undefined }
@@ -252,13 +270,13 @@ function TrendChart(props: { log: PitcherPitchLog; cfg: Cfg; height?: number; ti
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
       {info.years.map(y => (
-        <TrendChartOne key={y} {...props} height={props.height ?? 280} title={y} domain={info.domain} cfg={{ ...cfg, view: 'time', years: 1, layout: 'layer' }} log={{ ...log, pitches: log.pitches.filter(p => p.date.startsWith(y)) }} />
+        <TrendChartOne key={y} {...props} height={props.height ?? 280} title={y} domain={info.domain} cfg={{ ...cfg, view: 'time', years: 1, layout: 'layer' }} log={{ ...log, pitches: log.pitches.filter(p => p.date.startsWith(y)), box: log.box?.filter(g => g.date.startsWith(y)) }} />
       ))}
     </div>
   )
 }
 
-function TrendChartOne({ log, cfg, height = 280, title, readout = false, domain }: { log: PitcherPitchLog; cfg: Cfg; height?: number; title?: string; readout?: boolean; domain?: [number, number] }) {
+function TrendChartOne({ log, cfg, height = 280, title, readout = false, domain }: { log: Log; cfg: Cfg; height?: number; title?: string; readout?: boolean; domain?: [number, number] }) {
   const types = useMemo(() => {
     const by = new Map<string, number>()
     for (const p of log.pitches) by.set(p.pitchType, (by.get(p.pitchType) ?? 0) + 1)
@@ -266,7 +284,7 @@ function TrendChartOne({ log, cfg, height = 280, title, readout = false, domain 
   }, [log])
   const ms = useMemo(() => [cfg.metric, ...(cfg.extra ?? []).filter(k => k !== cfg.metric)], [cfg.metric, cfg.extra])
   const multi = ms.length > 1 && cfg.view !== 'yoy'
-  const { rows, series, counts, m, trends } = useMemo(() => (multi ? computeMulti(log.pitches, cfg, types, log.throws, ms) : compute(log.pitches, cfg, types, log.throws)), [log, cfg, types, multi, ms])
+  const { rows, series, counts, m, trends } = useMemo(() => (multi ? computeMulti(log.pitches, cfg, types, log.throws, ms, log.box) : compute(log.pitches, cfg, types, log.throws, log.box)), [log, cfg, types, multi, ms])
   const mOfS = (k: unknown) => series.find(s => s.key === k || s.name === k)?.m ?? m
   const has = rows.some(r => series.some(s => r[s.key] != null))
   const kind = kindOf(cfg)
@@ -323,6 +341,7 @@ export default function TrendLab({ id, role = 'pitcher' }: { id: number; role?: 
   const store = role === 'batter' ? STORE_BATTER : STORE
   const season = new Date().getFullYear()
   const [logs, setLogs] = useState<Record<number, PitcherPitchLog | null>>({})
+  const [boxes, setBoxes] = useState<Record<number, PitcherBox | null>>({})   // official box lines by season (pitchers only), for ERA and FIP
   const [mode, setMode] = useState<'main' | 'build' | string>('main')   // 'main', 'build', or a saved trend id
   const [cfg, setCfg] = useState<Cfg>(DEFAULT)
   const [name, setName] = useState('')
@@ -342,14 +361,20 @@ export default function TrendLab({ id, role = 'pitcher' }: { id: number; role?: 
     for (let y = season; y > season - need; y--) {
       if (logs[y] !== undefined) continue
       fetchLabLog(role, id, y).then(l => { if (!off) setLogs(x => ({ ...x, [y]: l })) })
+      if (role === 'pitcher' && boxes[y] === undefined) {
+        labJson<PitcherBox & { error?: string }>(`/api/mlb/pitcher-box?playerId=${id}&season=${y}`)
+          .then(b => { const ok = b && !b.error ? b : null; if (ok?.xera) XFIT.set(String(y), ok.xera); else XFIT.delete(String(y)); if (!off) setBoxes(x => ({ ...x, [y]: ok })) })
+          .catch(() => { if (!off) setBoxes(x => ({ ...x, [y]: null })) })
+      }
     }
     return () => { off = true }
   }, [role, id, season, need]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const merged = (years: number): PitcherPitchLog | null => {
+  const merged = (years: number): Log | null => {
     const got = Array.from({ length: years }, (_, i) => logs[season - i]).filter((x): x is PitcherPitchLog => !!x)
     if (got.length === 0) return null
-    return { ...got[0], pitches: got.flatMap(g => g.pitches), pitchNames: Object.assign({}, ...got.map(g => g.pitchNames)) }
+    const box: BoxGame[] = Array.from({ length: years }, (_, i) => boxes[season - i]).flatMap(b => (b ? b.games.map(g => ({ ...g, cFIP: b.cFIP })) : []))
+    return { ...got[0], pitches: got.flatMap(g => g.pitches), pitchNames: Object.assign({}, ...got.map(g => g.pitchNames)), box }
   }
   const loading = logs[season] === undefined
   const curLog = merged(mode === 'main' ? (mainView === 'yoy' ? 3 : 1) : cfg.years)
@@ -372,7 +397,7 @@ export default function TrendLab({ id, role = 'pitcher' }: { id: number; role?: 
       <div key={t.name} style={tile}>
         <div style={kick}>{t.name}</div>
         <p style={{ margin: '2px 0 6px', fontSize: 13, color: C.mute }}>{mainView === 'yoy' ? t.blurb.replace(/, by month\.$/, ', year by year.') : t.blurb}</p>
-        <TrendChart log={curLog as PitcherPitchLog} cfg={c} height={210} />
+        <TrendChart log={curLog as Log} cfg={c} height={210} />
         <button type="button" onClick={() => open(c, 'build')} style={{ marginTop: 6, fontFamily: SANS, fontSize: 12, fontWeight: 800, color: C.orange, background: 'none', border: 0, cursor: 'pointer', padding: 0 }}>Open in the builder →</button>
       </div>
     )

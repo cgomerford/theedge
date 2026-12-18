@@ -31,7 +31,7 @@ export default async function LabStub({ params }: { params: Promise<{ slug: stri
       <SiteHeader variant="page" />
       <MLBSubNav />
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '64px 24px' }}>
-        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', background: C.yellow, color: C.ink, padding: '3px 8px', borderRadius: 4, fontWeight: 700 }}>
+        <span style={{ fontFamily: SANS, fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', background: C.orangeTint, color: C.orangeText, border: `1px solid ${C.orangeBorder}`, padding: '4px 10px', borderRadius: 6, fontWeight: 800 }}>
           We are working on it
         </span>
         <h1 style={{ fontFamily: SANS, fontWeight: 800, fontSize: 40, letterSpacing: '-0.02em', margin: '14px 0 12px', color: C.ink }}>{item.label}</h1>

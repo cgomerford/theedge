@@ -7,6 +7,7 @@
 // The season baseline is regular season only; the last game can be a postseason game. A pitch links to Savant's clip page only when pitch_events.play_id is filled (scripts/backfill_play_ids.py); if
 // the column does not exist yet the query is retried without it and playId is null, so the page never breaks before the migration.
 import { createAdminClient } from '@/lib/supabase'
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { log } from '@/lib/log'
 import { PITCH_NAMES } from '@/lib/pitch-shape/model'
 
@@ -38,14 +39,20 @@ async function one(pitcherId: number, name: string, season: number): Promise<Las
   if (!g) return null
   const evCols = 'pitch_type, release_speed, pfx_x, pfx_z, arm_angle, release_extension, inning, p_throws'
   const evQuery = (cols: string) => supa.from('pitch_events').select(cols).eq('pitcher_id', pitcherId).eq('game_pk', g.game_pk).limit(400)
+  // pitch_events is still only on the VM Postgres (not in Cloud SQL yet); the two season baselines read from Cloud SQL.
+  const pool = getGcpSqlPool()
+  const cloud = async (sql: string): Promise<{ data: unknown[]; error: { message: string } | null }> => {
+    if (!pool) return { data: [], error: { message: 'Cloud SQL not configured' } }
+    try { return { data: (await pool.query(sql, [pitcherId, season])).rows, error: null } } catch (e) { return { data: [], error: { message: (e as Error).message } } }
+  }
   let [ev, ss, mo] = await Promise.all([
     evQuery(`${evCols}, play_id`),
-    supa.from('pitch_shape_pitcher').select('pitch_type, n_pitches, velo, ivb, hb, slot').eq('pitcher_id', pitcherId).eq('season', season),
-    supa.from('pitch_shape_monthly').select('release_extension, n_pitches').eq('pitcher_id', pitcherId).eq('season', season).limit(400),
+    cloud('SELECT pitch_type, n_pitches, velo, ivb, hb, slot FROM pitch_shape_pitcher WHERE pitcher_id = $1 AND season = $2 LIMIT 50'),
+    cloud('SELECT release_extension, n_pitches FROM pitch_shape_monthly WHERE pitcher_id = $1 AND season = $2 LIMIT 400'),
   ])
   // play_id exists only after the watch migration: on a missing column, read the same rows without it
   if (ev.error && /play_id/i.test(ev.error.message)) ev = await evQuery(evCols)
-  for (const r of [ev, ss, mo]) if (r.error) { log.error('getLastGameShape', 'Supabase error', r.error.message); return null }
+  for (const r of [ev, ss, mo]) if (r.error) { log.error('getLastGameShape', 'DB error', r.error.message); return null }
   const rows = ((ev.data ?? []) as unknown as EventRow[]).filter(r => r.pitch_type && num(r.release_speed) != null)
   const base = new Map(((ss.data ?? []) as unknown as SeasonRow[]).map(r => [r.pitch_type, r]))
   if (rows.length === 0 || base.size === 0) return null

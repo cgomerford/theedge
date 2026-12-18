@@ -13,7 +13,9 @@ import StatsFilters from '@/components/stats/StatsFilters'
 import { StatsGroupSwitcher, StatsSpotlightPodium, type PodiumEntry } from '@/components/stats/StatsSpotlightPodium'
 import { isSignedIn } from '@/lib/require-signup'
 import { pageMeta } from '@/lib/seo'
-import { BreadcrumbSchema } from '@/components/StructuredData'
+import { BreadcrumbSchema, DatasetSchema, ItemListSchema } from '@/components/StructuredData'
+import { labPath } from '@/lib/player-slug'
+import Breadcrumbs from '@/components/Breadcrumbs'
 import {
   getBattingBoardFor,
   getPitchingBoardFor,
@@ -26,6 +28,7 @@ import {
   getAdvancedBatters,
   getAdvancedPitchers,
   type Board,
+  type BoardRow,
 } from '@/lib/stats-leaderboards'
 
 export const metadata = pageMeta({
@@ -161,6 +164,8 @@ export default async function MLBStatsPage({
   const signedIn = await isSignedIn()
 
   let body: React.ReactNode = null
+  // the board whose first rows go into the page's ItemList JSON-LD (the rows a visitor can see without an account): batting and pitching list their own board, Statcast and Advanced list batters
+  let listed: { b: Board; kind: 'batting' | 'pitching'; n: number } | null = null
   const only = (what: string) => (
     <div style={{ background: '#FFFFFF', border: '1px solid #E7E2D8', borderRadius: 12, padding: 20, fontSize: 14.5, color: '#5B5347' }}>
       {what} is MLB regular-season data only. Switch Level to MLB and Games to Regular season to view it. Selected: <b>{ctxLabel(ctx)}</b>.
@@ -169,6 +174,7 @@ export default async function MLBStatsPage({
 
   if (tab === 'batting') {
     const b = await getBattingBoardFor(ctx)
+    listed = { b, kind: 'batting', n: 15 }
     body = b.rows.length ? (
       <BoardCard
         b={b}
@@ -187,6 +193,7 @@ export default async function MLBStatsPage({
     )
   } else if (tab === 'pitching') {
     const b = await getPitchingBoardFor(ctx)
+    listed = { b, kind: 'pitching', n: 15 }
     body = b.rows.length ? (
       <BoardCard
         b={b}
@@ -207,6 +214,7 @@ export default async function MLBStatsPage({
     body = only(tab === 'statcast' ? 'Statcast' : 'Advanced stats')
   } else if (tab === 'statcast') {
     const [bat, pit] = await Promise.all([getStatcastBatters(season), getStatcastPitchers(season)])
+    listed = { b: bat, kind: 'batting', n: 5 }
     body = (
       <StatsGroupSwitcher
         battersCount={bat.rows.length}
@@ -238,6 +246,7 @@ export default async function MLBStatsPage({
     )
   } else if (tab === 'advanced') {
     const [bat, pit] = await Promise.all([getAdvancedBatters(season), getAdvancedPitchers(season)])
+    listed = { b: bat, kind: 'batting', n: 5 }
     body = (
       <StatsGroupSwitcher
         battersCount={bat.rows.length}
@@ -269,6 +278,31 @@ export default async function MLBStatsPage({
     )
   }
 
+  // JSON-LD for the board on screen: a Dataset naming it, and an ItemList of its first rows in the board's own sort order (each links to that player's lab page)
+  const tabLabel = TABS.find(t => t.id === tab)?.label ?? 'Batting'
+  const listRows: BoardRow[] = listed
+    ? [...listed.b.rows].filter(r => r.v[listed!.b.sortKey] != null)
+        .sort((x, y) => ((x.v[listed!.b.sortKey] as number) - (y.v[listed!.b.sortKey] as number)) * (listed!.b.sortAsc ? 1 : -1)).slice(0, listed.n)
+    : []
+  const dataLd = (
+    <>
+      <DatasetSchema
+        name={`MLB ${tabLabel.toLowerCase()} leaderboard, ${ctxLabel(ctx)}`}
+        description={`MLB ${tabLabel.toLowerCase()} leaderboard for the ${ctxLabel(ctx)}, with qualification rules, league percentiles and the sample size beside every figure.`}
+        path="/mlb/stats"
+        dateModified={null}
+        temporalCoverage={String(season)}
+        keywords={['MLB leaderboards', 'Statcast', 'batting stats', 'pitching stats', 'xwOBA', 'pitch shape']}
+      />
+      {listed && listRows.length > 0 && (
+        <ItemListSchema name={`${ctxLabel(ctx)} ${tabLabel.toLowerCase()} leaders`} items={listRows.map(r => ({ name: r.name, path: labPath(listed!.kind, r.id, r.name) }))} />
+      )}
+    </>
+  )
+
+  // one list feeds both the BreadcrumbList JSON-LD and the visible trail, so they cannot disagree
+  const crumbs = [{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Stats', path: '/mlb/stats' }]
+
   const displayTabs = signedIn
     ? TABS
     : [
@@ -280,8 +314,10 @@ export default async function MLBStatsPage({
 
   return (
     <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B', overflowX: 'clip', fontFamily: 'var(--font-redhat), system-ui, sans-serif' }}>
-      <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Stats', path: '/mlb/stats' }]} />
+      <BreadcrumbSchema items={crumbs} />
+      {dataLd}
       <SiteHeader variant="page" />
+      <Breadcrumbs items={crumbs} />
 
       <div className="st-shell">
         <style>{`
@@ -356,6 +392,9 @@ export default async function MLBStatsPage({
                 <h1 style={{ margin: '2px 0 0', fontSize: 'clamp(24px, 2.8vw, 36px)', fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.08, color: '#231F1B' }}>
                   Stats &amp; Leaderboards
                 </h1>
+                <p style={{ margin: '8px 0 0', maxWidth: 760, fontSize: 14, lineHeight: 1.5, color: '#5B5347' }}>
+                  MLB batting, pitching, Statcast and advanced leaderboards for any season and level, with qualification rules, league percentiles and the sample size beside every figure. Pitch-shape metrics and a stacked-filter search let you combine conditions to find the plate appearances behind a trend.
+                </p>
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>

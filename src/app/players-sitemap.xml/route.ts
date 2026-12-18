@@ -1,12 +1,13 @@
 // src/app/players-sitemap.xml/route.ts
 //
 // Canonical XML sitemap for active MLB players across all 30 rosters.
-// Emits ONLY the final canonical destination URLs (/mlb/lab/pitching-lab/{slug} and
-// /mlb/lab/batting-lab/{slug}) — never 308-redirecting /mlb/players/* URLs.
+// Emits ONLY the public, indexable /mlb/players/{name}-{id} URLs (200 OK, no sign-in wall).
+// Lab URLs (/mlb/lab/pitching-lab/* and /mlb/lab/batting-lab/*) sit behind the account wall
+// (307 -> /signup with noindex), so they must never be submitted in a sitemap.
 // Cached for 24h at both ISR and CDN layers.
 
 import { getTeamRoster, LEAGUE_BY_TEAM_ID } from '@/lib/lab'
-import { labPath } from '@/lib/player-slug'
+import { playerPath } from '@/lib/player-slug'
 import { SITE_URL } from '@/lib/site'
 import { log } from '@/lib/log'
 
@@ -22,8 +23,6 @@ const esc = (s: string) =>
 
 export async function GET() {
   const names = new Map<number, string>()
-  const pitchers = new Set<number>()
-  const rosterPos = new Map<number, string>()
   const teamIds = Object.keys(LEAGUE_BY_TEAM_ID).map(Number)
 
   const rosters = await Promise.all(
@@ -40,27 +39,15 @@ export async function GET() {
   for (const r of rosters) {
     for (const p of r) {
       if (!names.has(p.id)) names.set(p.id, p.fullName)
-      if (p.primaryPosition === 'P' || p.primaryPosition === 'TWP') pitchers.add(p.id)
-      rosterPos.set(p.id, p.primaryPosition)
     }
   }
 
-  const today = new Date().toISOString().slice(0, 10)
   const entry = (path: string, priority: string) =>
-    `  <url><loc>${esc(`${SITE_URL}${path}`)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${priority}</priority></url>`
+    `  <url><loc>${esc(`${SITE_URL}${path}`)}</loc><changefreq>weekly</changefreq><priority>${priority}</priority></url>`
 
   const body = [...names.entries()]
     .sort((a, b) => a[0] - b[0])
-    .flatMap(([id, name]) => {
-      const urls: string[] = []
-      if (pitchers.has(id)) {
-        urls.push(entry(labPath('pitching', id, name), '0.7'))
-      }
-      if (!pitchers.has(id) || rosterPos.get(id) === 'TWP') {
-        urls.push(entry(labPath('batting', id, name), '0.7'))
-      }
-      return urls
-    })
+    .map(([id, name]) => entry(playerPath(id, name), '0.7'))
     .join('\n')
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`

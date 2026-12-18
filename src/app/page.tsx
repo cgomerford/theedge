@@ -6,6 +6,8 @@ import { formatOps } from '@/components/mlb-home/FarmBoard'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import type { PreviewPlayer } from '@/components/home/LabPreviews'
 import HomeRedesign from '@/components/home/HomeRedesign'
+import HomeDiscovery from '@/components/home/HomeDiscovery'
+import { getLatestArticles } from '@/lib/articles'
 import { getHubSnapshot } from '@/lib/mlb-hub/snapshot'
 import {
   getHomeSlate,
@@ -15,19 +17,18 @@ import {
   type MLBStatLeader,
 } from '@/lib/mlb-homepage'
 import { getMilbOpsLeaders } from '@/lib/fantasy-minors'
-import { labPath, playerPath } from '@/lib/player-slug'
+import { playerPath } from '@/lib/player-slug'
 import { canonical } from '@/lib/seo'
 
 export const revalidate = 600
 
 const TITLE = 'x9Lab: Baseball Analytics, MLB Statcast & Pitch Shape Labs'
 const DESCRIPTION =
-  'Baseball analytics for MLB and minor league fans: pitch shape, 9-zone xwOBA, catcher’s-view strike zones, 30 club desks, and Statcast leaderboards with sample sizes beside every number.'
+  'MLB and minor league analytics: pitch shape, 9-zone xwOBA, strike-zone maps, all 30 clubs and Statcast leaderboards, with the sample beside every number.'
 
 function leaderDoor(
   label: string,
   rows: MLBStatLeader[],
-  kind: 'batting' | 'pitching',
   boardHref: string
 ): SeasonDoor | null {
   const r = rows[0]
@@ -38,7 +39,7 @@ function leaderDoor(
     name: r.name,
     team: r.teamAbbr,
     personId: r.personId,
-    personHref: labPath(kind, r.personId, r.name),
+    personHref: playerPath(r.personId, r.name),
     boardHref,
   }
 }
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: canonical('/') },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: canonical('/') },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: canonical('/'), type: 'website' },
 }
 
 export default async function HomePage() {
@@ -61,6 +62,7 @@ export default async function HomePage() {
     getMilbOpsLeaders(11, 1),
   ])
   const [slate, hubSnap] = await Promise.all([slateP, hubSnapP])
+  const latestArticles = await getLatestArticles(6)   // its own await, so a new fetch never shifts the destructuring above; returns [] on a database error (the section then shows only the clubs)
   const offseason = postgameWindowClosed(slate)
   const strip = offseason ? null : await getHomeStrip(slate)
   const [hr, avg, so, aaa] = await numbersP
@@ -73,9 +75,9 @@ export default async function HomePage() {
     : null
 
   const doors = [
-    leaderDoor('HOME RUNS', hr, 'batting', `/mlb/stats?tab=batting&season=${year}`),
-    leaderDoor('BATTING AVERAGE', avg, 'batting', `/mlb/stats?tab=batting&season=${year}`),
-    leaderDoor('STRIKEOUTS', so, 'pitching', `/mlb/stats?tab=pitching&season=${year}`),
+    leaderDoor('HOME RUNS', hr, `/mlb/stats?tab=batting&season=${year}`),
+    leaderDoor('BATTING AVERAGE', avg, `/mlb/stats?tab=batting&season=${year}`),
+    leaderDoor('STRIKEOUTS', so, `/mlb/stats?tab=pitching&season=${year}`),
     farm?.playerId
       ? {
           label: 'AAA OPS',
@@ -102,6 +104,7 @@ export default async function HomePage() {
           kLeader={kLeader}
           hrLeader={hrLeader}
         />
+        <HomeDiscovery articles={latestArticles} />
       </main>
     </div>
   )

@@ -40,6 +40,7 @@
 // against the raw CSV rather than the narrower TS parsers already
 // written). One raw per-pitch fetch, four consumers.
 
+import { withSavantCache } from '@/lib/savant-cache'
 import { getMilbGames } from '@/lib/milb-shape/game-log'
 import { isMilb, type Level } from '@/lib/milb-shape/levels'
 
@@ -160,6 +161,13 @@ export async function getPitcherPitchLog(pitcherId: number, season = SEASON_FALL
   // Per-pitch logs exist for MLB, Triple-A and the Florida State League only. Spring Training and the Arizona Fall League are in the shape tables, not here, and asking Savant for a
   // Single-A log under their name would show the wrong league, so they answer nothing.
   if (level === 'afl' || level === 'st') return null
+  const isPastSeason = range === 'season' && season < new Date().getFullYear()
+  const ttlSeconds = isPastSeason ? 7 * 86400 : 18 * 3600
+  const cacheKey = `pitch-log:v2:${level}:${range}:${season}:${pitcherId}`
+  return withSavantCache<PitcherPitchLog | null>(cacheKey, ttlSeconds, () => fetchPitcherPitchLogLive(pitcherId, season, range, level))
+}
+
+async function fetchPitcherPitchLogLive(pitcherId: number, season: number, range: 'season' | 'career', level: Level): Promise<PitcherPitchLog | null> {
   const milb = isMilb(level)
   const games = milb ? await getMilbGames(pitcherId, season, level) : null
   if (milb && (games == null || games.size === 0)) return null

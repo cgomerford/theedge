@@ -34,7 +34,7 @@ const OVERLAY_MIN_SAMPLE = 8
 // almost everything.
 const GRANULAR_MIN_SAMPLE = 3
 import { ZONE_LABELS, type PitcherZoneMetric, type BatterHotZones } from '@/lib/hot-zones'
-import { netTilt } from '@/lib/pitcher-arsenal'
+import { netTilt } from '@/lib/pitcher-arsenal-math'
 import { pitchColor } from '@/lib/mlb'
 import type { BatterZoneArsenal } from '@/lib/batter-zone-arsenal'
 import {
@@ -42,7 +42,7 @@ import {
   EXACT_COUNTS, BASE_STATES, BASE_STATE_LABELS, RISP_STATES,
   rollUpZones, rollUpByPitchZones,
   type PitcherSituationalZones, type Situation, type Split, type ExactCount, type BaseState,
-} from '@/lib/pitcher-situational-zones'
+} from '@/lib/situational-zones-shared'
 import { buildGamePlan, type GamePlanEntry } from '@/lib/game-plan'
 
 const SEASON = new Date().getFullYear()

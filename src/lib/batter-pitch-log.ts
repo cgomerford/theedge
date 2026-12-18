@@ -123,9 +123,10 @@ function numOrNaN(s: string): number {
  */
 export async function getBatterPitchLog(batterId: number, season = SEASON_FALLBACK, level: Level = 'mlb'): Promise<BatterPitchLog | null> {
   if (level === 'afl' || level === 'st') return null
+  const ttlSeconds = season < new Date().getFullYear() ? 7 * 86400 : 18 * 3600
   return withSavantCache(
     level === 'mlb' ? `pitch-log:v4:${batterId}:${season}` : `pitch-log:v4:${level}:${batterId}:${season}`, // v4: rows also carry release, extension, flight fit and inning half (Batting Lab views)
-    21600,
+    ttlSeconds,
     () => fetchBatterPitchLog(batterId, season, level),
   )
 }

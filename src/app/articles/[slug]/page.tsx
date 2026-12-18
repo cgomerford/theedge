@@ -16,6 +16,7 @@ import { ARTICLE_CSS } from '@/components/article/article-css';
 import SiteHeader from '@/components/SiteHeader';
 import XMark from '@/components/XMark';
 import { BreadcrumbSchema } from '@/components/StructuredData';
+import Breadcrumbs from '@/components/Breadcrumbs';
 import { C, SANS, DISPLAY } from '@/components/team/ui';
 import { TEAM_CODE_TO_SLUG, teamCodeToId, teamCodeToName } from '@/lib/team-codes';
 import { getMLBTeamLeaders } from '@/lib/mlb-homepage';
@@ -126,6 +127,8 @@ export default async function ArticlePage({ params }: PageProps) {
   const primaryTeam = focusedTeams[0];
   const primaryTeamSlug = primaryTeam ? TEAM_CODE_TO_SLUG[primaryTeam] : undefined;
   const jsonLd = buildNewsArticleJsonLd(article);
+  // one list feeds both the BreadcrumbList JSON-LD and the visible trail, so they cannot disagree
+  const crumbs = [{ name: 'Home', path: '/' }, { name: 'Articles', path: '/articles' }, { name: article.title, path: `/articles/${article.slug}` }];
 
   return (
     <main style={{ minHeight: '100vh', background: C.cream, color: C.ink, overflowX: 'clip', fontFamily: SANS }}>
@@ -133,15 +136,10 @@ export default async function ArticlePage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <BreadcrumbSchema
-        items={[
-          { name: 'Home', path: '/' },
-          { name: 'Articles', path: '/articles' },
-          { name: article.title, path: `/articles/${article.slug}` },
-        ]}
-      />
+      <BreadcrumbSchema items={crumbs} />
 
       <SiteHeader variant="page" />
+      <Breadcrumbs items={crumbs} />
 
       <div className="art-shell">
         {/* Clean editorial top bar */}

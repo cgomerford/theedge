@@ -7,7 +7,7 @@
 // the two cards read as a set. Every number comes from the same log rows the tab shows.
 //   01 Every pitch (usage, speed, shape, whiff%, xwOBA) · 02 Release point + movement · 03 Where he throws his top three pitches.
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { C, SANS } from '@/components/team/ui'
 import { pitchColor } from '@/lib/lab/pitch-meta'
 import { THIN_PITCHES, type LogSummary } from '@/lib/pitching-lab/dashboard'
@@ -22,14 +22,32 @@ export default function ArsenalStoryExport({ isPro, L, raw, season, subject }: {
   const node = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  if (!isPro) return null
   const file = `${slug(subject.name)}-${season}-arsenal.png`
-  async function make() {
-    if (!node.current) return
-    setBusy(true); setErr('')
-    const ok = await captureStory(node.current, file, `${subject.name} · Arsenal`)
-    if (!ok) setErr('Could not make the picture. Try again.')
-    setBusy(false)
+
+  // Lazy-mount the off-screen 1080x1920 ArsenalStory only on click so heatmaps
+  // and release clouds are not computed on initial tab load.
+  useEffect(() => {
+    if (!busy || !isPro) return
+    let live = true
+    const run = async () => {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      if (!live || !node.current) { if (live) setBusy(false); return }
+      const ok = await captureStory(node.current, file, `${subject.name} · Arsenal`)
+      if (live) {
+        if (!ok) setErr('Could not make the picture. Try again.')
+        setBusy(false)
+      }
+    }
+    void run()
+    return () => { live = false }
+  }, [busy, isPro, file, subject.name])
+
+  if (!isPro) return null
+
+  function make() {
+    if (busy) return
+    setErr('')
+    setBusy(true)
   }
   return (
     <div>
@@ -37,9 +55,11 @@ export default function ArsenalStoryExport({ isPro, L, raw, season, subject }: {
         {busy ? 'Making your story…' : 'Export arsenal story (9:16)'}
       </button>
       {err && <p className="pd-tip" style={{ color: C.badText }}>{err}</p>}
-      <div aria-hidden style={{ position: 'fixed', left: -20000, top: 0, pointerEvents: 'none' }}>
-        <div ref={node}><ArsenalStory L={L} raw={raw} season={season} subject={subject} /></div>
-      </div>
+      {busy && (
+        <div aria-hidden style={{ position: 'fixed', left: -20000, top: 0, pointerEvents: 'none' }}>
+          <div ref={node}><ArsenalStory L={L} raw={raw} season={season} subject={subject} /></div>
+        </div>
+      )}
     </div>
   )
 }

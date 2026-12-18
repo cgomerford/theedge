@@ -40,11 +40,8 @@
 
 import React, { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
-import {
-  netTilt,
-  type PitcherZoneArsenal,
-  type ArsenalPitch,
-} from '@/lib/pitcher-arsenal'
+import { netTilt } from '@/lib/pitcher-arsenal-math'
+import type { PitcherZoneArsenal, ArsenalPitch } from '@/lib/pitcher-arsenal'
 import { type BatterHotZones } from '@/lib/hot-zones'
 import { pitchColor } from '@/lib/lab/pitch-meta'
 

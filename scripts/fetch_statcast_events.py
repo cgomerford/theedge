@@ -159,6 +159,11 @@ def build_pitch_events(df: pd.DataFrame) -> list[dict]:
             # Battery columns (supabase/migrations/20261030150000): catcher = Statcast fielder_2; on_1b/2b/3b are runner ids (blank = base empty).
             "catcher_id": _int(r, "fielder_2"), "on_1b": _int(r, "on_1b"), "on_2b": _int(r, "on_2b"), "on_3b": _int(r, "on_3b"),
             "delta_run_exp": _num(r, "delta_run_exp", 3), "times_through_order": _int(r, "n_thruorder_pitcher"),
+            # Added 2026-12-17 (migration 20261217100000): expected BA / SLG of the batted ball; blank for pitches not in play. Older rows stay NULL until a date range is re-run.
+            "estimated_ba": _num(r, "estimated_ba_using_speedangle", 3), "estimated_slg": _num(r, "estimated_slg_using_speedangle", 3),
+            # Approach-angle inputs and spin axis (same migration): Statcast column names checked against a live CSV 2026-12-17.
+            "vx0": _num(r, "vx0", 3), "vy0": _num(r, "vy0", 3), "vz0": _num(r, "vz0", 3), "ax": _num(r, "ax", 3), "ay": _num(r, "ay", 3), "az": _num(r, "az", 3),
+            "release_pos_y": _num(r, "release_pos_y", 3), "spin_axis": _num(r, "spin_axis", 1),
         })
     return rows
 

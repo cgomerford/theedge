@@ -7,7 +7,8 @@
  *   <SportsTeamSchema />            team pages
  *   <SportsEventSchema />           game, scout-report and postgame pages
  *   <FAQSchema />                   /faq
- *   <DatasetSchema />               league landscape pages
+ *   <DatasetSchema />               league landscape pages and the stats leaderboards
+ *   <ItemListSchema />              a ranked list a page shows (the stats leaderboards' top rows)
  *
  * No Product or Offer schema, and no logo image.
  */
@@ -37,7 +38,7 @@ export function SiteSchema() {
           url: SITE_URL,
           potentialAction: {
             '@type': 'SearchAction',
-            target: `${SITE_URL}/ask?q={search_term_string}`,
+            target: `${SITE_URL}/mlb/ask?q={search_term_string}`,
             'query-input': 'required name=search_term_string',
           },
         }}
@@ -170,6 +171,23 @@ export function DatasetSchema({ name, description, path, dateModified, temporalC
         creator: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
         ...(dateModified ? { dateModified } : {}),
         isBasedOn: 'https://statsapi.mlb.com',
+      }}
+    />
+  )
+}
+
+/** ItemList: the first rows of a ranked list the page actually shows, in the order shown. Each item names a page of ours; nothing here is on the page unlisted. */
+export function ItemListSchema({ name, items }: { name: string; items: { name: string; path: string }[] }) {
+  if (items.length === 0) return null
+  return (
+    <JsonLd
+      data={{
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name,
+        itemListOrder: 'https://schema.org/ItemListOrderDescending',
+        numberOfItems: items.length,
+        itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, url: SITE_URL + it.path })),
       }}
     />
   )

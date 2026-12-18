@@ -44,8 +44,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta({
     title: `MLB Stats & Standings ${season}: Scoring, ABS Challenges, Velocity`,
     description:
-      `The ${season} MLB season on one page: standings against run differential, runs per game since 2005, ` +
-      'who wins ABS challenges and on which counts, four-seam velocity, pitch mix and a league-wide spray map. Updated daily.',
+      `The ${season} MLB season on one page: standings vs run differential, scoring since 2005, ABS challenge results, ` +
+      'velocity, pitch mix and a spray map.',
     path: '/mlb',
   })
 }

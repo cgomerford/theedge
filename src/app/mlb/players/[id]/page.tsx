@@ -6,7 +6,8 @@
 // Old deep links (?tab=lab, ?pro=1) are no longer read; ?level=<key> is rewritten to /mlb/players/<id>/at/<key> in next.config.ts.
 
 import type { Metadata } from 'next'
-import { getPlayerPageData } from '@/lib/player-page'
+import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
+import { MLB_TEAMS } from '@/lib/teams'
 import { pageMeta, noindex } from '@/lib/seo'
 import { fitDescription } from '@/lib/game-slug'
 import { parsePlayerParam, playerPath } from '@/lib/player-slug'
@@ -24,17 +25,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id: param } = await params
   const parsed = parsePlayerParam(param)
   if (!parsed || parsed.id < 100000 || parsed.id > 9999999) return { title: 'Player not found', ...noindex() }
-  let data
-  try { data = await getPlayerPageData(parsed.id, { strict: true }) }
+  let person
+  try { person = await getMlbPerson(parsed.id) }
   catch { return { title: 'Player page' } }   // MLB's data is unreachable: a plain title, and never "not found" or noindex for a page that exists
-  if (!data) return { title: 'Player not found', ...noindex() }
-  const { identity } = data
-  const team = identity.currentTeam?.name ? ` (${identity.currentTeam.name})` : ''
+  if (!person) return { title: 'Player not found', ...noindex() }
+  const teamName = person.teamId ? MLB_TEAMS.find(t => t.id === person.teamId)?.name : null
+  const team = teamName ? ` (${teamName})` : ''
   const description = fitDescription(
-    `${identity.fullName}${team}: season stats, recent form, career history and game log, with pitch-level views in the ${identity.isPitcher ? 'Pitching' : 'Batting'} Lab. Sample size beside every number.`,
+    `${person.fullName}${team}: season stats, recent form, career history and game log, with pitch-level views in the ${person.isPitcher ? 'Pitching' : 'Batting'} Lab. Sample size beside every number.`,
     ['Free account.'],
   )
-  return pageMeta({ title: `${identity.fullName} stats and pitch data`, description, path: playerPath(parsed.id, identity.fullName), type: 'website' })
+  return pageMeta({ title: `${person.fullName} stats and pitch data`, description, path: playerPath(parsed.id, person.fullName), type: 'website' })
 }
 
 export default async function PlayerPage({ params }: Props) {

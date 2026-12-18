@@ -9,6 +9,7 @@
 import LabShell from './LabShell'
 import { getLabScope } from '@/lib/lab-scope'
 import FollowIsland from '@/components/signup/FollowIsland'
+import { latestMlbSeason } from '@/lib/pitch-shape/season'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
@@ -17,6 +18,7 @@ import { fitDescription } from '@/lib/game-slug'
 import { labPath } from '@/lib/player-slug'
 import { MLB_TEAMS } from '@/lib/teams'
 import { BreadcrumbSchema, PersonSchema } from '@/components/StructuredData'
+import Breadcrumbs from '@/components/Breadcrumbs'
 import RecordView from '@/components/mlb-hub/RecordView'
 
 // This layout reads no session (the Follow button is a client island), so it does not make the cached overview dynamic. It deliberately sets NO revalidate / generateStaticParams: the gated tabs under it read
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ playerId:
   if (!/^\d{5,7}$/.test(playerId)) notFound()
   const person = await getMlbPerson(Number(playerId))
   if (!person) notFound()
-  const year = new Date().getFullYear()
+  const year = await latestMlbSeason()   // the active data season, not the calendar year
   const team = MLB_TEAMS.find(t => t.id === person.teamId)
   const h = person.seasonHitting
   const statLine =
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ playerId:
       ['Free account.'],
     ),
     path: labPath('batting', Number(playerId), person.fullName),
+    image: { path: `/mlb/lab/batting-lab/${playerId}/opengraph-image`, alt: `${person.fullName}, Batting Lab on x9Lab` },
   })
 }
 
@@ -52,20 +55,20 @@ export default async function BattingLabGate({ children, params }: { children: R
   const scope = await getLabScope(Number(playerId))
   const team = MLB_TEAMS.find(t => t.id === person.teamId)
   const canonicalPath = labPath('batting', Number(playerId), person.fullName)
+  // one list feeds both the BreadcrumbList JSON-LD and the visible trail, so they cannot disagree
+  const crumbs = [
+    { name: 'Home', path: '/' },
+    { name: 'MLB', path: '/mlb' },
+    ...(team ? [{ name: team.name, path: `/mlb/teams/${team.slug}` }] : []),
+    { name: person.fullName, path: canonicalPath },
+  ]
   const follow = <FollowIsland kind="player" refId={playerId} name={person.fullName} />
   return (
     <>
       <PersonSchema name={person.fullName} path={canonicalPath} teamName={team?.name ?? null} position={person.position ?? null} mlbId={person.id} />
-      <BreadcrumbSchema
-        items={[
-          { name: 'Home', path: '/' },
-          { name: 'MLB', path: '/mlb' },
-          ...(team ? [{ name: team.name, path: `/mlb/teams/${team.slug}` }] : []),
-          { name: person.fullName, path: canonicalPath },
-        ]}
-      />
+      <BreadcrumbSchema items={crumbs} />
       <RecordView kind="lab" refId={`batting-${playerId}`} label={`${person.fullName} · Batting Lab`} href={canonicalPath} />
-      <LabShell playerName={person.fullName} initialPerson={person} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbLog={scope.hasMilbLog}>{children}</LabShell>
+      <LabShell crumbsSlot={<Breadcrumbs items={crumbs} />} playerName={person.fullName} initialPerson={person} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbLog={scope.hasMilbLog}>{children}</LabShell>
     </>
   )
 }

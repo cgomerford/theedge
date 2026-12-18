@@ -1,11 +1,10 @@
 // app/api/admin/upload/route.ts
 
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase';
+import { ARTICLE_IMAGES_BUCKET as BUCKET, getStorage, publicUrl } from '@/lib/gcs';
 import { isAdminRequest } from '@/lib/admin-auth';
 import { log } from '@/lib/log'
 
-const BUCKET = 'article-images';
 const MAX_BYTES = 8 * 1024 * 1024; // 8MB — plenty for a chart PNG, keeps abuse limited
 
 export async function POST(req: NextRequest) {
@@ -26,25 +25,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Image too large (max 8MB)' }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
-
-  const ext = file.type.split('/')[1] ?? 'png';
+  // File types differ from extensions ("svg+xml"): keep only the letters.
+  const ext = (file.type.split('/')[1] ?? 'png').replace(/\+.*$/, '').replace(/[^a-z0-9]/gi, '') || 'png';
   const path = `${crypto.randomUUID()}.${ext}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, file, {
+  try {
+    await getStorage().bucket(BUCKET).file(path).save(Buffer.from(await file.arrayBuffer()), {
       contentType: file.type,
-      cacheControl: '31536000', // 1 year — chart snapshots don't change after upload
-      upsert: false,
+      resumable: false,
+      metadata: { cacheControl: 'public, max-age=31536000' }, // 1 year: images never change after upload
     });
-
-  if (uploadError) {
-    log.error('POST /api/admin/upload', 'Supabase storage error', uploadError.message);
-    return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    log.error('POST /api/admin/upload', 'GCS upload error', msg);
+    return NextResponse.json({ error: `Upload failed: ${msg.slice(0, 200)}` }, { status: 500 });
   }
 
-  const { data: publicUrlData } = supabase.storage.from(BUCKET).getPublicUrl(path);
-
-  return NextResponse.json({ url: publicUrlData.publicUrl }, { status: 200 });
+  return NextResponse.json({ url: publicUrl(BUCKET, path) }, { status: 200 });
 }

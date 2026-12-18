@@ -6,7 +6,7 @@
 substitutions:
   _REGION: us-central1
   _SERVICE: theedge-web
-  _NEXT_PUBLIC_SITE_URL: https://x9lab.com
+  _NEXT_PUBLIC_SITE_URL: https://xlab9.com
   _NEXT_PUBLIC_SUPABASE_URL: ''
   _NEXT_PUBLIC_SUPABASE_ANON_KEY: ''
   _NEXT_PUBLIC_TURNSTILE_SITE_KEY: ''
@@ -46,6 +46,9 @@ steps:
       - ${_REGION}-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/${_SERVICE}:latest
       - --region
       - ${_REGION}
+      # Keep one warm instance and give the render room: a cold start measured 36s on /me (2026-12-18). Costs one always-on instance.
+      - --min-instances=1
+      - --memory=1Gi
       - --quiet
 
 images:

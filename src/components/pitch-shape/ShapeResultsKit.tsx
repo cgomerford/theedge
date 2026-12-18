@@ -54,6 +54,7 @@ import PlayerPhoto from './PlayerPhoto'
 import { usePitcherLog } from './usePitcherLog'
 import { movementPoints } from '@/lib/pitch-shape/pitch-line'
 import { ABOUT_LEVEL_PTS } from './finder-math'
+import { canMakeShapeCard } from '@/app/mlb/lab/pitch-shape/actions'
 
 export const BLUE = ['#E8EEF4', '#C6D4E3', '#9DB3CB', '#6F8BAC', '#456A90']
 export const NEUTRAL: [number, number, number] = [236, 233, 224]   // the league average
@@ -327,6 +328,8 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
   const [exportSize, setExportSize] = useState<'landscape' | 'portrait'>('landscape')
   const [exportBusy, setExportBusy] = useState(false)
   const [exportError, setExportError] = useState('')
+  const [canCard, setCanCard] = useState<boolean | null>(null)   // null until the server answers; the card is never built for anyone but a confirmed Pro viewer
+  useEffect(() => { let live = true; canMakeShapeCard().then(ok => { if (live) setCanCard(ok) }).catch(e => { log.error('ShapePlayerDetail', 'pro check failed', e instanceof Error ? e.message : String(e)); if (live) setCanCard(false) }); return () => { live = false } }, [])
   const cardRef = useRef<HTMLDivElement>(null)
   const [why, setWhy] = useState<WhyResult | 'locked' | undefined>(undefined)   // platoon, location, sequencing, speed and extension against league pitches of the same shape; 'locked' when the viewer is not Pro
   const sel = board && selectedId != null ? board.rows.find(r => r.pitcherId === selectedId) ?? null : null
@@ -403,11 +406,11 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
     const whyLoaded = why !== undefined && why !== 'locked' && why !== null && !('needsSql' in why) ? why : null
     const built = whyLoaded ? buildWhy(sel, lc, whyLoaded, bins, diagnosis) : null
     const firstSentences = (t: string, n2: number) => t.split(/(?<=[.!?])\s+(?=[A-Z])/).slice(0, n2).join(' ').trim()
-    const exportData: ExportData | null = sel ? {
+    const exportData: ExportData | null = sel && canCard === true ? {   // the X card is a Pro tool: only built once the server has confirmed the viewer is Pro
       name: sel.name, team: sel.teamAbbr, hand: board?.hand ?? 'R', pitchName: (PITCH_LABEL[pitchType] ?? pitchType), season: season ?? new Date().getFullYear(),
-      score: sel.score, shapeWord: sw?.word ?? null, verdict,
-      headline: built?.lead ? firstSentences(built.lead, 2) : firstSentences(headline, 2),
-      stats: rd.map(x => ({ label: x.stat.label.replace(' against', '').replace(' / 100', ' per 100'), his: x.stat.fmt(x.own), shape: x.stat.fmt(x.shape), a: Number.isFinite(x.own) ? x.own : null, b: Number.isFinite(x.shape) ? x.shape : null, tone: x.tone })),
+      verdict,
+      headline: built?.lead ? firstSentences(built.lead, 1) : firstSentences(headline, 1),
+      stats: rd.map(x => ({ label: x.stat.label.replace(' against', '').replace(' / 100', ' per 100'), his: x.stat.fmt(x.own), shape: x.stat.fmt(x.shape), a: Number.isFinite(x.own) ? x.own : null, b: Number.isFinite(x.shape) ? x.shape : null, band: x.stat.band, tone: x.tone })),
       physical: board ? { velo: sel.velo, ivb: sel.ivb, hb: sel.hb, slot: sel.slot, nLeague: board.rows.length,
         dist: Object.fromEntries(([['velo', sel.velo, (r: typeof sel) => r.velo], ['ivb', sel.ivb, (r: typeof sel) => r.ivb], ['hb', sel.hb, (r: typeof sel) => r.hb], ['arm', sel.slot, (r: typeof sel) => r.slot]] as const).flatMap(([k, v, get]) => { const dd = distOf(board.rows.map(get), v); return dd ? [[k, dd]] : [] })) } : undefined,
       factors: built ? built.rows.map(r => ({ label: r.label, status: r.status, number: r.id === 'velo' || r.id === 'ext' || r.id === 'angle' ? r.number : r.status === 'explains' || r.status === 'helps' ? r.number : '' })) : [],
@@ -484,7 +487,7 @@ export function ShapePlayerDetail({ board, selectedId, overall, shapeAt, bins, d
                   </div>
                 </div>
                 {exportError && <div role="alert" style={{ fontSize: 12.5, color: 'var(--x9-dk-A8391F, #A8391F)', marginTop: 6 }}>{exportError}</div>}
-                <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6 }}>A picture of this pitcher’s read for a post: the map, his Shape Score, his results against his shape and the reasons. It carries the x9Lab footer and handle, and says what has happened, not what comes next.</div>
+                <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6 }}>A picture of this pitcher’s read for a post: the map, his velocity, ride and run against the league, his results against his shape and the reasons. It carries the x9Lab footer and handle, and says what has happened, not what comes next.</div>
               </div>
             )}
           </div>

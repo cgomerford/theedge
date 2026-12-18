@@ -154,6 +154,7 @@ export default function PitcherLabLayout({
   playerName,
   initialPerson,
   followSlot,
+  crumbsSlot,
   minorsOnly,
   hasMilbShape,
 }: {
@@ -161,6 +162,8 @@ export default function PitcherLabLayout({
   playerName: string
   initialPerson?: MlbPerson
   followSlot?: React.ReactNode
+  /** the visible breadcrumb trail (a server component passed in), drawn right under the site header */
+  crumbsSlot?: React.ReactNode
   minorsOnly: boolean
   hasMilbShape: boolean
 }) {
@@ -170,6 +173,7 @@ export default function PitcherLabLayout({
   return (
     <div style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
       <SiteHeader variant="page" />
+      {crumbsSlot}
       <main id="main-content">
         <PitchingLabProvider key={playerId} pitcherId={playerId}>
           <PitchingWorkspace

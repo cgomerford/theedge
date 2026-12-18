@@ -159,6 +159,7 @@ export default function BatterLabLayout({
   playerName,
   initialPerson,
   followSlot,
+  crumbsSlot,
   minorsOnly,
   hasMilbLog,
 }: {
@@ -166,6 +167,8 @@ export default function BatterLabLayout({
   playerName: string
   initialPerson?: MlbPerson
   followSlot?: React.ReactNode
+  /** the visible breadcrumb trail (a server component passed in), drawn right under the site header */
+  crumbsSlot?: React.ReactNode
   minorsOnly: boolean
   hasMilbLog: boolean
 }) {
@@ -175,6 +178,7 @@ export default function BatterLabLayout({
   return (
     <div style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
       <SiteHeader variant="page" />
+      {crumbsSlot}
       <main id="main-content">
         <BattingLabProvider key={playerId} batterId={playerId}>
           <BattingWorkspace

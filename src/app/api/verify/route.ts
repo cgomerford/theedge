@@ -1,3 +1,4 @@
+import { publicUrl } from '@/lib/public-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
 import { welcomeEmail } from '@/lib/email/auth'
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
 
   if (!token) {
-    return NextResponse.redirect(new URL('/?verify-error=missing', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?verify-error=missing'), { status: 303 })
   }
 
   const supa = createAdminClient()
@@ -23,12 +24,12 @@ export async function GET(req: NextRequest) {
     .single()
 
   if (error || !sub) {
-    return NextResponse.redirect(new URL('/?verify-error=invalid', req.url), { status: 303 })
+    return NextResponse.redirect(publicUrl(req, '/?verify-error=invalid'), { status: 303 })
   }
 
   if (sub.email_verified) {
     return NextResponse.redirect(
-      new URL(`/preferences/${sub.preferences_token}?already-verified=1`, req.url),
+      publicUrl(req, `/preferences/${sub.preferences_token}?already-verified=1`),
       { status: 303 }
     )
   }
@@ -69,7 +70,7 @@ export async function GET(req: NextRequest) {
 
   // Build redirect with cookie on the SAME response
   const response = NextResponse.redirect(
-    new URL(`/preferences/${sub.preferences_token}?verified=1`, req.url),
+    publicUrl(req, `/preferences/${sub.preferences_token}?verified=1`),
     { status: 303 }
   )
 

@@ -34,12 +34,12 @@ The Edge takes advanced stats and makes them legible to casual fans through **ta
 | Layer | Choice |
 |---|---|
 | Frontend | Next.js 16 (App Router, Turbopack), TypeScript, Recharts, `html-to-image` (PNG export) |
-| DB | **GCP Cloud SQL (Postgres)** is the system of record (George, 2026-12-08), instance `x9lab-prod:us-central1:x9lab-db`. Read/write through `getGcpSqlPool()` in `src/lib/gcp-sql.ts` (`pg`, parameterised SQL only, returns `null` when no URL is set). **Legacy:** about 200 files still call the old Supabase client `createAdminClient()` (`src/lib/supabase.ts`); only articles, ask-stats, league pulse, roster profile and front-office read Cloud SQL so far. Don't add new Supabase reads or writes; move a module to Cloud SQL when you touch it, one module at a time, and confirm the table exists there first |
+| DB | **GCP Cloud SQL (Postgres)** is the system of record for **all MLB data and tables** (updated 2026-12-18), instance `x9lab-prod:us-central1:x9lab-db` (**53 public tables**, ~2.92 GB). Read/write through `getGcpSqlPool()` in `src/lib/gcp-sql.ts` (`pg`, parameterised SQL only, returns `null` when no URL is set). **All MLB tables are now populated in Cloud SQL:** `statcast_pitches` (complete 2015–2026, ~8.29M pitches), `savant_cache_gcp` (gzip-compressed cache for all 2024–2026 Savant leaderboards + 1,527 MLB 2026 player pitch logs), `league_*` across all 6 levels (MLB, AAA, AA, High-A, FSL, AFL), `bullpen_*`, `league_zone17` / `batter_zone17`, `league_pitch_seq`, all 8 `pitch_shape_*` tables, all 9 Secondary Lab tables (`batter_contact_profile`, `batter_tto`, `rotation_*`, `tto_lab_hitters`, `mlb_sxwoba_model`, `mlb_hitter_spray_season`, `mlb_spray_hex`, `batter_platoon_process`), all 6 core MLB stats tables (`pitcher_stats`, `pitcher_zone_arsenal`, `batter_pitch_type_splits`, `team_stats`, `mlb_standings`, `player_form_signals`), `articles`, and `player_contracts`. **Second database (`theedge-db` GCE VM, `https://db.xlab9.com`):** self-hosted Postgres 17 + PostgREST (`createAdminClient()` in `src/lib/supabase.ts`), still holds auth/user tables (`subscribers` [22 active: 9 Pro, 13 Free], `sessions`, `user_dashboards`, `watch_rules`) and unmigrated legacy readers. Never add new `createAdminClient()` reads or writes — always read/write GCP Cloud SQL (`getGcpSqlPool()`). **My x9Lab (`/me`) moved 2026-12-18:** `gm/cockpit.ts` (`player_form_signals`), `follows/trend-data.ts` (`pitch_shape_monthly`) and the baselines in `follows/last-game-shape.ts` (`pitch_shape_pitcher`, `pitch_shape_monthly`) now read Cloud SQL (row counts matched the VM). Still VM-only with **no Cloud SQL table yet**: `login_links`, `watch_alerts`, `watch_settings`, `team_transactions`, `viewer_recent`, `regression_watch`, `player_percentiles`, `pitch_events`, `batted_ball_events` (plus the auth tables above). The stateful ones need a data copy and cut-over, so agree the plan with George first. |
 | Pipelines | Python via GitHub Actions: `pybaseball` / Baseball Savant CSVs, MLB Stats API (free, no auth), `nflreadpy` + Polars for NFL |
 | Email | Resend |
 | Auth | Custom session cookie `edge_session`; `getCurrentSubscriber()` in `src/lib/auth.ts` |
 | Video/export | `ffmpeg.wasm` (single-threaded), Remotion (local CLI, admin-only), `captureStoryToMp4` pipeline |
-| Hosting | Google Cloud Run (`cloudbuild.yaml`, GitHub deploy trigger; `Dockerfile`). `vercel.json` and `.github/workflows/` still hold crons: check which host actually runs a cron before adding or moving one |
+| Hosting | Google Cloud Run (`cloudbuild.yaml`, GitHub deploy trigger; `Dockerfile`). The deploy step sets `--min-instances=1 --memory=1Gi` (a cold `/me` render took 36s on 2026-12-18; max scale 2). API-route redirects must use `publicUrl(req, path)` from `src/lib/public-url.ts`, never `new URL(path, req.url)`: behind Cloud Run `req.url` is `0.0.0.0:8080`. `vercel.json` and `.github/workflows/` still hold crons: check which host actually runs a cron before adding or moving one |
 | Payments | Stripe — **blocked** pending business verification |
 | Editor | Tiptap (articles) |
 
@@ -51,7 +51,7 @@ The Edge takes advanced stats and makes them legible to casual fans through **ta
 - **The repo lives in iCloud Drive**, which can create duplicate `.next/types` files. Fix: `rm -rf .next`.
 - Env var names differ by context — **support both with a fallback**:
   - Cloud SQL: `GCP_DATABASE_URL` → `GCP_CONTRACTS_DATABASE_URL` → `DATABASE_URL` (first one set wins; Cloud Run uses the `/cloudsql/...` Unix socket form)
-  - Legacy Supabase (until every module has moved): `.env.local` `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; GitHub Actions `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (workflows map these onto either naming set — check the workflow's `env:` block; Python scripts use a dual-dotenv fallback)
+  - Self-hosted VM Postgres via PostgREST, the "legacy Supabase" client (until every module has moved): `.env.local` `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; GitHub Actions `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (workflows map these onto either naming set — check the workflow's `env:` block; Python scripts use a dual-dotenv fallback)
 - `.env*` is gitignored. Never print or commit secrets.
 
 ---
@@ -68,6 +68,11 @@ Live fan-out to external APIs during page render was the root cause of every per
 - Schema locked → data layer confirmed → precompute cron → **then** page wiring. In that order.
 - **Single writer per table.** Never let two scripts write the same column; document table ownership in a code comment at the top of the writer.
 - Slow upstream cron dependencies matter: e.g. `compute_regression_watch.py` (10:00 UTC) must run *after* `fetch_ultimate_team_pool.py` and the pitcher-stats refresh. When adding a cron, state what it depends on and pick the time accordingly.
+- **Nightly GCP workflows (2027-ready, dynamic `$(date -u +%Y)` across all 6 levels):**
+  - `.github/workflows/load-statcast-pitches.yml` (`statcast_pitches` + 18 shared Savant leaderboards in `savant_cache_gcp`)
+  - `.github/workflows/sync-league-landscape.yml` (`--league all`: MLB, AAA, AA, High-A, FSL, AFL)
+  - `.github/workflows/sync-league-players.yml` (`mlb,aaa,aa,higha,fsl,afl` -> `league_player_season` & `league_team_season`)
+  - `.github/workflows/build-bullpen.yml`, `build-league-sequences.yml`, `build-league-zone17.yml`
 - After adding or editing any cron, check **both** `vercel.json` and `.github/workflows/` (the `key-players-snapshot` cron was once missing from `vercel.json` entirely; orphaned workflows have happened before).
 - Slow server data goes behind `<Suspense>` in async Server Components (e.g. `ScoutSlotAsync` on the MLB game page halved stream time).
 
@@ -183,6 +188,8 @@ Live fan-out to external APIs during page render was the root cause of every per
 ---
 
 ## 9. Open items / active bugs
+
+- **VM `watch_alerts` lacks `detail` and `transaction_id`** (found 2026-12-18): `supabase/migrations/20261124120000_watch_alerts_detail.sql` was never applied, so My x9Lab watch alerts load empty and log `column watch_alerts.detail does not exist`. Applying it writes to production: do it only with George's go-ahead.
 
 - Finish cleanup of dead variables in `src/app/mlb/[slug]/page.tsx` (pending removal of ~190-line hot-streaks/`scoutInputs` block after a fresh paste of lines ~600–790).
 - Move remaining live-fetched game-page data (Savant CSVs, MLB Stats API calls) into nightly precompute crons — temporary stubs are currently in place.

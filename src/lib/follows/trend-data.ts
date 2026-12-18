@@ -4,7 +4,7 @@
 // High-A 13, Single-A 14) with the counting stats behind every rate, ESPN-scoring fantasy points per game, and, for pitchers, his monthly pitch shape from pitch_shape_monthly (MLB pitch data only).
 // Plain JSON for the client: the explorer computes rolling rates in the browser from these counts, so every point can show the sample behind it. Returns null / [] on failure with a logged reason;
 // nothing is invented. numeric comes back as a string: Number() it.
-import { createAdminClient } from '@/lib/supabase'
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { log } from '@/lib/log'
 import { mlbGet } from '@/lib/follows/me-data'
 import { parseInningsPitched, scoreHitting, scorePitching, singlesFromHits } from '@/lib/fantasy-scoring'
@@ -46,8 +46,20 @@ export async function getTrendData(id: number, name: string, season: number): Pr
 
   let shape: ShapeMonth[] = []
   if (pitcher && level === 'MLB') {
-    const { data, error } = await createAdminClient().from('pitch_shape_monthly').select('pitch_type, month, n_pitches, release_speed, ivb, hb, release_pos_z, release_extension').eq('pitcher_id', id).eq('season', season).order('month', { ascending: true }).limit(400)
-    if (error) log.error('getTrendData', 'Supabase error', error.message)
+    // Cloud SQL (system of record); numeric columns come back as strings, so every field goes through Number() below.
+    const pool = getGcpSqlPool()
+    let data: unknown[] = [], error: string | null = null
+    if (!pool) error = 'Cloud SQL not configured'
+    else {
+      try {
+        data = (await pool.query(
+          `SELECT pitch_type, month, n_pitches, release_speed, ivb, hb, release_pos_z, release_extension
+             FROM pitch_shape_monthly WHERE pitcher_id = $1 AND season = $2 ORDER BY month ASC LIMIT 400`,
+          [id, season],
+        )).rows
+      } catch (e) { error = (e as Error).message }
+    }
+    if (error) log.error('getTrendData', 'Cloud SQL error', error)
     else shape = ((data ?? []) as unknown as Record<string, unknown>[]).map(r => ({ pitchType: String(r.pitch_type), month: Number(r.month), n: Number(r.n_pitches), velo: Number(r.release_speed), ivb: Number(r.ivb), hb: Number(r.hb), relZ: Number(r.release_pos_z), ext: r.release_extension == null ? null : Number(r.release_extension) })).filter(r => Number.isFinite(r.velo) && r.n >= 50)
   }
   return { id, name, isPitcher: pitcher, level, season, games, shape }

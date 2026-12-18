@@ -6,6 +6,7 @@ import { ADMIN_COOKIE, adminToken } from '@/lib/admin-auth';
 import { labPath, parsePlayerParam, playerPath, playerSlug } from '@/lib/player-slug';
 import { lookupPlayerName } from '@/lib/player-name';
 import { DEV_VIEW_COOKIE } from '@/lib/dev-view';
+import { publicUrl } from '@/lib/public-url';
 
 const MAINTENANCE_MODE = false;
 const BYPASS_COOKIE = 'edge_preview_access';
@@ -48,11 +49,13 @@ function hasAccount(request: NextRequest): boolean {
   return !!request.cookies.get('edge_session')?.value;   // the session cookie set by lib/auth.ts
 }
 function labWall(request: NextRequest) {
-  const url = new URL('/signup', request.url);
+  const url = publicUrl(request, '/signup');
   url.searchParams.set('source', 'lab-wall');
   url.searchParams.set('return_to', request.nextUrl.pathname + request.nextUrl.search);
   const res = NextResponse.redirect(url, 307);
   res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  res.headers.set('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+  res.headers.set('Vary', 'Cookie');
   return res;
 }
 

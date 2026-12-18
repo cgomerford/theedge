@@ -237,7 +237,7 @@ export default function LabsMenu({
                   ))}
                 </div>
                 <Link
-                  href="/lab"
+                  href="/mlb/lab"
                   onClick={() => setOpen(false)}
                   style={{ fontFamily: SANS, fontSize: 13, fontWeight: 800, color: '#C83B0E', textDecoration: 'none', whiteSpace: 'nowrap' }}
                 >

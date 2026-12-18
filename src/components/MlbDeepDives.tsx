@@ -21,7 +21,8 @@ import { playerPath } from '@/lib/player-slug'
 import type { ABSChallengeRecord } from '@/lib/abs-challenges'
 import type { ExtraBasesRow } from '@/lib/extra-bases'
 import type { PitcherStatcastProfile, PitchCountRunValue, MissWindow, ArsenalPitch } from '@/lib/pitcher-statcast-profile'
-import { MIN_COUNT_SAMPLE } from '@/lib/pitcher-statcast-profile'
+
+const MIN_COUNT_SAMPLE = 6
 import type { BatterBatSpeedProfile } from '@/lib/batter-bat-speed'
 import type { PitcherSeasonStats } from '@/lib/mlb'
 import type { BatterSeasonStats } from '@/lib/batter-stats'

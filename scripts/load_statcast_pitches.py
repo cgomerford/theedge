@@ -1,8 +1,11 @@
 """
 scripts/load_statcast_pitches.py
 
-TABLE OWNERSHIP: the ONLY writer of public.statcast_pitches (Ask the Stats), on GCP Cloud SQL.
+TABLE OWNERSHIP: the ONLY writer of public.statcast_pitches (Ask the Stats), on GCP Cloud SQL,
+EXCEPT the play_id column, which only scripts/backfill_statcast_play_ids.py writes (this loader never lists it).
 (scripts/load_ask_stats_gcp.mjs keeps players + games only; its old demo seed is gone.)
+pfx_x / pfx_z (movement, feet) added 2026-12-18 for the Event Explorer; needs
+scripts/sql/2026-12-18_statcast_pitches_video_movement.sql applied first.
 
 What it does
   Pulls Baseball Savant pitch-by-pitch data ONE DAY AT A TIME (regular season + postseason) and
@@ -19,7 +22,9 @@ Source (curl-verified 2026-12-10, not assumed):
       regularSeasonStartDate .. postSeasonEndDate (so off-season days are never requested)
 
 Cache: one gzip CSV per finished day in ~/.cache/x9lab/statcast_days (outside iCloud Drive),
-only the columns we store. A re-run reads finished days from disk.
+only the columns we store. A re-run reads finished days from disk. A cached day that lacks a column
+we now store (e.g. pfx_x, added later) is re-downloaded, because the upsert writes every column and
+would otherwise overwrite stored values with NULL.
 
 Usage (venv-xsit has requests, python-dotenv, psycopg2):
   venv-xsit/bin/python scripts/load_statcast_pitches.py --seasons 2015-2026 --backfill
@@ -82,6 +87,7 @@ FIELDS: List[Tuple[str, str, str]] = [
     ("launch_speed", "launch_speed", "f"), ("launch_angle", "launch_angle", "f"),
     ("estimated_woba_using_speedangle", "estimated_woba_using_speedangle", "f"),
     ("woba_value", "woba_value", "f"), ("woba_denom", "woba_denom", "i"), ("delta_run_exp", "delta_run_exp", "f"),
+    ("pfx_x", "pfx_x", "f"), ("pfx_z", "pfx_z", "f"),
 ]
 DB_COLS = [f[0] for f in FIELDS]
 SAV_COLS = [f[1] for f in FIELDS]
@@ -154,7 +160,10 @@ def fetch_day(d: date, today: date) -> List[Dict[str, str]]:
     path = CACHE / f"{d.isoformat()}.csv.gz"
     if path.exists():
         with gzip.open(path, "rt", encoding="utf-8", newline="") as fh:
-            return list(csv.DictReader(fh))
+            reader = csv.DictReader(fh)
+            if set(SAV_COLS) <= set(reader.fieldnames or []):
+                return list(reader)
+        # cached before a column was added: fall through and re-download the day
     raw = fetch_day_raw(d)
     rows = [{c: r.get(c, "") for c in SAV_COLS} for r in raw]
     if (today - d).days >= 3:
@@ -315,7 +324,7 @@ def main() -> int:
                     sampled = True
                     log("\nSanity sample (first 5 rows, key columns):")
                     show = ("game_date", "game_type", "home_team", "away_team", "at_bat_number", "pitch_number",
-                            "batter", "pitcher", "balls", "strikes", "pitch_type", "release_speed", "events")
+                            "batter", "pitcher", "balls", "strikes", "pitch_type", "release_speed", "pfx_x", "pfx_z", "events")
                     idx = [DB_COLS.index(c) for c in show]
                     log("  " + " | ".join(show))
                     for t in tuples[:5]:

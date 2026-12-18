@@ -60,7 +60,7 @@ export default async function PitcherStory({ pick, board, grid, type, measure, n
   const rankLine = g ? (trailRank ? `On that weighted gap his results trailed his shape by ${trailRank === 1 ? 'the largest margin' : `the ${ordinal(trailRank)} largest margin`} of ${all.length} ${handText}.` : aheadRank ? `On that weighted gap his results ran ahead of his shape by ${aheadRank === 1 ? 'the largest margin' : `the ${ordinal(aheadRank)} largest margin`} of ${all.length} ${handText}.` : null) : null
   const qEv: Evidence | null = g ? {
     formula: `Gap = his ${s.label.toLowerCase()} − league ${lc}s within ±1 in of his average ride (${pick.ivb.toFixed(1)} in) and run (${pick.hb.toFixed(1)} in). R = n / (n + M); weighted gap = R × gap.`,
-    constants: [['M', `${n0(s.M)} ${s.nLabel} — a working number, still to be set${s.key === 'whiff' ? ' (GAP_M)' : ''}`], ['Ahead / trailing', `weighted gap of ${levelText(s)} or more either way; inside that, in line`]],
+    constants: [['M', `${n0(s.M)} ${s.nLabel}, stabilization constant`], ['Ahead / trailing', `weighted gap of ${levelText(s)} or more either way; inside that, in line`]],
     steps: [`Gap = ${fmtStat(s, g.own)} − ${fmtStat(s, g.shape)} = ${fmtGap(s, g.gap)} (positive = better for the pitcher).`, `R = ${n0(g.n)} / (${n0(g.n)} + ${n0(s.M)}) = ${g.R.toFixed(3)}.`, `Weighted gap = ${g.R.toFixed(3)} × ${fmtGap(s, g.gap)} = ${fmtGap(s, g.reg)}.`, ...(rankLine ? [rankLine] : [])],
     baseline: `league ${lc}s from ${handText}, any speed and arm angle, ${leagueSpan}`,
     sources: [SOURCES.results, SOURCES.own],
@@ -95,7 +95,7 @@ export default async function PitcherStory({ pick, board, grid, type, measure, n
   const wins = rows.filter(r => r.v === 'ahead'), weak = rows.filter(r => r.v === 'trailing'), level = rows.filter(r => r.v === 'level'), none = rows.filter(r => r.g == null)
   const resEv: Evidence = {
     formula: `For each measure: gap = his figure (${season}) − league ${lc}s within ±1 in of his shape (${leagueSpan}), turned so positive is better for the pitcher. R = n / (n + M); weighted gap = R × gap. How he wins: weighted gap at or above the threshold; where he’s vulnerable: at or below minus the threshold.`,
-    constants: keys.map(k => [`M, ${STATS[k].label}`, `${n0(STATS[k].M)} ${STATS[k].nLabel} (working number) · threshold ${levelText(STATS[k])}`] as [string, string]),
+    constants: keys.map(k => [`M, ${STATS[k].label}`, `${n0(STATS[k].M)} ${STATS[k].nLabel} · threshold ${levelText(STATS[k])}`] as [string, string]),
     steps: [],
     baseline: `league ${lc}s from ${handText} within ±1 in of his average shape, any speed and arm angle`,
     sources: [SOURCES.results, SOURCES.own],
@@ -116,7 +116,7 @@ export default async function PitcherStory({ pick, board, grid, type, measure, n
   const changeLine = pts.length >= 2 ? `${MONTHS[first.month]} to ${MONTHS[last.month]}: ride ${first.ivb.toFixed(1)} → ${last.ivb.toFixed(1)} in (${signed(last.ivb - first.ivb)}), arm-side run ${first.hb.toFixed(1)} → ${last.hb.toFixed(1)} in (${signed(last.hb - first.hb)}), speed ${first.speed.toFixed(1)} → ${last.speed.toFixed(1)} mph (${signed(last.speed - first.speed)}).` : null
   const monthEv: Evidence = {
     formula: `Each month: his average ride, run and speed on the ${lc}, his whiffs per swing (from ${MONTH_MIN_SWINGS} swings), and what league ${lc}s within ±1 in of THAT month’s average shape produced (${leagueSpan}), so the baseline moves when his shape moves.`,
-    constants: [['Month minimum', `${MONTH_MIN_SWINGS} swings for a whiff figure`], ['Reading it', 'one month is a small sample: these lines describe each month and are not a form signal (CLAUDE.md §10.4)']],
+    constants: [['Month minimum', `${MONTH_MIN_SWINGS} swings for a whiff figure`], ['Reading it', 'one month is a small sample: these lines describe each month and are not a standalone form alert']],
     steps: changeLine ? [changeLine] : [],
     baseline: 'his first month on record this season, and league pitches at each month’s shape',
     sources: [SOURCES.monthly, SOURCES.results],
@@ -128,7 +128,7 @@ export default async function PitcherStory({ pick, board, grid, type, measure, n
   const nearAll = nearRows(board, pick.hb, pick.ivb).length - 1
   const sW = STATS.whiff
   const nearEv: Evidence = {
-    formula: `Pitchers on the ${lc} board for ${handText} (${season}) whose average ride and run are within 1.5 in of his; closest first. Whiff gap as in the question above (M = ${n0(sW.M)} swings, working number).`,
+    formula: `Pitchers on the ${lc} board for ${handText} (${season}) whose average ride and run are within 1.5 in of his; closest first. Whiff gap as in the question above (M = ${n0(sW.M)} swings).`,
     constants: [['Distance', 'straight-line inches on the ride / run plane']],
     steps: [`${nearAll} other pitchers are within 1.5 in; the ${near.length} closest are shown.`],
     baseline: `him: ${pick.velo?.toFixed(1) ?? '—'} mph, ${pick.slot == null ? '—' : `${Math.round(pick.slot)}°`} arm angle`,

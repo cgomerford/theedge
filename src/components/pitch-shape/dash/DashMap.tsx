@@ -54,6 +54,14 @@ type Props = {
   findInit: FindMode | null
 }
 
+/** Where the hover card sits: in the viewport (position: fixed), beside the pointer, flipped to the other side near the right or bottom edge so it is never cut off. */
+function tipStyle(h: { cx: number; cy: number }): React.CSSProperties {
+  const W = 220, vw = window.innerWidth, vh = window.innerHeight, s: React.CSSProperties = {}
+  if (h.cx > vw - W - 28) s.right = Math.max(8, vw - h.cx + 14); else s.left = h.cx + 14
+  if (h.cy > vh - 200) s.bottom = Math.max(8, vh - h.cy + 14); else s.top = Math.max(8, h.cy - 64)
+  return s
+}
+
 export default function DashMap({ data, dots, sel, base, focusId = null, label, exactRead, pitchLabel, finder, finderDefaults, gapRule, findInit }: Props) {
   // the box that opens where the map is clicked, its radius, and the "results behind / ahead of their shape" finder
   const [area, setArea] = useState<{ hb: number; ivb: number } | null>(null)
@@ -83,7 +91,19 @@ export default function DashMap({ data, dots, sel, base, focusId = null, label, 
   const cv = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [pick, setPick] = useState(sel)
-  const [hover, setHover] = useState<{ hb: number; ivb: number; px: number; py: number; dot: Dot | null } | null>(null)
+  const [hover, setHover] = useState<{ hb: number; ivb: number; px: number; py: number; cx: number; cy: number; dot: Dot | null } | null>(null)
+  // the last pointer position on screen, so the hover card can be recomputed when the page scrolls under a still mouse
+  const ptr = useRef<{ x: number; y: number } | null>(null)
+  const recalc = useRef<() => void>(() => {})
+  const hovering = hover !== null
+  useEffect(() => {
+    if (!hovering) return
+    let raf = 0
+    const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => recalc.current()) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setHover(null) }
+    window.addEventListener('scroll', again, true); window.addEventListener('resize', again); document.addEventListener('keydown', esc)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', again, true); window.removeEventListener('resize', again); document.removeEventListener('keydown', esc) }
+  }, [hovering])
   const [cells, setCellsRaw] = useState<FinderCell[]>([])
   const setCells = useCallback((c: FinderCell[]) => setCellsRaw(c), [])
   const [finderOpen, setFinderOpen] = useState(false)
@@ -205,6 +225,15 @@ export default function DashMap({ data, dots, sel, base, focusId = null, label, 
     for (const d of visible) { const dx = (X(d.hb) / 100) * w - px, dy = (Y(d.ivb) / 100) * w - py, dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = d } }
     return best
   }
+  const recompute = () => {
+    const el = box.current, q = ptr.current
+    if (!el || !q || dragFrom.current || draw) return
+    const r = el.getBoundingClientRect()
+    if (q.x < r.left || q.x > r.right || q.y < r.top || q.y > r.bottom) { setHover(null); return }
+    const p = toInches({ clientX: q.x, clientY: q.y })
+    setHover({ hb: p.hb, ivb: p.ivb, px: p.px, py: p.py, cx: q.x, cy: q.y, dot: nearDot(p.px, p.py, p.w) })
+  }
+  useEffect(() => { recalc.current = recompute })   // the scroll handler above calls the latest copy, so it never reads a stale map
   const go = (q: Record<string, string>) => {
     const u = new URLSearchParams(base.split('?')[1] ?? '')
     for (const [k, v] of Object.entries({ ...dialQuery(), ...q })) { if (v === '') u.delete(k); else u.set(k, v) }
@@ -238,7 +267,8 @@ export default function DashMap({ data, dots, sel, base, focusId = null, label, 
     if (draw) return
     if (e.pointerType === 'touch') return
     const p = toInches(e)
-    setHover({ hb: p.hb, ivb: p.ivb, px: p.px, py: p.py, dot: nearDot(p.px, p.py, p.w) })
+    ptr.current = { x: e.clientX, y: e.clientY }
+    setHover({ hb: p.hb, ivb: p.ivb, px: p.px, py: p.py, cx: e.clientX, cy: e.clientY, dot: nearDot(p.px, p.py, p.w) })
   }
   const onClick = (e: React.MouseEvent) => {
     if (draw) return   // while drawing, a drag makes the area; it never picks a shape
@@ -312,7 +342,7 @@ export default function DashMap({ data, dots, sel, base, focusId = null, label, 
         <div className="dm-ylab" aria-hidden>Ride, in ↑</div>
         <div className="dm-plot">
           <div ref={box} className={`dm-box${draw ? ' drawing' : ''}`} tabIndex={0} role="application" aria-label={`${label}. Arrow keys move the selected shape by half an inch (shift: 2 in), Enter shows it.`}
-            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => setHover(null)} onClick={onClick} onKeyDown={onKey} style={{ cursor: hover?.dot && !draw ? 'pointer' : 'crosshair', opacity: pending ? 0.75 : 1 }}>
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={() => { ptr.current = null; setHover(null) }} onClick={onClick} onKeyDown={onKey} style={{ cursor: hover?.dot && !draw ? 'pointer' : 'crosshair', opacity: pending ? 0.75 : 1 }}>
             <canvas ref={cv} aria-hidden className="dm-canvas" />
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="dm-svg">
               {ticks.filter(t => t > xMin && t < xMax).map(t => <line key={`x${t}`} x1={X(t)} x2={X(t)} y1={0} y2={100} stroke={t === 0 ? C.ink : C.card} strokeOpacity={t === 0 ? 0.5 : 0.55} strokeWidth={t === 0 ? 1.25 : 1} strokeDasharray={t === 0 ? '4 3' : undefined} vectorEffect="non-scaling-stroke" />)}
@@ -340,8 +370,8 @@ export default function DashMap({ data, dots, sel, base, focusId = null, label, 
             })()}
             {shownCells.map(c => <span key={`r${c.rank}`} className="dm-rank" style={{ left: `${X(c.hb - c.half)}%`, top: `${Y(c.ivb + c.half)}%` }}>{c.rank}</span>)}
             <span className="dm-cross" style={{ left: `${X(pick.hb)}%`, top: `${Y(pick.ivb)}%` }} />
-            {hover && (
-              <div className="dm-tip" style={{ left: Math.min(hover.px + 14, (box.current?.clientWidth ?? 300) - 190), top: Math.max(4, hover.py - 64) }}>
+            {hover && typeof document !== 'undefined' && createPortal(
+              <div className="dm-tip" role="tooltip" style={tipStyle(hover)}>
                 {hover.dot ? (
                   <><b>{hover.dot.name}</b> <small>{hover.dot.team}</small><br />
                     {hover.dot.gap == null ? 'too few to compare' : `${hover.dot.gap >= 0 ? 'better' : 'worse'} than his shape by ${data.measure === 'whiff' ? `${Math.abs(100 * hover.dot.gap).toFixed(1)} pts of whiffs` : data.measure === 'runs' ? `${Math.abs(hover.dot.gap).toFixed(2)} runs per 100` : `${Math.abs(hover.dot.gap).toFixed(3).replace(/^0/, '')} ${MEASURE_INFO[data.measure].tab}`}`}
@@ -355,8 +385,7 @@ export default function DashMap({ data, dots, sel, base, focusId = null, label, 
                   <><b>{fmtVal(data, hv?.v ?? null)}</b> <small>{valLabel(data)}</small><br />
                     <small>{hover.ivb.toFixed(1)} in ride · {hover.hb.toFixed(1)} in run · {(hv?.c ?? 0).toLocaleString('en-US')} {cntLabel(data)}{hv?.v == null ? ` (${MEASURE_INFO[data.measure].gate})` : ''}</small><br /><small>click to choose this shape and list the pitchers around it</small></>
                 )}
-              </div>
-            )}
+              </div>, document.body)}
           </div>
           <div className="dm-xt" aria-hidden>{ticks.filter(t => t >= xMin && t <= xMax).map(t => <span key={t} style={{ left: `${X(t)}%` }}>{t}</span>)}</div>
           <div className="dm-yt" aria-hidden>{ticks.filter(t => t >= yMin && t <= yMax).map(t => <span key={t} style={{ top: `${Y(t)}%` }}>{t}</span>)}</div>

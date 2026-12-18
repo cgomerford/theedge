@@ -6,8 +6,7 @@
 
 import type { Team } from '@/lib/teams'
 import { Headshot } from '@/components/home/Logo'
-import { ProGateView } from '@/components/pro/ProGateView'
-import { ArsenalPreview } from '@/components/pro/previews'
+import TeamPitchQuality from './TeamPitchQuality'
 import type { ViewerTier } from '@/lib/require-pro-types'
 import { getTeamArsenal, type PitcherLine } from '@/lib/team-profile'
 import { PITCH_NAMES } from '@/lib/team-profile/roster'
@@ -21,13 +20,12 @@ export default async function PitchMixPanel({
   season,
   pitchers,
   starters,
-  viewerTier,
 }: {
   team: Team
   season: number
   pitchers: PitcherLine[]
   starters: PitcherLine[]
-  viewerTier: ViewerTier
+  viewerTier?: ViewerTier   // no longer used: the Pro table works out the viewer itself (the page is cached and reads no session)
 }) {
   const a = await getTeamArsenal(pitchers.map(p => p.id), season)
   if (!a) {
@@ -39,11 +37,6 @@ export default async function PitchMixPanel({
   }
   const maxPct = Math.max(1, ...a.types.flatMap(t => [t.teamPct, t.leaguePct]))
   const fb = a.groups.find(g => g.group === 'Fastball')
-
-  const fx = (v: number | null, d = 3) => (v == null ? '—' : v.toFixed(d).replace(/^0/, ''))
-  const f1 = (v: number | null) => (v == null ? '—' : v.toFixed(1))
-  const better = (v: number | null, leagueVal: number | null, lowerBetter: boolean) =>
-    v == null || leagueVal == null || v === leagueVal ? C.ink : (lowerBetter ? v < leagueVal : v > leagueVal) ? C.goodText : C.badText
 
   const th: React.CSSProperties = {
     padding: '7px 8px',
@@ -204,60 +197,8 @@ export default async function PitchMixPanel({
       </Card>
 
       <div style={{ marginTop: 18 }}>
-        <ProGateView
-          tier={viewerTier}
-          feature="Zones and arsenal detail"
-          source="team_arsenal"
-          preview={<ArsenalPreview title="Pitch quality by type" />}
-        >
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: SANS, fontSize: 13, minWidth: 560, fontVariantNumeric: 'tabular-nums' }}>
-              <thead>
-                <tr style={{ textAlign: 'right' }}>
-                  <th style={{ ...th, textAlign: 'left', paddingLeft: 0 }}>Pitch</th>
-                  {['xwOBA vs', 'Hard-hit %', 'Put-away %', 'K %', 'BA vs', 'H-break', 'V-break'].map(h => (
-                    <th key={h} style={th}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {a.types.filter(t => t.teamPct >= 1).map(t => (
-                  <tr key={t.type} style={{ textAlign: 'right', borderTop: `1px solid ${C.line}` }}>
-                    <td style={{ textAlign: 'left', padding: '8px 6px 8px 0', fontWeight: 800, color: C.ink }}>
-                      <span style={{ display: 'inline-block', width: 9, height: 9, background: PITCH_COLOR[t.type] ?? C.stone, borderRadius: 3, marginRight: 7 }} />
-                      {t.name}
-                    </td>
-                    {(
-                      [
-                        [t.quality.xwoba, t.leagueQuality.xwoba, true, (v: number | null) => fx(v)],
-                        [t.quality.hardHit, t.leagueQuality.hardHit, true, f1],
-                        [t.quality.putAway, t.leagueQuality.putAway, false, f1],
-                        [t.quality.kPct, t.leagueQuality.kPct, false, f1],
-                        [t.quality.ba, t.leagueQuality.ba, true, (v: number | null) => fx(v)],
-                      ] as [number | null, number | null, boolean, (v: number | null) => string][]
-                    ).map(([v, lg, low, fm], i) => (
-                      <td key={i} style={{ padding: '8px' }}>
-                        <b style={{ color: better(v, lg, low) }}>{fm(v)}</b>
-                        <div style={{ fontSize: 11, color: C.mute }}>{fm(lg)}</div>
-                      </td>
-                    ))}
-                    <td style={{ padding: '8px', color: C.ink, fontWeight: 700 }}>
-                      {f1(t.quality.hBreak)}
-                      <div style={{ fontSize: 11, fontWeight: 600, color: C.mute }}>{f1(t.leagueQuality.hBreak)}</div>
-                    </td>
-                    <td style={{ padding: '8px', color: C.ink, fontWeight: 700 }}>
-                      {f1(t.quality.vBreak)}
-                      <div style={{ fontSize: 11, fontWeight: 600, color: C.mute }}>{f1(t.leagueQuality.vBreak)}</div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Foot>
-            Bold = this staff, small = MLB average. Green = better for pitchers (lower xwOBA / hard-hit / BA against, higher put-away / K%). Break is in inches.
-          </Foot>
-        </ProGateView>
+        {/* Pro table: the page is cached for everyone, so the quality numbers load in a client island after the viewer is checked (see TeamPitchQuality) */}
+        <TeamPitchQuality pitcherIds={pitchers.map(p => p.id)} season={season} />
       </div>
     </>
   )

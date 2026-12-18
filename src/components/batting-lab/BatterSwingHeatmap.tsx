@@ -20,7 +20,7 @@
 // data, nothing inferred.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { classifySwingCall, isSwingCall } from '@/lib/batter-pitch-log'
+import { classifySwingCall, isSwingCall } from '@/lib/swing-call'
 import type { BatterPitchLog, RawBatterPitch } from '@/lib/batter-pitch-log'
 
 const SEASON = new Date().getFullYear()

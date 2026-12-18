@@ -10,6 +10,7 @@
 //
 // Server component, MLB only. Every control is a link, a GET form or a client push to the address, so each view can be shared and the back button works.
 // Pro: locked pitch types are never read (nothing is loaded for a type the viewer may not see).
+import PitchStory from '@/components/pitch-story/PitchStory'
 import { warmWhy } from '@/lib/pitch-shape/diagnosis'
 import Link from 'next/link'
 import { C, C_HEX, Empty } from '@/components/team/ui'
@@ -28,6 +29,7 @@ import { teamOf } from '@/lib/milb-shape/teams'
 import { pitchColor } from '@/lib/lab/pitch-meta'
 import SpinBall, { SpinBallStyles } from '@/components/home/SpinBall'
 import DashActions, { type ResearchRow } from './DashActions'
+import ShapeCardAction from './ShapeCardAction'
 import ThemeToggle, { THEME_BOOT, ThemeScope } from './ThemeToggle'
 import ShapeBoard from './ShapeBoard'
 import PitcherReport from './PitcherReport'
@@ -53,7 +55,7 @@ import BandDots, { bandDomain, bandTakeaway } from './BandDots'
 import DivergeRows, { relOf, type DivRow } from './DivergeRows'
 import { latestMlbSeason, pitcherThrows } from '@/lib/pitch-shape/season'
 
-export type DashSP = { type?: string; hand?: string; pitcher?: string; hb?: string; ivb?: string; w?: string; m?: string; ui?: string; /** 'leaders' opens the Leaders view; absent = the dashboard */ view?: string; /** mlb | aaa | fsl | afl | st (George 2026-12-10: switch leagues) */ level?: string; /** a chosen pitcher's classic sub-view: overall | season | levels | why | fantasy; absent = his story */ pv?: string; /** behind | ahead: the "results behind / ahead of their shape" finder */ find?: string; /** the Dial in a shape page: the chosen pitcher's id, and the dialled arm angle and speed */ who?: string; arm?: string; mph?: string }
+export type DashSP = { tab?: string; type?: string; hand?: string; pitcher?: string; hb?: string; ivb?: string; w?: string; m?: string; ui?: string; /** 'leaders' opens the Leaders view; absent = the dashboard */ view?: string; /** mlb | aaa | fsl | afl | st (George 2026-12-10: switch leagues) */ level?: string; /** a chosen pitcher's classic sub-view: overall | season | levels | why | fantasy; absent = his story */ pv?: string; /** behind | ahead: the "results behind / ahead of their shape" finder */ find?: string; /** the Dial in a shape page: the chosen pitcher's id, and the dialled arm angle and speed */ who?: string; arm?: string; mph?: string }
 const BASE = '/mlb/lab/pitch-shape'
 /** George 2026-12-11: the Dashboard tab shows only the title, actions, map card, Selected shape and Shapes around this one. The gap card, the four shape charts and the "Who throws from here" table
  * now live in their own "Shape charts" view (?view=charts, the sidebar item), where people go to read the numbers closely. Set true to show them on the Dashboard tab as well. */
@@ -179,6 +181,7 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
   const pick = pitcherId && board ? board.rows.find(r => r.pitcherId === pitcherId) ?? null : null
   // the Pitcher report (the default pitcher view, George approved the four-job mockup 2026-12-10); the older story stays at ?pv=story. MLB only: the fit has no minor-league rows.
   const story = sp.pv === 'story'
+  const pitchStoryOn = sp.pv === 'pitch'   // the tabbed pitch story (src/components/pitch-story), one question per tab
   const v2on = sp.pv === 'v2'   // the v2 view (Now / Could / Why not, George 2026-12-11): reached from the pitcher nav, the Report stays the default
   const report = pick && !milb && !pv && !story ? await getPitcherReport(pick.pitcherId, board?.season ?? season) : null   // separate await: needs the board's season
   const v2data = report && v2on ? await getPitcherV2(report.pitcherId, report.season) : null   // v2 only: stored pitch_events rows, computed in src/lib/pitch-shape/v2.ts
@@ -202,6 +205,7 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
     if (v.m && v.m !== 'whiff') q.set('m', v.m)
     { const vw = 'view' in o ? o.view : sp.view && LEAGUE_VIEWS.includes(sp.view as LV) ? sp.view : undefined; if (vw) q.set('view', vw) }   // a league view survives the filter bar and pitch-type links
     if (o.pv) q.set('pv', o.pv)
+    if (o.tab) q.set('tab', o.tab)
     { const f = 'find' in o ? o.find : sp.find; if (parseFind(f)) q.set('find', f as string) }   // the Leaders view survives the filter bar and pitch-type links; links that leave it pass view: undefined
     const qs = q.toString()
     return qs ? `${BASE}?${qs}` : BASE
@@ -426,7 +430,8 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
   const actions = (
     <DashActions isPro={isPro} refId={`pitch-shape:${type}:${hand}:${pick?.pitcherId ?? ''}:${hb}:${ivb}:${w}:${measure}`} href={here} rows={rows} targetId="psd-export"
       label={pick ? `${pick.name} ${lc} · ${shapeText}` : `${name} (${hand}HP) · ${shapeText} · ±${w} in`}
-      fileName={`x9lab-${(pick?.name ?? name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${type.toLowerCase()}`} />
+      fileName={`x9lab-${(pick?.name ?? name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${type.toLowerCase()}`}
+      extra={isPro && pick && !milb ? <ShapeCardAction isPro={isPro} pitcherId={pick.pitcherId} pitchType={type} fileName={`x9lab-pitch-shape-${pick.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${type.toLowerCase()}`} /> : null} />
   )
 
   const selectedCard = (
@@ -474,7 +479,7 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
   // ---- league screen ----
   const league = (
     <div className="psd-screen psd-back">
-      <div className="psd-title"><h1><i className="psd-pdot" style={{ background: pc }} />{name} {isCharts ? 'shape charts' : 'dashboard'} <span>{handText}</span></h1><div className="psd-crumbs"><Link href="/mlb/lab">Labs</Link> / <Link href={href({ pitcher: undefined, view: undefined })}>Pitch Shape Lab</Link> / {name}{isCharts ? ' / Shape charts' : ''}</div></div>
+      <div className="psd-title"><h1><i className="psd-pdot" style={{ background: pc }} />{name} pitch shape {isCharts ? 'charts' : 'dashboard'} <span>{handText}</span></h1><div className="psd-crumbs"><Link href="/mlb/lab">Labs</Link> / <Link href={href({ pitcher: undefined, view: undefined })}>Pitch Shape Lab</Link> / {name}{isCharts ? ' / Shape charts' : ''}</div></div>
       {actions}
       <p className="psd-lede">{isCharts ? 'The close read. Choose a shape on the right: the charts show how speed, arm angle, contact and location change the results for pitches of that shape, with the sample behind every dot.' : 'A pitch is a shape before it is a result. Tap the map to choose a shape: every card below follows it.'}</p>
       {!board ? <Empty>No league data for {handText}’ {lc}s yet. Nothing is estimated in its place.</Empty> : (
@@ -583,8 +588,9 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
         ]} />
       {actions}
       <nav className="psd-pvnav" aria-label={`${pick.name}: views`}>
-        {!milb && <Link aria-current={!pv && !story && !v2on ? 'page' : undefined} href={href({ view: undefined, pv: undefined })}>Report</Link>}
+        {!milb && <Link aria-current={!pv && !story && !v2on && !pitchStoryOn ? 'page' : undefined} href={href({ view: undefined, pv: undefined })}>Report</Link>}
         {!milb && <Link aria-current={v2on ? 'page' : undefined} href={href({ view: undefined, pv: 'v2' })}>v2: now, could, why not</Link>}
+        {!milb && <Link aria-current={pitchStoryOn ? 'page' : undefined} href={href({ view: undefined, pv: 'pitch', tab: 'how' })}>Pitch story</Link>}
         <Link aria-current={(milb && !pv) || story ? 'page' : undefined} href={href({ view: undefined, pv: milb ? undefined : 'story' })}>Story</Link>
         {PITCHER_VIEW_LIST.map(([k, label]) => <Link key={k} aria-current={pv === k ? 'page' : undefined} href={href({ view: undefined, pv: k })}>{label}</Link>)}
       </nav>
@@ -593,6 +599,12 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
           <PitcherClassic which={pv} board={board} lc={lc} pitcherHref={pitcherHref} typeHref={typeHref} row={pick} id={pick.pitcherId} name={pick.name} type={type} hand={hand} level={level}
             line={pick.stats ? { era: pick.stats.era, xera: pick.stats.xera, fip: pick.stats.fip, ip: pick.stats.ip } : null} role={pick.role} season={board?.season ?? season} />
         </section>
+      ) : board && pitchStoryOn ? (
+        <PitchStory pick={pick} board={board} grid={gridHit?.grid ?? null} type={type} measure={measure} name={name} handText={handText} leagueSpan={LEAGUE_SPAN}
+          map={mapCard(pick.pitcherId, `His ${lc} on the league map`)}
+          compass={map && tiles.length > 0 ? <CompassCard tiles={tiles} map={map} title={sp.hb || sp.ivb ? 'Shapes around this one' : 'Shapes around his'} to={(h, i) => href({ hb: String(h), ivb: String(i) })} /> : null}
+          charts={charts} toPitcher={id => href({ pitcher: String(id), hb: undefined, ivb: undefined, view: undefined })}
+          report={report} tab={sp.tab} hrefFor={(t, tb) => href({ type: t, hb: undefined, ivb: undefined, view: undefined, pv: 'pitch', tab: tb })} />
       ) : report && v2on ? (
         <PitcherV2 report={report} v2={v2data} name={pick.name} initialType={type} />
       ) : report ? (

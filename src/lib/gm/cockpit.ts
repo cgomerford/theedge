@@ -8,7 +8,7 @@ import 'server-only'
 //   flags    things worth a look: form swings, results far from contact quality (wOBA vs xwOBA, ERA vs xERA), and roster moves
 // Everything describes what has happened, with the sample behind it. Nothing is predicted. A missing source is skipped, never filled with a guess.
 
-import { createAdminClient } from '@/lib/supabase'
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { getLeagueRows } from '@/lib/dashboard/data'
 import { ranked, type LeagueRow } from '@/lib/dashboard/compute'
 import { fmtStat, statDef, type Role } from '@/lib/dashboard/stats'
@@ -40,8 +40,18 @@ const RANK_STATS: Record<Role, string[]> = { batter: ['on_base_plus_slg', 'woba'
 async function getSignals(ids: number[]): Promise<Map<number, Signal>> {
   const out = new Map<number, Signal>()
   if (ids.length === 0) return out
-  const { data, error } = await createAdminClient().from('player_form_signals').select('player_id,computed_date,signal,metric,magnitude,current_value,extreme_value,trend,games').in('player_id', ids).order('computed_date', { ascending: false }).limit(400)
-  if (error) { logOnce('gm.signals', 'getSignals', 'Supabase error', error.message); return out }
+  // Cloud SQL (system of record). computed_date is cast to text so it stays a 'YYYY-MM-DD' string, not a Date.
+  const pool = getGcpSqlPool()
+  if (!pool) { logOnce('gm.signals', 'getSignals', 'Cloud SQL not configured'); return out }
+  let data: unknown[] = []
+  try {
+    const res = await pool.query(
+      `SELECT player_id, to_char(computed_date, 'YYYY-MM-DD') AS computed_date, signal, metric, magnitude, current_value, extreme_value, trend, games
+         FROM player_form_signals WHERE player_id = ANY($1::int[]) ORDER BY computed_date DESC LIMIT 400`,
+      [ids],
+    )
+    data = res.rows
+  } catch (e) { logOnce('gm.signals', 'getSignals', 'Cloud SQL error', (e as Error).message); return out }
   for (const r of (data ?? []) as unknown as { player_id: number; computed_date: string; signal: string; metric: string; magnitude: number | string; current_value: number | string; extreme_value: number | string | null; trend: number[] | null; games: number | null }[]) {
     if (r.signal !== 'heating' && r.signal !== 'cooling') continue
     const s: Signal = { signal: r.signal, metric: r.metric, magnitude: Number(r.magnitude), current: Number(r.current_value), extreme: r.extreme_value == null ? null : Number(r.extreme_value), trend: Array.isArray(r.trend) ? r.trend.map(Number).filter(Number.isFinite) : [], games: r.games == null ? null : Number(r.games), date: r.computed_date }

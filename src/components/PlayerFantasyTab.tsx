@@ -201,18 +201,12 @@ export default function PlayerFantasyTab({ playerId, playerName, playerType, isP
     Promise.all([
       // Season stats
       fetch(`/api/batter-stats?playerId=${playerId}&type=season`).then(r => r.ok ? r.json() : null).catch(() => null),
-      // Statcast (hitters only)
-      playerType === 'hitter'
-        ? fetch(`https://baseballsavant.mlb.com/api/v1/sprint_speed/leaderboard?year=2026&position=&team=&min=0&csv=false`)
-            .then(() => null) // Savant is CORS-blocked client-side, handled by existing proxy
-            .catch(() => null)
-        : Promise.resolve(null),
       // Splits
       fetch(`/api/batter-stats?playerId=${playerId}&type=splits`).then(r => r.ok ? r.json() : null).catch(() => null),
       // Rolling metric via Lab API
       fetch(`/api/lab/rolling?subjectType=${playerType === 'pitcher' ? 'pitcher' : 'batter'}&id=${playerId}&metric=${metricKey}&window=10`)
         .then(r => r.ok ? r.json() : null).catch(() => null),
-    ]).then(([season, _statcast, splits, rolling]) => {
+    ]).then(([season, splits, rolling]) => {
       const p: FantasyProfile = {}
 
       // Season stats (works for both hitters and pitchers)

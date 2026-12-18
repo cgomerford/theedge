@@ -6,6 +6,7 @@ import 'server-only'
 // scripts/build_pitch_shape_results.py. Nothing is computed from Savant in a render path.
 // Data functions return null / [] on failure with a logged reason; an empty table is an empty state, never a guess.
 
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { createAdminClient } from '@/lib/supabase'
 import { milbDb } from '@/lib/milb-shape/dev-db'
 import { limitsFor } from '@/lib/milb-shape/limits'
@@ -44,14 +45,33 @@ async function loadRows(type: string, hand: Hand, level: Level = 'mlb', season?:
     if (hit && Date.now() - hit.at <= TTL_MS) out.set(y, hit.cells); else missing.push(y)
   }
   if (missing.length) {
-    const sel = milb
-      ? (await milbDb()).from('pitch_shape_results_milb').select('span,cells').eq('level', level).in('span', missing.map(String))
-      : createAdminClient().from('pitch_shape_results').select('span,cells').in('span', missing.map(String)).eq('coord_era', LEAGUE_COORD_ERA)
-    const { data, error } = await sel.eq('pitch_type', type).eq('p_throws', hand)
-    if (error) { logOnce('loadRows:Supabase error', 'getResultsPayload', 'Supabase error', error.message); return null }
-    for (const d of (data ?? []) as unknown as { span: string; cells: number[] }[]) {
-      rowCache.set(ck(d.span), { at: Date.now(), cells: d.cells })
-      out.set(Number(d.span), d.cells)
+    const pool = !milb ? getGcpSqlPool() : null
+    if (pool) {
+      try {
+        const res = await pool.query<{ span: string; cells: number[] }>(
+          `SELECT span, cells FROM public.pitch_shape_results
+           WHERE coord_era = $1 AND pitch_type = $2 AND p_throws = $3 AND span = ANY($4::text[])
+           LIMIT 20`,
+          [LEAGUE_COORD_ERA, type, hand, missing.map(String)],
+        )
+        for (const d of res.rows) {
+          rowCache.set(ck(d.span), { at: Date.now(), cells: d.cells })
+          out.set(Number(d.span), d.cells)
+        }
+      } catch (e) {
+        logOnce('loadRows:gcp', 'getResultsPayload', 'Cloud SQL error', e instanceof Error ? e.message : String(e))
+        return null
+      }
+    } else {
+      const sel = milb
+        ? (await milbDb()).from('pitch_shape_results_milb').select('span,cells').eq('level', level).in('span', missing.map(String))
+        : createAdminClient().from('pitch_shape_results').select('span,cells').in('span', missing.map(String)).eq('coord_era', LEAGUE_COORD_ERA)
+      const { data, error } = await sel.eq('pitch_type', type).eq('p_throws', hand)
+      if (error) { logOnce('loadRows:Supabase error', 'getResultsPayload', 'Supabase error', error.message); return null }
+      for (const d of (data ?? []) as unknown as { span: string; cells: number[] }[]) {
+        rowCache.set(ck(d.span), { at: Date.now(), cells: d.cells })
+        out.set(Number(d.span), d.cells)
+      }
     }
   }
   return out.size ? out : null
@@ -175,25 +195,56 @@ async function buildShapeBoard(type: string, hand: Hand): Promise<Board | null> 
   const [hb0, ivb0] = centre(rows)
   const grid = makeResultsGrid(crop(rows, hb0, ivb0, 16, 1), 'all')
   const league = measuresOf(leagueSums(rows))
-  const supa = createAdminClient()
   const overallLines = await getOverallLines(season)   // separate await: a cached whole-season pass
-  const [shapes, owns] = await Promise.all([
-    supa.from('pitch_shape_pitcher').select('pitcher_id,pitcher_name,team_abbr,n_pitches,hb,ivb,sd_hb,sd_ivb,velo,slot').eq('season', season).eq('pitch_type', type).eq('p_throws', hand).gte('n_pitches', BOARD_MIN_PITCHES).limit(1000),
-    supa.from('pitch_shape_results_pitcher').select('pitcher_id,n_pitches,n_swings,n_whiffs,rv_n,rv,pa,ab,hits,tb,woba_den,woba_sum,xwoba_sum').eq('season', season).eq('pitch_type', type).eq('p_throws', hand).limit(1000),
-  ])
-  if (shapes.error) { logOnce('getShapeBoard:shapes', 'getShapeBoard', 'Supabase error', shapes.error.message); return null }
-  if (owns.error) { logOnce('getShapeBoard:owns', 'getShapeBoard', 'Supabase error', owns.error.message); return null }
   type Own = { pitcher_id: number; n_pitches: number; n_swings: number; n_whiffs: number; rv_n: number; rv: string | number; pa: number; ab: number; hits: number; tb: number; woba_den: string | number; woba_sum: string | number; xwoba_sum: string | number }
-  const ownBy = new Map(((owns.data ?? []) as unknown as Own[]).map(o => [o.pitcher_id, o]))
   type Sh = { pitcher_id: number; pitcher_name: string; team_abbr: string | null; n_pitches: number; hb: string | number; ivb: string | number; sd_hb: string | number | null; sd_ivb: string | number | null; velo: string | number | null; slot: string | number | null }
-  const list = ((shapes.data ?? []) as unknown as Sh[]).map(p => {
+  let shapeRows: Sh[] = []
+  let ownRows: Own[] = []
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const [sRes, oRes] = await Promise.all([
+        pool.query<Sh>(
+          `SELECT pitcher_id,pitcher_name,team_abbr,n_pitches,hb,ivb,sd_hb,sd_ivb,velo,slot
+           FROM public.pitch_shape_pitcher
+           WHERE season = $1 AND pitch_type = $2 AND p_throws = $3 AND n_pitches >= $4
+           LIMIT 1000`,
+          [season, type, hand, BOARD_MIN_PITCHES],
+        ),
+        pool.query<Own>(
+          `SELECT pitcher_id,n_pitches,n_swings,n_whiffs,rv_n,rv,pa,ab,hits,tb,woba_den,woba_sum,xwoba_sum
+           FROM public.pitch_shape_results_pitcher
+           WHERE season = $1 AND pitch_type = $2 AND p_throws = $3
+           LIMIT 1000`,
+          [season, type, hand],
+        ),
+      ])
+      shapeRows = sRes.rows
+      ownRows = oRes.rows
+    } catch (e) {
+      logOnce('getShapeBoard:gcp', 'getShapeBoard', 'Cloud SQL error', e instanceof Error ? e.message : String(e))
+      return null
+    }
+  } else {
+    const supa = createAdminClient()
+    const [shapes, owns] = await Promise.all([
+      supa.from('pitch_shape_pitcher').select('pitcher_id,pitcher_name,team_abbr,n_pitches,hb,ivb,sd_hb,sd_ivb,velo,slot').eq('season', season).eq('pitch_type', type).eq('p_throws', hand).gte('n_pitches', BOARD_MIN_PITCHES).limit(1000),
+      supa.from('pitch_shape_results_pitcher').select('pitcher_id,n_pitches,n_swings,n_whiffs,rv_n,rv,pa,ab,hits,tb,woba_den,woba_sum,xwoba_sum').eq('season', season).eq('pitch_type', type).eq('p_throws', hand).limit(1000),
+    ])
+    if (shapes.error) { logOnce('getShapeBoard:shapes', 'getShapeBoard', 'Supabase error', shapes.error.message); return null }
+    if (owns.error) { logOnce('getShapeBoard:owns', 'getShapeBoard', 'Supabase error', owns.error.message); return null }
+    shapeRows = (shapes.data ?? []) as unknown as Sh[]
+    ownRows = (owns.data ?? []) as unknown as Own[]
+  }
+  const ownBy = new Map(ownRows.map(o => [Number(o.pitcher_id), o]))
+  const list = shapeRows.map(p => {
     const hb = Number(p.hb), ivb = Number(p.ivb)
     const sm = measuresOf(windowSums(grid, Math.round(hb * 10), Math.round(ivb * 10), 10))
-    const o = ownBy.get(p.pitcher_id)
+    const o = ownBy.get(Number(p.pitcher_id))
     const osum = o ? pitcherSums({ ...o, rv: Number(o.rv), woba_den: Number(o.woba_den), woba_sum: Number(o.woba_sum), xwoba_sum: Number(o.xwoba_sum) }) : null
     const om = osum ? measuresOf(osum) : null
     const ssum = windowSums(grid, Math.round(hb * 10), Math.round(ivb * 10), 10)
-    return { p, hb, ivb, sm, om, smRaw: measuresOf(ssum, false), omRaw: osum ? measuresOf(osum, false) : measuresOf(zeroSums(), false) }
+    return { p: { ...p, pitcher_id: Number(p.pitcher_id), n_pitches: Number(p.n_pitches) }, hb, ivb, sm, om, smRaw: measuresOf(ssum, false), omRaw: osum ? measuresOf(osum, false) : measuresOf(zeroSums(), false) }
   })
   const seasonStats = await getSeasonStats(season)   // separate await: one cached read of pitcher_stats
   const ownedMap = await getOwnedMap()   // separate await: one cached read of fantasy_ownership
@@ -234,12 +285,31 @@ async function buildShapeBoard(type: string, hand: Hand): Promise<Board | null> 
  * (an empty state, never a mix of the two baselines). On by default; set PITCH_SHAPE_BASELINE=old to go back to the ride/run-only baseline. null-safe: a failed read keeps the old rows.
  */
 async function withMatchedBaseline(rows: BoardRow[], season: number, type: string, hand: Hand): Promise<BoardRow[]> {
-  const { data, error } = await createAdminClient().from('pitch_shape_pitch_fit').select('pitcher_id,shape_saved,score,gap_shrunk,own_saved,gap,old_shape_saved,old_gap,shrink_weight,cohort_pitchers,cohort_rv_n')
-    .eq('season', season).eq('level', 'mlb').eq('pitch_type', type).eq('p_throws', hand).limit(1000)
-  if (error) { logOnce('withMatchedBaseline', 'withMatchedBaseline', 'Supabase error', error.message); return rows }
   type N = string | number | null
   type Fit = { pitcher_id: number; shape_saved: N; score: number | null; gap_shrunk: N; own_saved: N; gap: N; old_shape_saved: N; old_gap: N; shrink_weight: N; cohort_pitchers: N; cohort_rv_n: N }
-  const by = new Map(((data ?? []) as unknown as Fit[]).map(f => [f.pitcher_id, f]))
+  let fitRows: Fit[] = []
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const res = await pool.query<Fit>(
+        `SELECT pitcher_id,shape_saved,score,gap_shrunk,own_saved,gap,old_shape_saved,old_gap,shrink_weight,cohort_pitchers,cohort_rv_n
+         FROM public.pitch_shape_pitch_fit
+         WHERE season = $1 AND level = 'mlb' AND pitch_type = $2 AND p_throws = $3
+         LIMIT 1000`,
+        [season, type, hand],
+      )
+      fitRows = res.rows
+    } catch (e) {
+      logOnce('withMatchedBaseline:gcp', 'withMatchedBaseline', 'Cloud SQL error', e instanceof Error ? e.message : String(e))
+      return rows
+    }
+  } else {
+    const { data, error } = await createAdminClient().from('pitch_shape_pitch_fit').select('pitcher_id,shape_saved,score,gap_shrunk,own_saved,gap,old_shape_saved,old_gap,shrink_weight,cohort_pitchers,cohort_rv_n')
+      .eq('season', season).eq('level', 'mlb').eq('pitch_type', type).eq('p_throws', hand).limit(1000)
+    if (error) { logOnce('withMatchedBaseline', 'withMatchedBaseline', 'Supabase error', error.message); return rows }
+    fitRows = (data ?? []) as unknown as Fit[]
+  }
+  const by = new Map(fitRows.map(f => [Number(f.pitcher_id), f]))
   const num = (v: string | number | null | undefined) => (v == null ? null : Number(v))
   return rows.map(r => {
     const f = by.get(r.pitcherId)

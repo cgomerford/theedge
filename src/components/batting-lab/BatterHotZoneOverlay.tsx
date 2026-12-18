@@ -16,8 +16,9 @@
 import { useEffect, useState } from 'react'
 import { CORE_KEYS, CHASE_KEYS, CHASE_SET } from '@/components/pitching-lab/ZoneGrid'
 import { ZONE_LABELS, colorForBatterMetric, formatMetric, type BatterHotZones, type PitcherHotZones, type ZoneCell } from '@/lib/hot-zones'
-import { netTilt } from '@/lib/pitcher-arsenal'
-import { SITUATIONS, SITUATION_LABELS, type Situation, type BatterSituationalZones } from '@/lib/batter-situational-zones'
+import { netTilt } from '@/lib/pitcher-arsenal-math'
+import { SITUATIONS, SITUATION_LABELS, type Situation } from '@/lib/situational-zones-shared'
+import type { BatterSituationalZones } from '@/lib/batter-situational-zones'
 
 type CountFilter = 'season' | Situation
 

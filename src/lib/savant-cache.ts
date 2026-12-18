@@ -1,21 +1,18 @@
 // src/lib/savant-cache.ts
 //
 // Cache-aside layer for expensive per-player/per-team Savant Statcast CSV
-// pulls that exceed Next's fetch Data Cache 2MB-per-item ceiling
-// (confirmed via repeated "Failed to set Next.js data cache... items
-// over 2MB can not be cached" warnings — `next: { revalidate }` on these
-// fetches was always a silent no-op, so every call re-downloaded the
-// full raw CSV live, with zero caching between repeat hits on the same
-// player). This caches the PARSED/aggregated result instead — far
-// smaller than the raw CSV — in Supabase, which is the thing Next's
-// built-in cache can't hold. See scripts/sql/create_savant_fetch_cache.sql.
+// pulls that exceed Next's fetch Data Cache 2MB-per-item ceiling.
+// Stores gzip-compressed parsed JSON in GCP Cloud SQL (`public.savant_cache_gcp`,
+// see scripts/sql/create_savant_cache_gcp.sql) with a 200-entry in-process LRU
+// cache and inflight promise deduplication. Falls back to legacy Supabase only
+// when no GCP Cloud SQL connection string is configured.
 
+import { gunzipSync, gzipSync } from 'node:zlib'
+import { getGcpSqlPool } from '@/lib/gcp-sql'
 import { createAdminClient } from '@/lib/supabase'
 import { log } from '@/lib/log'
 
-// In-process LRU/TTL memory cache + inflight promise deduplication so warm Vercel instances
-// and concurrent sections on the same request never re-read ~65 KB JSONB rows from Supabase.
-const MEM_MAX = 50
+const MEM_MAX = 200
 const MEM_CACHE = new Map<string, { payload: unknown; expiresAt: number }>()
 const INFLIGHT = new Map<string, Promise<unknown>>()
 
@@ -26,7 +23,6 @@ function memGet<T>(key: string): { hit: true; value: T } | { hit: false } {
     MEM_CACHE.delete(key)
     return { hit: false }
   }
-  // Refresh LRU recency
   MEM_CACHE.delete(key)
   MEM_CACHE.set(key, entry)
   return { hit: true, value: entry.payload as T }
@@ -41,6 +37,74 @@ function memSet(key: string, payload: unknown, ttlMs: number) {
   MEM_CACHE.set(key, { payload, expiresAt: Date.now() + ttlMs })
 }
 
+async function readDbCache<T>(cacheKey: string, ttlSeconds: number): Promise<{ hit: true; value: T; remainingMs: number } | { hit: false }> {
+  const ttlMs = ttlSeconds * 1000
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const res = await pool.query<{ payload_gz: Buffer; fetched_at: Date | string }>(
+        `SELECT payload_gz, fetched_at FROM public.savant_cache_gcp WHERE cache_key = $1 LIMIT 1`,
+        [cacheKey],
+      )
+      const row = res.rows[0]
+      if (row) {
+        const ageMs = Date.now() - new Date(row.fetched_at).getTime()
+        if (ageMs < ttlMs) {
+          const parsed = JSON.parse(gunzipSync(row.payload_gz).toString('utf8')) as T
+          return { hit: true, value: parsed, remainingMs: Math.max(10_000, ttlMs - ageMs) }
+        }
+      }
+      return { hit: false }
+    } catch (e) {
+      log.error('savant-cache', `GCP read failed (${cacheKey})`, e instanceof Error ? e.message : String(e))
+      return { hit: false }
+    }
+  }
+
+  // Fallback when running without GCP_DATABASE_URL configured
+  const supa = createAdminClient()
+  const { data, error: readError } = await supa
+    .from('savant_fetch_cache')
+    .select('payload, fetched_at')
+    .eq('cache_key', cacheKey)
+    .maybeSingle()
+
+  if (readError) log.error('savant-cache', `Supabase read failed (${cacheKey})`, readError.message)
+  if (data) {
+    const ageMs = Date.now() - new Date(data.fetched_at).getTime()
+    if (ageMs < ttlMs) {
+      return { hit: true, value: data.payload as T, remainingMs: Math.max(10_000, ttlMs - ageMs) }
+    }
+  }
+  return { hit: false }
+}
+
+async function writeDbCache<T>(cacheKey: string, payload: T): Promise<void> {
+  const pool = getGcpSqlPool()
+  if (pool) {
+    try {
+      const gz = gzipSync(Buffer.from(JSON.stringify(payload), 'utf8'))
+      await pool.query(
+        `INSERT INTO public.savant_cache_gcp (cache_key, payload_gz, fetched_at)
+         VALUES ($1, $2, now())
+         ON CONFLICT (cache_key) DO UPDATE SET payload_gz = EXCLUDED.payload_gz, fetched_at = now()`,
+        [cacheKey, gz],
+      )
+    } catch (e) {
+      log.error('savant-cache', `GCP write failed (${cacheKey})`, e instanceof Error ? e.message : String(e))
+    }
+    return
+  }
+
+  const supa = createAdminClient()
+  const { error: writeError } = await supa.from('savant_fetch_cache').upsert({
+    cache_key: cacheKey,
+    payload: payload as unknown as Record<string, unknown>,
+    fetched_at: new Date().toISOString(),
+  })
+  if (writeError) log.error('savant-cache', `Supabase write failed (${cacheKey})`, writeError.message)
+}
+
 export async function withSavantCache<T>(
   cacheKey: string,
   ttlSeconds: number,
@@ -53,23 +117,10 @@ export async function withSavantCache<T>(
   if (existing) return existing as Promise<T>
 
   const work = (async (): Promise<T> => {
-    const supa = createAdminClient()
-
-    const { data, error: readError } = await supa
-      .from('savant_fetch_cache')
-      .select('payload, fetched_at')
-      .eq('cache_key', cacheKey)
-      .maybeSingle()
-
-    if (readError) log.error('savant-cache', `savant-cache read failed (${cacheKey})`, readError.message)
-
-    if (data) {
-      const ageMs = Date.now() - new Date(data.fetched_at).getTime()
-      const ttlMs = ttlSeconds * 1000
-      if (ageMs < ttlMs) {
-        memSet(cacheKey, data.payload, Math.max(10_000, ttlMs - ageMs))
-        return data.payload as T
-      }
+    const dbHit = await readDbCache<T>(cacheKey, ttlSeconds)
+    if (dbHit.hit) {
+      memSet(cacheKey, dbHit.value, dbHit.remainingMs)
+      return dbHit.value
     }
 
     const fresh = await fetchFn()
@@ -79,12 +130,7 @@ export async function withSavantCache<T>(
     const isEmpty = fresh == null || (Array.isArray(fresh) && fresh.length === 0)
     if (!isEmpty) {
       memSet(cacheKey, fresh, ttlSeconds * 1000)
-      const { error: writeError } = await supa.from('savant_fetch_cache').upsert({
-        cache_key: cacheKey,
-        payload: fresh as unknown as Record<string, unknown>,
-        fetched_at: new Date().toISOString(),
-      })
-      if (writeError) log.error('savant-cache', `savant-cache write failed (${cacheKey})`, writeError.message)
+      await writeDbCache(cacheKey, fresh)
     }
 
     return fresh

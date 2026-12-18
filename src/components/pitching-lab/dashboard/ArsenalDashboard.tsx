@@ -25,10 +25,12 @@ import SpinBall, { SpinBallStyles } from '@/components/home/SpinBall'
 import { FlightPlayer, SpeedToggle, buildPaths } from '@/components/pitching-lab/PitchFlight'
 import { HeatKey, HeatMap, MixBar, ReleaseFigure, ThermalKey, ThermalMap } from './ArsenalCharts'
 import { DASH_CSS } from './dashStyles'
+import PitchTrackingTable from './PitchTrackingTable'
 import type { StorySubject } from './StoryExport'
 
-type PanelId = 'heat' | 'release' | 'flight' | 'season' | 'situation' | 'teams'
+type PanelId = 'tracking' | 'heat' | 'release' | 'flight' | 'season' | 'situation' | 'teams'
 const PANELS: { id: PanelId; title: string; q: string; wide?: boolean }[] = [
+  { id: 'tracking', title: 'Pitch tracking', q: 'what has each pitch done, season by season: how much, how hard, and what happened on it?', wide: true },
   { id: 'heat', title: 'Where it goes, and what happens there', q: 'where does he throw it, and where does it miss bats or get hit?', wide: true },
   { id: 'release', title: 'Release point', q: 'where does each pitch leave his hand, and do they all look the same out of it?' },
   { id: 'flight', title: 'How it flies to the plate', q: 'what does the hitter see on the way in?' },
@@ -139,6 +141,7 @@ export default function ArsenalDashboard({ playerId, season, base, subject }: { 
                       <section key={id} className={`pd-card${wide ? ' pd-wide' : ''}`}>
                         <h2>{meta.title}</h2>
                         <p className="pd-q"><b style={{ color: C.ink }}>The question:</b> {meta.q}</p>
+                        {id === 'tracking' && <PitchTrackingTable playerId={playerId} sel={cur} />}
                         {id === 'heat' && <HeatPanel ps={ps} name={T?.name ?? 'all his pitches'} />}
                         {id === 'release' && <ReleasePanel raw={raw} L={L} sel={cur} onPick={pick} />}
                         {id === 'flight' && <FlightPanel log={log} sel={cur} />}

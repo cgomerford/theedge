@@ -44,8 +44,10 @@ export const preferencesLimit = failOpen(
   }),
 )
 
-// Helper to extract IP from a request
+// Helper to extract IP from a request (Cloudflare sends the real visitor IP in cf-connecting-ip)
 export function getClientIp(req: Request): string {
+  const cfIp = req.headers.get('cf-connecting-ip')
+  if (cfIp) return cfIp.trim()
   const forwarded = req.headers.get('x-forwarded-for')
   if (forwarded) return forwarded.split(',')[0].trim()
   const realIp = req.headers.get('x-real-ip')
