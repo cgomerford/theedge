@@ -8,6 +8,7 @@
 // caught errors never throw to the calling page.
 
 import { createAdminClient } from '@/lib/supabase'
+import { withSavantCache } from '@/lib/savant-cache'
 import { log } from '@/lib/log'
 
 export type RegressionDirection = 'rise' | 'drop'
@@ -32,6 +33,16 @@ export interface RegressionWatchData {
 }
 
 export async function getRegressionWatch(
+  gameDate: string // 'YYYY-MM-DD'
+): Promise<RegressionWatchData | null> {
+  return withSavantCache(
+    `mlb:regression-watch:${gameDate}`,
+    30 * 60,
+    () => fetchRegressionWatch(gameDate),
+  )
+}
+
+async function fetchRegressionWatch(
   gameDate: string // 'YYYY-MM-DD'
 ): Promise<RegressionWatchData | null> {
   try {

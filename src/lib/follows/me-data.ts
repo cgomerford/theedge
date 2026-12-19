@@ -7,6 +7,7 @@
 // Every function returns null / [] on failure and logs with its name.
 
 import { throttledMlbFetch } from '@/lib/mlb-fetch-limiter'
+import { withSavantCache } from '@/lib/savant-cache'
 import { MIN_SAMPLE } from '@/lib/min-sample'
 import { slugifyGame } from '@/lib/mlb'
 import { parseInningsPitched, scoreHitting, scorePitching, singlesFromHits } from '@/lib/fantasy-scoring'
@@ -34,52 +35,42 @@ async function get<T>(path: string, name: string): Promise<T | null> {
 export type GameRef = { slug: string; date: string; label: string; final: boolean; result: string | null }
 type SchedGame = MLBGame & { status?: { abstractGameState?: string } }
 
-const teamWindow = new Map<string, Promise<GameRef[]>>()
+const ME_TTL_SEC = 15 * 60
+
 async function gamesAround(teamId: number): Promise<GameRef[]> {
-  const key = `${iso(new Date())}:${teamId}`
-  let p = teamWindow.get(key)
-  if (!p) {
-    p = (async () => {
-      const j = await get<{ dates?: { games?: SchedGame[] }[] }>(`/schedule?sportId=1&teamId=${teamId}&startDate=${iso(shift(-14))}&endDate=${iso(shift(21))}&gameType=R,F,D,L,W`, 'gamesAround')
-      const out: GameRef[] = []
-      for (const g of (j?.dates ?? []).flatMap(d => d.games ?? [])) {
-        const home = g.teams.home.team.id === teamId, me = home ? g.teams.home : g.teams.away, opp = home ? g.teams.away : g.teams.home
-        const oppAbbr = MLB_TEAMS.find(t => t.id === opp.team.id)?.abbrev ?? opp.team.abbreviation ?? opp.team.name
-        const date = g.officialDate ?? g.gameDate.split('T')[0]
-        const final = g.status?.abstractGameState === 'Final'
-        const ms = (me as { score?: number }).score, os = (opp as { score?: number }).score
-        out.push({ slug: slugifyGame(g), date, label: `${home ? 'vs' : 'at'} ${oppAbbr}`, final, result: final && ms != null && os != null ? `${ms > os ? 'W' : 'L'} ${ms}–${os} ${home ? 'vs' : 'at'} ${oppAbbr}` : null })
-      }
-      return out.sort((a, b) => a.date.localeCompare(b.date))
-    })()
-    teamWindow.set(key, p)
-  }
-  return p
+  const key = `me:games-around:${iso(new Date())}:${teamId}`
+  return withSavantCache(key, ME_TTL_SEC, async () => {
+    const j = await get<{ dates?: { games?: SchedGame[] }[] }>(`/schedule?sportId=1&teamId=${teamId}&startDate=${iso(shift(-14))}&endDate=${iso(shift(21))}&gameType=R,F,D,L,W`, 'gamesAround')
+    const out: GameRef[] = []
+    for (const g of (j?.dates ?? []).flatMap(d => d.games ?? [])) {
+      const home = g.teams.home.team.id === teamId, me = home ? g.teams.home : g.teams.away, opp = home ? g.teams.away : g.teams.home
+      const oppAbbr = MLB_TEAMS.find(t => t.id === opp.team.id)?.abbrev ?? opp.team.abbreviation ?? opp.team.name
+      const date = g.officialDate ?? g.gameDate.split('T')[0]
+      const final = g.status?.abstractGameState === 'Final'
+      const ms = (me as { score?: number }).score, os = (opp as { score?: number }).score
+      out.push({ slug: slugifyGame(g), date, label: `${home ? 'vs' : 'at'} ${oppAbbr}`, final, result: final && ms != null && os != null ? `${ms > os ? 'W' : 'L'} ${ms}–${os} ${home ? 'vs' : 'at'} ${oppAbbr}` : null })
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date))
+  })
 }
 const nextOf = (g: GameRef[]) => g.find(x => !x.final) ?? null
 
-// The offseason has no games in the 14 days either side of today, so a club's last game would be missing. This reads the club's whole season so far (one schedule call per club, cached 5 minutes like the rest)
+// The offseason has no games in the 14 days either side of today, so a club's last game would be missing. This reads the club's whole season so far (cached in memory + Cloud SQL)
 // and is only asked when the 14-day window holds no finished game.
-const seasonWindow = new Map<string, Promise<GameRef[]>>()
 async function seasonGames(teamId: number, year: number): Promise<GameRef[]> {
-  const key = `${year}:${teamId}`
-  let p = seasonWindow.get(key)
-  if (!p) {
-    p = (async () => {
-      const j = await get<{ dates?: { games?: SchedGame[] }[] }>(`/schedule?sportId=1&teamId=${teamId}&startDate=${year}-02-15&endDate=${iso(new Date())}&gameType=R,F,D,L,W`, 'seasonGames')
-      const out: GameRef[] = []
-      for (const g of (j?.dates ?? []).flatMap(d => d.games ?? [])) {
-        if (g.status?.abstractGameState !== 'Final') continue
-        const home = g.teams.home.team.id === teamId, me = home ? g.teams.home : g.teams.away, opp = home ? g.teams.away : g.teams.home
-        const oppAbbr = MLB_TEAMS.find(t => t.id === opp.team.id)?.abbrev ?? opp.team.abbreviation ?? opp.team.name
-        const ms = (me as { score?: number }).score, os = (opp as { score?: number }).score
-        out.push({ slug: slugifyGame(g), date: g.officialDate ?? g.gameDate.split('T')[0], label: `${home ? 'vs' : 'at'} ${oppAbbr}`, final: true, result: ms != null && os != null ? `${ms > os ? 'W' : 'L'} ${ms}–${os} ${home ? 'vs' : 'at'} ${oppAbbr}` : null })
-      }
-      return out.sort((a, b) => a.date.localeCompare(b.date))
-    })()
-    seasonWindow.set(key, p)
-  }
-  return p
+  const key = `me:season-games:${year}:${teamId}`
+  return withSavantCache(key, 60 * 60, async () => {
+    const j = await get<{ dates?: { games?: SchedGame[] }[] }>(`/schedule?sportId=1&teamId=${teamId}&startDate=${year}-02-15&endDate=${iso(new Date())}&gameType=R,F,D,L,W`, 'seasonGames')
+    const out: GameRef[] = []
+    for (const g of (j?.dates ?? []).flatMap(d => d.games ?? [])) {
+      if (g.status?.abstractGameState !== 'Final') continue
+      const home = g.teams.home.team.id === teamId, me = home ? g.teams.home : g.teams.away, opp = home ? g.teams.away : g.teams.home
+      const oppAbbr = MLB_TEAMS.find(t => t.id === opp.team.id)?.abbrev ?? opp.team.abbreviation ?? opp.team.name
+      const ms = (me as { score?: number }).score, os = (opp as { score?: number }).score
+      out.push({ slug: slugifyGame(g), date: g.officialDate ?? g.gameDate.split('T')[0], label: `${home ? 'vs' : 'at'} ${oppAbbr}`, final: true, result: ms != null && os != null ? `${ms > os ? 'W' : 'L'} ${ms}–${os} ${home ? 'vs' : 'at'} ${oppAbbr}` : null })
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date))
+  })
 }
 const lastOf = (g: GameRef[]) => [...g].reverse().find(x => x.final) ?? null
 
@@ -91,9 +82,17 @@ export async function getFollowedTeams(slugs: string[]): Promise<FollowedTeam[]>
   const teams = slugs.map(s => MLB_TEAMS.find(t => t.slug === s)).filter((t): t is Team => !!t)
   if (teams.length === 0) return []
   const season = new Date().getFullYear()
-  const st = await get<{ records?: { teamRecords?: { team: { id: number }; wins: number; losses: number }[] }[] }>(`/standings?leagueId=103,104&season=${season}`, 'getFollowedTeams')
-  const rec = new Map<number, string>()
-  for (const r of st?.records ?? []) for (const t of r.teamRecords ?? []) rec.set(t.team.id, `${Number(t.wins)}–${Number(t.losses)}`)
+  const recEntries = await withSavantCache<[number, string][]>(
+    `me:standings:${season}`,
+    ME_TTL_SEC,
+    async () => {
+      const st = await get<{ records?: { teamRecords?: { team: { id: number }; wins: number; losses: number }[] }[] }>(`/standings?leagueId=103,104&season=${season}`, 'getFollowedTeams')
+      const entries: [number, string][] = []
+      for (const r of st?.records ?? []) for (const t of r.teamRecords ?? []) entries.push([t.team.id, `${Number(t.wins)}–${Number(t.losses)}`])
+      return entries
+    },
+  )
+  const rec = new Map<number, string>(recEntries)
   return Promise.all(teams.map(async t => {
     const g = await gamesAround(t.id)
     const last = lastOf(g) ?? (await seasonGames(t.id, season)).slice(-1)[0] ?? null
@@ -214,7 +213,15 @@ async function onePlayer(id: number, name: string, statsSeason: number): Promise
 }
 
 export async function getFollowedPlayers(follows: { player_id: number; player_name: string }[], statsSeason = new Date().getFullYear()): Promise<FollowedPlayer[]> {
-  return Promise.all(follows.map(f => onePlayer(f.player_id, f.player_name, statsSeason)))
+  return Promise.all(
+    follows.map(f =>
+      withSavantCache(
+        `me:player:${f.player_id}:${statsSeason}`,
+        ME_TTL_SEC,
+        () => onePlayer(f.player_id, f.player_name, statsSeason),
+      ),
+    ),
+  )
 }
 
 /** The same throttled, logged MLB Stats API read, for other follow loaders (src/lib/follows/trend-data.ts). */

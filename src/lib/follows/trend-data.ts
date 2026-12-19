@@ -5,6 +5,7 @@
 // Plain JSON for the client: the explorer computes rolling rates in the browser from these counts, so every point can show the sample behind it. Returns null / [] on failure with a logged reason;
 // nothing is invented. numeric comes back as a string: Number() it.
 import { getGcpSqlPool } from '@/lib/gcp-sql'
+import { withSavantCache } from '@/lib/savant-cache'
 import { log } from '@/lib/log'
 import { mlbGet } from '@/lib/follows/me-data'
 import { parseInningsPitched, scoreHitting, scorePitching, singlesFromHits } from '@/lib/fantasy-scoring'
@@ -19,6 +20,14 @@ const LEVELS: [number, TrendData['level']][] = [[1, 'MLB'], [11, 'AAA'], [12, 'A
 const n = (s: Record<string, string | number>, k: string) => (s[k] == null || s[k] === '' ? 0 : Number(s[k]))
 
 export async function getTrendData(id: number, name: string, season: number): Promise<TrendData | null> {
+  return withSavantCache(
+    `me:trend:${id}:${season}`,
+    30 * 60,
+    () => fetchTrendData(id, name, season),
+  )
+}
+
+async function fetchTrendData(id: number, name: string, season: number): Promise<TrendData | null> {
   const person = await mlbGet<{ people?: { primaryPosition?: { abbreviation?: string } }[] }>(`/people/${id}`, 'getTrendData')
   const pitcher = person?.people?.[0]?.primaryPosition?.abbreviation === 'P'
   const group = pitcher ? 'pitching' : 'hitting'

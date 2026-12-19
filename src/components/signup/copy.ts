@@ -11,7 +11,7 @@ export const SIGNUP_BENEFITS = [
   'Pre-game scout report summaries, bullpen availability, and postgame recaps for every game.',
   '10 Ask the Stats questions a day in plain English, plus downloadable Statcast graphs.',
 ]
-export const SIGNUP_NOTE = 'Free account. We send your sign-in link and occasional product updates — unsubscribe anytime.'
+export const SIGNUP_NOTE = 'Free account. We send your sign-in link and occasional product updates. Unsubscribe anytime.'
 export const SIGNUP_BUTTON = 'Create free account'
 export const SIGNUP_SENT = 'Check your email for your sign-in link.'
 export const INLINE_ASK_LINE = 'Follow your players, set free watch rules, and get 10 Ask the Stats lookups a day. Free.'

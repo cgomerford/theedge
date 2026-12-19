@@ -134,24 +134,52 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
   if (!sub) redirect(signupHref('me'))
   const isPro = sub.is_pro === true
 
-  const [seasonState, follows, proView] = await Promise.all([
+  const [
+    seasonState,
+    follows,
+    proView,
+    teams,
+    rules,
+    jumpBack,
+    aroundRaw,
+    regressionWatch,
+    v3RulesRaw,
+  ] = await Promise.all([
     getSeasonState(),
     getPlayerFollows(sub.id),
     isProViewer(),
+    getFollowedTeams(sub.teams),
+    rulesDigest(sub.id, 5),
+    getJumpBack(sub.id, 6, isPro ? RECENT_KINDS : FREE_RECENT),
+    getAllRecentTransactions(7, ['TRADE', 'SIGNING', 'DFA', 'RELEASE', 'SUSPENSION', 'IL']),
+    getRegressionWatch(todayIso()).catch(() => null),
+    v3 ? listRules(sub.id) : Promise.resolve(null),
   ])
   const inSeason = seasonState.state === 'regular' || seasonState.state === 'postseason'
   const statsSeason = !inSeason && seasonState.nextStart && seasonState.nextStart.slice(0, 4) === String(seasonState.year)
     ? seasonState.year - 1
     : seasonState.year
 
-  const [players, teams] = await Promise.all([
+  const nameById = new Map(follows.map(f => [f.player_id, f.player_name]))
+  const hasFollows = follows.length > 0 || teams.length > 0
+
+  const [players, feed, moves, watchAlerts, rawTrends] = await Promise.all([
     getFollowedPlayers(follows, statsSeason),
-    getFollowedTeams(sub.teams),
+    !hasFollows
+      ? Promise.resolve([])
+      : getFollowFeed(
+          teams.map(t => ({ id: t.id, short: MLB_TEAMS.find(x => x.slug === t.slug)?.short ?? t.name })),
+          follows.map(f => ({ id: f.player_id, name: f.player_name })),
+        ),
+    teams.length === 0 ? Promise.resolve([]) : Promise.all(teams.map(t => getTeamTransactions(t.id, 30))),
+    loadWatchAlerts(sub.id, proView, nameById),
+    follows.length === 0
+      ? Promise.resolve([] as (TrendData | null)[])
+      : Promise.all(follows.slice(0, 5).map(f => getTrendData(f.player_id, f.player_name, statsSeason).catch(() => null))),
   ])
   const empty = players.length === 0 && teams.length === 0
   const pickHref = sub.preferences_token ? `/preferences/${sub.preferences_token}` : null
   const initials = initialsOf(sub.email.split('@')[0])
-  const nameById = new Map(follows.map(f => [f.player_id, f.player_name]))
 
   let suggestions: Suggestion[] = []
   if (empty) {
@@ -185,19 +213,9 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
     ]
   }
 
-  const [blocks, feed, moves, allShapes, rules, jumpBack, watchAlerts, aroundRaw, regressionWatch, rawTrends] = await Promise.all([
+  const [blocks, allShapes] = await Promise.all([
     empty ? Promise.resolve(new Map()) : getPercentileBlocks(players.map(p => ({ id: p.id, isPitcher: p.isPitcher, n: p.seasonN })), statsSeason, isPro),
-    empty ? Promise.resolve([]) : getFollowFeed(teams.map(t => ({ id: t.id, short: MLB_TEAMS.find(x => x.slug === t.slug)?.short ?? t.name })), players.map(p => ({ id: p.id, name: p.name }))),
-    empty ? Promise.resolve([]) : Promise.all(teams.map(t => getTeamTransactions(t.id, 30))),
     empty ? Promise.resolve([]) : getLastGameShape(players.filter(p => p.isPitcher).map(p => ({ id: p.id, name: p.name })), statsSeason),
-    rulesDigest(sub.id, 5),
-    getJumpBack(sub.id, 6, proView ? RECENT_KINDS : FREE_RECENT),
-    loadWatchAlerts(sub.id, proView, nameById),
-    getAllRecentTransactions(7, ['TRADE', 'SIGNING', 'DFA', 'RELEASE', 'SUSPENSION', 'IL']),
-    getRegressionWatch(todayIso()).catch(() => null),
-    empty
-      ? Promise.resolve([] as (TrendData | null)[])
-      : Promise.all(players.slice(0, 5).map(p => getTrendData(p.id, p.name, statsSeason).catch(() => null))),
   ])
   const playerTrends = rawTrends.filter((t): t is TrendData => t !== null && t.games.length >= 2)
 
@@ -294,7 +312,7 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
           ...feed.map((r, i) => ({ id: `feed-${r.date}-${i}-${r.who}`, who: r.who, kind: r.kind, text: r.text, date: r.date, href: null, tag: r.kind === 'team' ? 'Club' : 'Player' })),
         ],
       })
-      const all = await listRules(sub.id)
+      const all = v3RulesRaw ?? (await listRules(sub.id))
       railRules = (all ?? []).map(r => ({ id: r.id, scope: r.scope, playerId: r.playerId, playerName: r.playerName, signal: r.signal, pitchType: r.pitchType, param: r.param, active: r.active, delivery: r.delivery, firedLast30: r.firedLast30 }))
     }
   }

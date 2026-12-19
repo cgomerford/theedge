@@ -20,27 +20,28 @@ export default function PlanChoice({ source, returnTo, extra, initialPlan, initi
 
   const card = (on: boolean): React.CSSProperties => ({
     textAlign: 'left',
+    minHeight: 56,
     padding: '12px 14px',
-    background: on ? '#F4F1EA' : '#FFFFFF',
-    color: '#1A1A1A',
-    border: on ? '1.5px solid #1A1A1A' : '1px solid #E7E2D8',
+    background: on ? '#FFF4EF' : '#FFFFFF',
+    color: '#231F1B',
+    border: on ? '1px solid #FF5722' : '1px solid #ECE8E0',
     borderRadius: 6,
     cursor: 'pointer',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: 800,
   })
   const sub = (on: boolean): React.CSSProperties => ({
     display: 'block',
     marginTop: 2,
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: 600,
-    color: on ? '#4A4339' : '#78716C',
+    color: on ? '#C83B0E' : '#7B7266',
   })
 
   return (
     <div>
       {proAvailable && (
-        <div role="radiogroup" aria-label="Choose your account" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 14 }}>
+        <div role="radiogroup" aria-label="Choose your account" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginBottom: 16 }}>
           <button type="button" role="radio" aria-checked={plan === 'free'} onClick={() => setPlan('free')} style={card(plan === 'free')}>
             Free account
             <span style={sub(plan === 'free')}>No card needed</span>
@@ -52,25 +53,28 @@ export default function PlanChoice({ source, returnTo, extra, initialPlan, initi
         </div>
       )}
       {plan === 'pro' && (
-        <div style={{ marginBottom: 14 }}>
-          <div role="radiogroup" aria-label="Billing period" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ marginBottom: 16, padding: 12, background: '#FAF8F3', border: '1px solid #ECE8E0', borderRadius: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#7B7266', marginBottom: 8 }}>
+            Billing period
+          </div>
+          <div role="radiogroup" aria-label="Billing period" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
             {offer.year && (
-              <button type="button" role="radio" aria-checked={interval === 'year'} onClick={() => setIntervalState('year')} style={{ ...card(interval === 'year'), fontSize: 14, padding: '9px 13px' }}>
-                Yearly, {offer.year}
+              <button type="button" role="radio" aria-checked={interval === 'year'} onClick={() => setIntervalState('year')} style={{ ...card(interval === 'year'), minHeight: 44, padding: '10px 12px' }}>
+                Yearly · {offer.year}
               </button>
             )}
             {offer.month && (
-              <button type="button" role="radio" aria-checked={interval === 'month'} onClick={() => setIntervalState('month')} style={{ ...card(interval === 'month'), fontSize: 14, padding: '9px 13px' }}>
-                Monthly, {offer.month}
+              <button type="button" role="radio" aria-checked={interval === 'month'} onClick={() => setIntervalState('month')} style={{ ...card(interval === 'month'), minHeight: 44, padding: '10px 12px' }}>
+                Monthly · {offer.month}
               </button>
             )}
           </div>
-          <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#78716C', lineHeight: 1.45 }}>
-            We email you a sign-in link; opening it launches secure checkout. Leave checkout anytime and you still keep a free account.
+          <p style={{ margin: '8px 0 0', fontSize: 12, color: '#7B7266', lineHeight: 1.5 }}>
+            Opening your emailed sign-in link launches secure Stripe checkout. Leave checkout anytime and you still keep a free account.
           </p>
         </div>
       )}
-      <EmailSignupForm source={source} returnTo={plan === 'pro' ? proStartPath(interval, refCode) : returnTo} extra={extra} buttonLabel={plan === 'pro' ? 'Email me my Pro sign-in link' : undefined} />
+      <EmailSignupForm source={source} returnTo={plan === 'pro' ? proStartPath(interval, refCode) : returnTo} extra={extra} buttonLabel={plan === 'pro' ? 'Email my Pro sign-in link' : undefined} />
     </div>
   )
 }

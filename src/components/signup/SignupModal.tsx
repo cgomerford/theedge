@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import EmailSignupForm from './EmailSignupForm'
 import { OPEN_SIGNUP_EVENT } from './openSignup'
@@ -66,34 +67,78 @@ export default function SignupModal() {
   return (
     <div
       onMouseDown={e => { if (e.target === e.currentTarget) close() }}
-      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(26,26,26,.55)' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(35,31,27,0.48)' }}
       className="x9-modal-backdrop"
     >
       <style>{`
         .x9-modal-backdrop{display:flex;align-items:center;justify-content:center;padding:16px}
-        .x9-modal{width:100%;max-width:440px;background:#FAF8F3;border:1px solid #1A1A1A;padding:28px;box-sizing:border-box;max-height:100%;overflow-y:auto}
+        .x9-modal{width:100%;max-width:460px;background:#FFFFFF;border:1px solid #ECE8E0;border-radius:6px;box-sizing:border-box;max-height:92vh;overflow-y:auto}
+        .x9-modal-head{background:#FAF8F3;border-bottom:1px solid #ECE8E0;padding:20px 24px}
+        .x9-modal-body{padding:20px 24px 24px}
         @media (max-width:767px){
           .x9-modal-backdrop{align-items:flex-end;padding:0}
-          .x9-modal{max-width:none;border-left:0;border-right:0;border-bottom:0;padding:24px 16px 32px}
+          .x9-modal{max-width:none;border-radius:6px 6px 0 0;border-left:0;border-right:0;border-bottom:0}
+          .x9-modal-head{padding:20px 16px}
+          .x9-modal-body{padding:16px 16px 28px}
         }
       `}</style>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="x9-signup-title" className="x9-modal">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: '.14em', color: '#FF5722' }}>{SIGNUP_KICKER}</div>
-          <button type="button" onClick={close} aria-label="Close" style={{ background: 'none', border: 0, padding: 4, fontSize: 14, fontWeight: 800, color: '#1A1A1A', cursor: 'pointer' }}>
-            Close
-          </button>
+        <div className="x9-modal-head">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#FF5722' }}>{SIGNUP_KICKER}</div>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close"
+              style={{
+                minWidth: 44,
+                minHeight: 36,
+                background: '#FFFFFF',
+                border: '1px solid #ECE8E0',
+                borderRadius: 6,
+                padding: '6px 10px',
+                fontSize: 12,
+                fontWeight: 700,
+                color: '#5B5347',
+                cursor: 'pointer',
+              }}
+            >
+              Close
+            </button>
+          </div>
+          <h2 id="x9-signup-title" style={{ margin: '10px 0 6px', fontSize: 24, fontWeight: 800, lineHeight: 1.12, letterSpacing: '-0.02em', color: '#231F1B' }}>
+            {SIGNUP_HEADLINE}
+          </h2>
+          <p style={{ margin: 0, fontSize: 14, color: '#5B5347', lineHeight: 1.5 }}>{SIGNUP_SUBHEAD}</p>
         </div>
-        <h2 id="x9-signup-title" style={{ margin: '10px 0 14px', fontSize: 26, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.01em', color: '#1A1A1A' }}>
-          {SIGNUP_HEADLINE}
-        </h2>
-        <p style={{ margin: '0 0 14px', fontSize: 15, color: '#5b5347' }}>{SIGNUP_SUBHEAD}</p>
-        <ul style={{ margin: '0 0 20px', padding: 0, listStyle: 'none' }}>
-          {SIGNUP_BENEFITS.map(b => (
-            <li key={b} style={{ padding: '8px 0', borderTop: '1px solid #e7e2d8', fontSize: 15, color: '#1A1A1A' }}>{b}</li>
-          ))}
-        </ul>
-        <EmailSignupForm source={source} returnTo={typeof window !== 'undefined' ? window.location.pathname + window.location.search : undefined} />
+
+        <div className="x9-modal-body">
+          <ul style={{ margin: '0 0 16px', padding: 0, listStyle: 'none' }}>
+            {SIGNUP_BENEFITS.slice(0, 3).map((b, i) => (
+              <li
+                key={b}
+                style={{
+                  padding: '8px 0',
+                  borderTop: i === 0 ? 0 : '1px solid #ECE8E0',
+                  fontSize: 13,
+                  color: '#231F1B',
+                  lineHeight: 1.45,
+                }}
+              >
+                {b}
+              </li>
+            ))}
+          </ul>
+
+          <EmailSignupForm source={source} returnTo={typeof window !== 'undefined' ? window.location.pathname + window.location.search : undefined} />
+
+          <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #ECE8E0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, color: '#7B7266' }}>
+            <span>Already have an account?</span>
+            <Link href="/login" onClick={close} style={{ color: '#231F1B', fontWeight: 800, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Sign in →
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   )

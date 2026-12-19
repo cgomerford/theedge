@@ -8,6 +8,7 @@
 // the column does not exist yet the query is retried without it and playId is null, so the page never breaks before the migration.
 import { createAdminClient } from '@/lib/supabase'
 import { getGcpSqlPool } from '@/lib/gcp-sql'
+import { withSavantCache } from '@/lib/savant-cache'
 import { log } from '@/lib/log'
 import { PITCH_NAMES } from '@/lib/pitch-shape/model'
 
@@ -32,6 +33,14 @@ type EventRow = { play_id?: string | null; pitch_type: string | null; release_sp
 type SeasonRow = { pitch_type: string; n_pitches: unknown; velo: unknown; ivb: unknown; hb: unknown; slot: unknown }
 
 async function one(pitcherId: number, name: string, season: number): Promise<LastGameShape | null> {
+  return withSavantCache(
+    `me:last-shape:${pitcherId}:${season}`,
+    30 * 60,
+    () => oneUncached(pitcherId, name, season),
+  )
+}
+
+async function oneUncached(pitcherId: number, name: string, season: number): Promise<LastGameShape | null> {
   const supa = createAdminClient()
   const latest = await supa.from('pitch_events').select('game_pk, game_date').eq('pitcher_id', pitcherId).gte('game_date', `${season}-01-01`).order('game_date', { ascending: false }).limit(1)
   if (latest.error) { log.error('getLastGameShape', 'Supabase error', latest.error.message); return null }

@@ -21,7 +21,7 @@ type Props = {
 
 const ERRORS: Record<string, string> = {
   'rate-limit': 'Too many attempts. Try again in a minute.',
-  invalid: 'Please enter a valid email.',
+  invalid: 'Please enter a valid email address.',
   'verify-failed': 'Browser check failed. Reload the page and try again.',
 }
 
@@ -58,21 +58,69 @@ export default function EmailSignupForm({ source, returnTo, extra, autoFocus, co
 
   if (state === 'sent') {
     return (
-      <div role="status" aria-live="polite">
-        <div style={{ fontSize: 22, fontWeight: 800, color: '#1A1A1A' }}>{SIGNUP_SENT}</div>
-        <div style={{ marginTop: 6, fontSize: 16, color: '#1A1A1A', wordBreak: 'break-all' }}>{sentTo}</div>
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          background: '#FFF4EF',
+          border: '1px solid #F2D8CC',
+          borderRadius: 6,
+          padding: 16,
+        }}
+      >
+        <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C83B0E', marginBottom: 4 }}>
+          Sign-in link sent
+        </div>
+        <div style={{ fontSize: 18, fontWeight: 800, color: '#231F1B', lineHeight: 1.2 }}>{SIGNUP_SENT}</div>
+        <div style={{ marginTop: 8, fontSize: 14, fontWeight: 700, color: '#231F1B', wordBreak: 'break-all' }}>{sentTo}</div>
+        <p style={{ margin: '8px 0 0', fontSize: 13, color: '#5B5347', lineHeight: 1.5 }}>
+          Tap the link in your inbox to open your account. It works once and expires in 30 minutes.
+        </p>
+        <button
+          type="button"
+          onClick={() => { setState('idle'); setError(null) }}
+          style={{
+            marginTop: 12,
+            padding: 0,
+            background: 'none',
+            border: 0,
+            fontSize: 12,
+            fontWeight: 700,
+            color: '#C83B0E',
+            textDecoration: 'underline',
+            textUnderlineOffset: 3,
+            cursor: 'pointer',
+          }}
+        >
+          Use a different email
+        </button>
       </div>
     )
   }
 
   return (
-    <form ref={formRef} action="/api/auth/login" method="POST" onSubmit={onSubmit} style={compact ? { display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' } : { display: 'grid', gap: 12 }}>
+    <form
+      ref={formRef}
+      action="/api/auth/login"
+      method="POST"
+      onSubmit={onSubmit}
+      style={compact ? { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } : { display: 'grid', gap: 12 }}
+    >
       <input type="hidden" name="from" value="signup" />
       <input type="hidden" name="source" value={source} />
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
       {Object.entries(extra ?? {}).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
 
-      <label htmlFor={`email-${source}`} style={compact ? { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } : { fontSize: 14, fontWeight: 800, color: '#1A1A1A' }}>Email</label>
+      <label
+        htmlFor={`email-${source}`}
+        style={
+          compact
+            ? { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }
+            : { fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#7B7266' }
+        }
+      >
+        Email address
+      </label>
       <input
         id={`email-${source}`}
         name="email"
@@ -81,21 +129,64 @@ export default function EmailSignupForm({ source, returnTo, extra, autoFocus, co
         autoComplete="email"
         placeholder={placeholder ?? 'you@example.com'}
         autoFocus={autoFocus}
-        style={{ width: compact ? undefined : '100%', flex: compact ? '1 1 220px' : undefined, minWidth: 0, boxSizing: 'border-box', padding: '12px 14px', background: '#FAF8F3', border: '1px solid #D6CFC2', borderRadius: 6, fontSize: 15.5, color: '#1A1A1A', outline: 'none' }}
+        style={{
+          width: compact ? undefined : '100%',
+          flex: compact ? '1 1 220px' : undefined,
+          minWidth: 0,
+          minHeight: 46,
+          boxSizing: 'border-box',
+          padding: '12px 14px',
+          background: '#FAF8F3',
+          border: '1px solid #E2DDD3',
+          borderRadius: 6,
+          fontSize: 15,
+          fontWeight: 500,
+          color: '#231F1B',
+          outline: 'none',
+        }}
       />
 
-      <div style={compact ? { order: 3, flexBasis: '100%' } : undefined}><TurnstileWidget theme="light" appearance={compact ? 'interaction-only' : 'always'} className={compact ? 'my-0' : 'my-3'} /></div>
+      <div style={compact ? { order: 3, flexBasis: '100%' } : undefined}>
+        <TurnstileWidget theme="light" appearance={compact ? 'interaction-only' : 'always'} className={compact ? 'my-0' : 'my-2'} />
+      </div>
 
       <button
         type="submit"
         disabled={state === 'sending'}
-        style={{ padding: '13px 18px', background: '#FF5722', color: '#FFFFFF', border: 0, borderRadius: 6, fontSize: 15.5, fontWeight: 800, cursor: 'pointer', opacity: state === 'sending' ? 0.7 : 1 }}
+        style={{
+          minHeight: 48,
+          padding: '12px 20px',
+          background: '#FF5722',
+          color: '#FFFFFF',
+          border: 0,
+          borderRadius: 6,
+          fontSize: 15,
+          fontWeight: 800,
+          letterSpacing: '0.01em',
+          cursor: state === 'sending' ? 'default' : 'pointer',
+          opacity: state === 'sending' ? 0.72 : 1,
+        }}
       >
-        {buttonLabel ?? SIGNUP_BUTTON}
+        {state === 'sending' ? 'Sending link...' : (buttonLabel ?? SIGNUP_BUTTON)}
       </button>
 
-      {error && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#b42318' }}>{error}</p>}
-      {!compact && <p style={{ margin: 0, fontSize: 13, color: '#8a8275' }}>{SIGNUP_NOTE}</p>}
+      {error && (
+        <div
+          role="alert"
+          style={{
+            padding: '10px 12px',
+            background: '#FBEAE4',
+            border: '1px solid #F2D8CC',
+            borderRadius: 6,
+            fontSize: 13,
+            fontWeight: 600,
+            color: '#9E3119',
+          }}
+        >
+          {error}
+        </div>
+      )}
+      {!compact && <p style={{ margin: 0, fontSize: 12, color: '#9A9083', lineHeight: 1.5 }}>{SIGNUP_NOTE}</p>}
     </form>
   )
 }

@@ -100,22 +100,14 @@ export async function consumeLoginLink(
   // Expired?
   if (new Date(link.expires_at) < new Date()) return null
 
-  // Mark used
-  await supa
-    .from('login_links')
-    .update({ used_at: new Date().toISOString() })
-    .eq('id', link.id)
-
-  // Using the link proves the person controls this inbox, so the address is verified from here on.
-  const { error: verifyError } = await supa.from('subscribers').update({ email_verified: true }).eq('email', link.email)
-  if (verifyError) log.error('consumeLoginLink', 'verify update error', verifyError.message)
-
-  // Fetch the subscriber
-  const { data: sub } = await supa
-    .from('subscribers')
-    .select('id, email, teams, primary_team, preferences_token, is_pro, role')
-    .eq('email', link.email)
-    .single()
+  // Run the three DB calls in parallel instead of three sequential round-trips
+  const [, verifyRes, subRes] = await Promise.all([
+    supa.from('login_links').update({ used_at: new Date().toISOString() }).eq('id', link.id),
+    supa.from('subscribers').update({ email_verified: true }).eq('email', link.email),
+    supa.from('subscribers').select('id, email, teams, primary_team, preferences_token, is_pro, role').eq('email', link.email).single(),
+  ])
+  if (verifyRes.error) log.error('consumeLoginLink', 'verify update error', verifyRes.error.message)
+  const sub = subRes.data
 
   if (!sub) return null
 
