@@ -56,11 +56,11 @@ export default async function SecondLookPage({ searchParams }: { searchParams: P
   const nameOfScope = !locked && scope !== 'league' && filters.id ? data?.names[filters.id] ?? null : null
   const kStructure = !locked && scope === 'pitcher' && filters.id ? await getKStructure(filters.id, season) : null
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Sequencing Lab', path: '/mlb/lab/sequencing' }, { name: 'Second Look', path: '/mlb/lab/sequencing/second-look' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '22px 32px 100px' }}>
         <SeqSectionNav />
         <SecondLook
           filters={filters} data={data} season={season} nameOfScope={nameOfScope} kStructure={kStructure}

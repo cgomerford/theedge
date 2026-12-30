@@ -39,6 +39,6 @@ function Photo({ id, name, size }: { id: number; name: string; size: number }) {
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img ref={ref} key={chain[i]} src={chain[i]} alt={name} width={size} height={size} data-hs-managed="1" onError={() => setI(n => n + 1)} style={{ ...box, objectFit: 'cover', objectPosition: '50% 24%' }} />
+    <img ref={ref} key={chain[i]} src={chain[i]} alt={name} width={size} height={size} data-hs-managed="1" onError={() => setI(n => n + 1)} style={{ ...box, objectFit: 'cover', objectPosition: '50% 15%' }} />
   )
 }

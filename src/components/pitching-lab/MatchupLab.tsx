@@ -32,7 +32,11 @@ import { Pills, kick, note, star, tile } from './LocationExplorer'
 import FacedNetwork, { type NextOpp } from './FacedNetwork'
 import H2HClubs from './H2HClubs'
 import H2HBeads from './H2HBeads'
+import H2HRecord, { H2HSeasons, type H2HFocus } from './H2HRecord'
+import H2HMap from './H2HMap'
+import { buildPAs, label, resCode, resWord, type PA } from './h2hPA'
 import { BEAD, DIVS, TONE_COLOR, beadsOf, clubLines, lineOf, slgOfLine, toneOf, toneWord, type H2HGame, type H2HOpp, type Line } from './h2hShared'
+import { useTabShareCard, type TabShareCardSpec } from '@/components/lab-profile/TabShareContext'
 
 type Person = { id: number; name: string }
 type Row = { g: number; d: string; tb: 'T' | 'B' | null; b: number; s?: 'L' | 'R' | null; a: number[]; k: number; bb: number; hr: number }
@@ -42,11 +46,9 @@ const newTot = (): Tot => ({ agg: merge([]), k: 0, bb: 0, hr: 0, games: new Set(
 function addRow(t: Tot, r: Row) { t.agg = merge([t.agg, arrToAgg(r.a)]); t.k += r.k; t.bb += r.bb; t.hr += r.hr; t.games.add(r.g) }
 type Scope = 'season' | 'career'
 type RosterRow = { id: number; name: string; pos: string }
-type PA = { key: string; date: string; inning: number | null; runners: string; pitches: RawPitch[]; event: string | null; kind: 'hit' | 'hr' | 'k' | 'bb' | 'out' | 'open'; text: string }
 
 const f3 = (v: number | null) => (v == null ? '—' : v.toFixed(3).replace(/^0\./, '.'))
 const pc = (v: number | null) => (v == null ? '—' : `${(v * 100).toFixed(0)}%`)
-const label = (e: string) => e.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
 
 const avgOf = (a: Agg) => (a.ab > 0 ? a.hits / a.ab : null)
 const slgOf = (a: Agg) => (a.ab > 0 ? a.bases / a.ab : null)
@@ -59,47 +61,6 @@ function TotRow({ t }: { t: Tot }) {
   </>
 }
 const TOT_HEAD = <><th>Games</th><th>PA</th><th>AB</th><th>H</th><th>HR</th><th>BB</th><th>K</th><th>AVG</th><th>SLG</th><th>xwOBA</th></>
-
-function resCode(d: string | null): string {
-  switch (d) {
-    case 'ball': case 'blocked_ball': case 'intent_ball': case 'pitchout': case 'automatic_ball': return 'B'
-    case 'called_strike': case 'automatic_strike': return 'CS'
-    case 'swinging_strike': case 'swinging_strike_blocked': case 'missed_bunt': case 'foul_tip': return 'SS'
-    case 'foul': case 'foul_bunt': return 'F'
-    case 'hit_into_play': return 'IP'
-    case 'hit_by_pitch': return 'HBP'
-    default: return ''
-  }
-}
-const resWord: Record<string, string> = { B: 'Ball', CS: 'Called strike', SS: 'Swinging strike', F: 'Foul', IP: 'In play', HBP: 'Hit by pitch' }
-
-function buildPAs(pitches: RawPitch[]): PA[] {
-  const by = new Map<string, RawPitch[]>()
-  for (const p of pitches) {
-    if (p.gamePk == null || p.atBatNumber == null) continue
-    const k = `${p.gamePk}-${p.atBatNumber}`
-    if (!by.has(k)) by.set(k, [])
-    by.get(k)!.push(p)
-  }
-  const out: PA[] = []
-  for (const [key, ps] of by) {
-    ps.sort((a, b) => (a.pitchNumber ?? 0) - (b.pitchNumber ?? 0))
-    const first = ps[0], last = ps[ps.length - 1]
-    const ended = last.wobaDen != null && last.wobaDen > 0
-    const ev = ended ? last.result ?? '' : ''
-    let kind: PA['kind'] = 'open', text = 'No result recorded'
-    if (ended) {
-      if (ev === 'home_run') { kind = 'hr'; text = 'Home run' }
-      else if (last.isHit) { kind = 'hit'; text = label(ev) }
-      else if (ev.startsWith('strikeout')) { kind = 'k'; text = `Strikeout ${last.description === 'called_strike' ? 'looking' : 'swinging'}` }
-      else if (ev === 'walk' || ev === 'intent_walk' || ev === 'hit_by_pitch') { kind = 'bb'; text = label(ev) }
-      else { kind = 'out'; text = label(ev || 'Out') }
-    }
-    const r = [first.onBase.first ? '1B' : '', first.onBase.second ? '2B' : '', first.onBase.third ? '3B' : ''].filter(Boolean).join(' ')
-    out.push({ key, date: first.date, inning: first.inning, runners: r || 'Bases empty', pitches: ps, event: ev || null, kind, text })
-  }
-  return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.key < b.key ? 1 : -1))
-}
 
 const PAGE = 15   // rows per page: a club's opponents, a hitter's plate appearances
 const Opp = (o: string) => o[0].toUpperCase() + o.slice(1)
@@ -133,7 +94,7 @@ function ParkTable({ entries, title }: { entries: ParkEntry[]; title: string }) 
   )
 }
 
-export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'pitcher' }: { id: number; name: string; role?: LabRole }) {
+export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'pitcher', record = false }: { id: number; name: string; role?: LabRole; record?: boolean }) {
   const opp = role === 'batter' ? 'pitcher' : 'hitter'   // the other side of every matchup on this tab
   const side: 'pitcher' | 'batter' = role === 'batter' ? 'batter' : 'pitcher'
   const season = new Date().getFullYear()
@@ -155,7 +116,8 @@ export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'p
   const [runners, setRunners] = useState<'any' | 'on' | 'empty'>('any')
   const [kind, setKind] = useState<PA['kind'] | 'all'>('all')
   const [open, setOpen] = useState<string | null>(null)
-  const [allTab, setAllTab] = useState<'network' | 'clubs' | 'hitters' | 'parks'>('network')
+  const [allTab, setAllTab] = useState<'record' | 'network' | 'clubs' | 'hitters' | 'parks'>(record ? 'record' : 'network')
+  const [focus, setFocus] = useState<H2HFocus | null>(null)   // what the record view should open
   const [clubTab, setClubTab] = useState<'hitters' | 'season' | 'parks'>('hitters')
   const [hitTab, setHitTab] = useState<'summary' | 'pas'>('summary')
   const [paPage, setPaPage] = useState(0)
@@ -175,7 +137,7 @@ export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'p
       const rs = (j.rows as (Row & { p?: number })[]).map(r => (role === 'batter' ? { ...r, b: r.p as number } : r)) as Row[]
       setRows(rs); setNames(j.names as Record<number, string>)
       const ids = [...new Set(rs.map(r => r.g))]
-      if (ids.length) fetch(`/api/mlb/game-teams?gamePks=${ids.slice(0, 400).join(',')}`).then(x => x.json()).then(g => { if (!off && g.games) setGames(prev => ({ ...prev, ...g.games })) }).catch(() => {})
+      for (let i = 0; i < ids.length; i += 400) fetch(`/api/mlb/game-teams?gamePks=${ids.slice(i, i + 400).join(',')}`).then(x => x.json()).then(g => { if (!off && g.games) setGames(prev => ({ ...prev, ...g.games })) }).catch(() => {})
     }).catch(() => { if (!off) setRows([]) })
     return () => { off = true }
   }, [role, pitcherId, season, scope])
@@ -230,12 +192,56 @@ export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'p
     const m = new Map<number, H2HOpp>()
     for (const r of fRows) {
       if (!m.has(r.b)) m.set(r.b, { id: r.b, name: names[r.b] ?? `#${r.b}`, games: [] })
-      m.get(r.b)!.games.push({ d: r.d, agg: arrToAgg(r.a), k: r.k, bb: r.bb, hr: r.hr, team: batterTeam(r), side: r.s ?? null })
+      m.get(r.b)!.games.push({ g: r.g, d: r.d, agg: arrToAgg(r.a), k: r.k, bb: r.bb, hr: r.hr, team: batterTeam(r), side: r.s ?? null })
     }
     return [...m.values()].filter(o => o.games.some(g => g.agg.den > 0))
   }, [fRows, names, games]) // eslint-disable-line react-hooks/exhaustive-deps
   const usual = useMemo(() => lineOf(netOpps.flatMap(o => o.games)), [netOpps])
   const clubs = useMemo(() => clubLines(netOpps), [netOpps])
+
+  const shareSpec = useMemo<TabShareCardSpec | null>(() => {
+    if (!netOpps.length) return null
+    const ranked = netOpps
+      .map(o => ({ name: o.name, line: lineOf(o.games) }))
+      .filter(x => x.line.pa >= 5)
+      .sort((a, b) => b.line.pa - a.line.pa)
+      .slice(0, 6)
+    const maxPa = Math.max(1, ranked[0]?.line.pa ?? 1)
+    const avgVal = usual.avg
+    const kRate = usual.kp
+    return {
+      tabKey: 'h2h',
+      tabLabel: 'H2H Matchups',
+      headline: `Head-to-head ${scope} record across ${netOpps.length} opponents (${usual.pa} PA).`,
+      season: scope === 'season' ? season : null,
+      sampleNote: `${usual.pa} PA vs ${netOpps.length} ${role === 'pitcher' ? 'hitters' : 'pitchers'} (${scope}) · Baseball Savant`,
+      kpis: [
+        { label: 'Plate App.', value: String(usual.pa), sub: `${netOpps.length} opponents`, accent: 'blue' },
+        { label: 'xwOBA', value: f3(usual.xw), sub: `AVG ${f3(avgVal)}` },
+        { label: 'Strikeout %', value: pc(kRate), sub: `${usual.k} K · ${usual.bb} BB` },
+        { label: 'Home Runs', value: String(usual.hr), sub: `${clubs.size} clubs faced` },
+      ],
+      visual: {
+        kind: 'bars',
+        title: `Most-faced ${role === 'pitcher' ? 'hitters' : 'pitchers'} (${scope})`,
+        subtitle: 'Plate appearances and xwOBA in head-to-head meetings',
+        rows: ranked.map(r => ({
+          label: r.name,
+          sub: `${r.line.agg.hits}-${r.line.agg.ab}${r.line.hr ? `, ${r.line.hr} HR` : ''}`,
+          valueText: `${r.line.pa} PA`,
+          detail: `xwOBA ${f3(r.line.xw)}`,
+          fill: r.line.pa / maxPa,
+          color: '#1D4ED8',
+        })),
+      },
+      highlights: [
+        { label: 'Scope', value: scope === 'season' ? `${season} season` : 'Career (2015+)', tone: 'blue' },
+        { label: 'Clubs faced', value: String(clubs.size) },
+        { label: 'Walks / HR', value: `${usual.bb} BB · ${usual.hr} HR` },
+      ],
+    }
+  }, [netOpps, usual, clubs.size, scope, season, role])
+  useTabShareCard(shareSpec)
   // His next opponent, for "Light up next opponent" (fetched only when that chip is tapped).
   const loadNext = useCallback(async (): Promise<NextOpp> => {
     const r = await fetch(`/api/mlb/next-start?playerId=${pitcherId}`)
@@ -291,8 +297,10 @@ export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'p
   // Every selection replaces the main panel and brings its top into view; nothing is appended below.
   const toTop = () => setNav(n => n + 1)
   const goAll = () => { setTeamId(null); setBatter(null); setLog(null); setSheet(false); toTop() }
-  const pickClub = (id: number) => { setClubPage(0); setTeamId(id); setBatter(null); setLog(null); setClubTab('hitters'); setSheet(false); toTop() }
-  const choose = (p: Person) => { setBatter(p); setLog(null); setYr('all'); setPark('any'); setRunners('any'); setKind('all'); setOpen(null); setQuery(''); setResults([]); setHitTab('summary'); setPaPage(0); toTop() }
+  // In the record view a club or a player opens in its own row instead of replacing the screen.
+  const openRow = (mode: H2HFocus['mode'], id: number) => { setAllTab('record'); setFocus(f => ({ mode, id, n: (f?.n ?? 0) + 1 })); setTeamId(null); setBatter(null); setSheet(false); setQuery(''); setResults([]) }
+  const pickClub = (id: number) => { if (record) return openRow('clubs', id); setClubPage(0); setTeamId(id); setBatter(null); setLog(null); setClubTab('hitters'); setSheet(false); toTop() }
+  const choose = (p: Person) => { if (record) return openRow('players', p.id); setBatter(p); setLog(null); setYr('all'); setPark('any'); setRunners('any'); setKind('all'); setOpen(null); setQuery(''); setResults([]); setHitTab('summary'); setPaPage(0); toTop() }
   const backToClub = () => { setBatter(null); setLog(null); toTop() }
   const last = (n: string) => n.split(' ').slice(-1)[0]
   const tone = (l: Line) => toneOf(l, usual, 'xw', side)
@@ -340,7 +348,7 @@ export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'p
   const allEmpty = !loadingAll && netOpps.length === 0
 
   return (
-    <div className="h2-grid" ref={topRef}>
+    <div className={`h2-grid${record ? ' h2-full' : ''}`} ref={topRef}>
       <style>{H2_CSS}</style>
       <SpinBallStyles />
 
@@ -383,9 +391,11 @@ export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'p
 
         {level === 'all' && (
           <>
-            <SubTabs label="H2H views" value={allTab} onChange={setAllTab} items={[['network', 'Network'], ['clubs', 'Clubs'], ['hitters', `${Opp(opp)}s`], ['parks', 'Ballparks']]} />
+            <SubTabs label="H2H views" value={allTab} onChange={setAllTab} items={record ? [['record', 'Record'], ['network', 'Network']] : [['network', 'Network'], ['clubs', 'Clubs'], ['hitters', `${Opp(opp)}s`], ['parks', 'Ballparks']]} />
             {loadingAll ? <div style={tile}><p style={note}>Loading every meeting… the career log can take up to a minute the first time.</p></div>
               : allEmpty ? <div style={tile}><p style={note}>No plate appearances {scope === 'season' ? 'this season' : stackWord ? `in ${stackWord}` : 'in the regular-season Statcast data (2015 on)'}.</p></div>
+              : allTab === 'record' ? <H2HRecord opps={netOpps} games={games} role={side} subjectId={pitcherId} scope={scope} season={season} usual={usual} focus={focus} />
+              : allTab === 'network' && record ? <><H2HMap key={`${scope}|${stack.join()}`} opps={netOpps} subjectId={pitcherId} subjectName={pitcherName} role={side} season={season} scope={scope} onPick={choose} /><H2HSeasons opps={netOpps} role={side} onPick={choose} /></>
               : allTab === 'network' ? <FacedNetwork key={`${scope}|${stack.join()}`} opps={netOpps} subjectId={pitcherId} subjectName={pitcherName} role={side} scope={scope} stackLabel={stackWord} loadNext={role === 'batter' ? undefined : loadNext} onPick={choose} onTeam={pickClub} />
               : allTab === 'clubs' ? <H2HClubs opps={netOpps} role={side} subjectName={pitcherName} scope={scope} onTeam={pickClub} />
               : allTab === 'hitters' ? <H2HBeads opps={netOpps} role={side} subjectName={pitcherName} onPick={choose} />
@@ -590,6 +600,7 @@ export default function MatchupLab({ id: pitcherId, name: pitcherName, role = 'p
 
 const H2_CSS = `
   .h2-grid{display:grid;grid-template-columns:236px minmax(0,1fr);gap:24px;align-items:start}
+  .h2-grid.h2-full{grid-template-columns:minmax(0,1fr)} .h2-full>.h2-side,.h2-full .h2-oppbtn{display:none!important}
   .h2-side{position:sticky;top:64px;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 80px);overflow-y:auto;padding-right:2px}
   .h2-all{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 10px;border:1px solid ${C.line};border-radius:6px;background:${C.card};font-size:13px;font-weight:800;color:${C.ink}}
   .h2-all.on,.h2-club.on{border-color:${C.orange};background:${C.orangeTint};color:${C.orangeText}}

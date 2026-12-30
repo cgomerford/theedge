@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function NBAPreviewPage() {
   return (
-    <main className="min-h-screen bg-[#FAF8F3] text-stone-950 overflow-x-hidden">
+    <main className="min-h-screen bg-white text-stone-950 overflow-x-hidden">
       <SiteHeader variant="page" />
 
       {/* Coming Soon Banner */}
@@ -187,7 +187,7 @@ export default function NBAPreviewPage() {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-dashed border-stone-300" />
               </div>
-              <span className="relative bg-[#FAF8F3] px-4 text-[10px] font-mono uppercase tracking-widest text-orange-600">
+              <span className="relative bg-white px-4 text-[10px] font-mono uppercase tracking-widest text-orange-600">
                 FREE TIER ENDS HERE
               </span>
             </div>

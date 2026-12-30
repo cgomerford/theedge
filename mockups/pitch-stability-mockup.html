@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>x9Lab · Pitch Stability (Mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cream: #FAF8F3;
+    --paper: #FFFFFF;
+    --sand: #F2EEE4;
+    --ink: #1A1A1A;
+    --muted: #5C564C;
+    --faint: #8A8275;
+    --line: #DCD6C8;
+    --line-strong: #1A1A1A;
+    --orange: #FF5722;
+    --orange-tint: #FFF1EC;
+    --yellow: #FDE047;
+    --yellow-tint: #FEFCE8;
+
+    --ff: #1A1A1A;
+    --si: #C2410C;
+    --sl: #FF5722;
+    --st: #0F766E;
+    --fc: #2563EB;
+    --cu: #7C3AED;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 20px;
+  }
+
+  .kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 4px;
+  }
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 46px;
+    line-height: 0.94;
+    letter-spacing: 0.03em;
+    margin: 0;
+  }
+
+  .sub-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .mock-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--yellow);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    padding: 6px 10px;
+  }
+
+  /* Global Legend */
+  .legend-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--cream);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 0;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .legend-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .legend-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 5px 10px;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 120ms ease, background 120ms ease;
+  }
+
+  .chip.off {
+    opacity: 0.34;
+    border-color: var(--line);
+    background: var(--sand);
+  }
+
+  .swatch {
+    width: 10px;
+    height: 10px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* Section chrome */
+  .sec {
+    margin-bottom: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .sec:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .sec-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .sec-mark {
+    color: var(--orange);
+  }
+
+  .sec-q {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 4px 0 0;
+  }
+
+  .toggle-group {
+    display: inline-flex;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+  }
+
+  .toggle-btn {
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 0;
+    border-right: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .toggle-btn:last-child {
+    border-right: 0;
+  }
+
+  .toggle-btn.active {
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    padding: 16px;
+  }
+
+  .panel-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fields {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--faint);
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    line-height: 1.5;
+  }
+
+  /* §1 Flags */
+  .flags-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .flag {
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    border-top: 4px solid var(--ink);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .flag.warn {
+    border-top-color: var(--orange);
+    background: var(--orange-tint);
+  }
+
+  .flag.opp {
+    border-top-color: var(--ink);
+    background: var(--yellow-tint);
+  }
+
+  .flag-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .flag.warn .flag-tag { color: var(--orange); }
+  .flag.opp .flag-tag span.pill {
+    background: var(--yellow);
+    color: var(--ink);
+    padding: 1px 5px;
+    border: 1px solid var(--ink);
+  }
+
+  .flag-copy {
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .flag-metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .flag-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .flag-delta {
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .flag.warn .flag-delta { color: var(--orange); }
+
+  /* Two-column layouts */
+  .grid-2-asym {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .grid-2-eq {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  /* Overlap Table */
+  table.data-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  table.data-tbl th {
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 8px;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  table.data-tbl td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.data-tbl tr.hot td {
+    background: var(--orange-tint);
+    color: var(--orange);
+    font-weight: 700;
+  }
+
+  table.data-tbl th.num,
+  table.data-tbl td.num {
+    text-align: right;
+  }
+
+  .tbl-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* §5 Handedness bars */
+  .hand-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 128px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+
+  .hand-row:last-child { border-bottom: 0; }
+
+  .hand-row.highlight {
+    background: var(--yellow-tint);
+    padding-left: 6px;
+    padding-right: 6px;
+    margin: 0 -6px;
+  }
+
+  .pt-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .bar-track {
+    height: 18px;
+    background: var(--sand);
+    position: relative;
+    border: 1px solid var(--line);
+  }
+
+  .bar-fill {
+    height: 100%;
+    position: relative;
+  }
+
+  .bar-pct {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .hand-stats {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-align: right;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .hand-stats span.dim {
+    color: var(--faint);
+    margin-left: 6px;
+  }
+
+  .usage-note {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--yellow-tint);
+    border: 1px solid var(--ink);
+    border-left: 4px solid var(--orange);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .usage-note strong {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-right: 6px;
+  }
+
+  /* §6 Trust Map */
+  .trust-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .trust-cell {
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .trust-cell.hitters {
+    border: 2px solid var(--orange);
+    background: var(--orange-tint);
+  }
+
+  .trust-cell.twostrike {
+    background: var(--yellow-tint);
+    border-top: 4px solid var(--ink);
+  }
+
+  .trust-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .trust-tag {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1px 4px;
+  }
+
+  .trust-cell.hitters .trust-tag {
+    background: var(--orange);
+    color: #fff;
+  }
+
+  .trust-cell.twostrike .trust-tag {
+    background: var(--yellow);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+
+  .trust-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .trust-pitch {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .trust-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .trust-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--faint);
+  }
+
+  .trust-caption {
+    margin: 12px 0 0;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* §7 Limits */
+  .limits {
+    background: var(--sand);
+    border: 1px solid var(--line);
+    padding: 16px 18px;
+  }
+
+  .limits-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    margin: 0 0 10px;
+    color: var(--muted);
+  }
+
+  .limits ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+  }
+
+  .limits li {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .limits li strong {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    margin-right: 6px;
+  }
+
+  /* SVG helpers */
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .svg-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    fill: #5C564C;
+  }
+
+  .svg-axis-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    fill: #1A1A1A;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Floating tooltip */
+  #tip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 999;
+    background: var(--ink);
+    color: var(--cream);
+    border: 1px solid var(--ink);
+    padding: 8px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    display: none;
+    max-width: 260px;
+  }
+
+  #tip .t-head {
+    font-weight: 700;
+    color: var(--yellow);
+    margin-bottom: 2px;
+  }
+
+  /* Mobile collapse down to 380px */
+  @media (max-width: 960px) {
+    .flags-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2-asym, .grid-2-eq { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 560px) {
+    .page { padding: 16px 12px 48px; }
+    .title { font-size: 36px; }
+    .flags-grid { grid-template-columns: minmax(0, 1fr); }
+    .trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hand-row { grid-template-columns: 38px minmax(0, 1fr) 114px; gap: 6px; }
+    .hand-stats { font-size: 10px; }
+    .panel { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div>
+      <div class="kicker">⊕ PRO LAB MODULE · /MLB/PLAYERS/[ID]/LAB</div>
+      <h1 class="title">PITCH STABILITY · COLE HENDRICKS (RHP)</h1>
+      <div class="sub-meta">2026 MOCK SEASON · 28 STARTS · 2,714 PITCHES · 6-PITCH MIX (FF · SI · SL · ST · FC · CU)</div>
+    </div>
+    <div class="mock-badge">MOCK DATA · APPROVAL ONLY</div>
+  </header>
+
+  <nav class="legend-bar" aria-label="Pitch type series filter">
+    <span class="legend-label">⊕ Toggle series (§2–§4)</span>
+    <div class="legend-chips" id="legendChips"></div>
+  </nav>
+
+  <!-- §1 STABILITY FLAGS -->
+  <section class="sec" id="s1">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title"><span class="sec-mark">§1</span> STABILITY FLAGS</h2>
+        <p class="sec-q">Is this pitcher&apos;s arsenal stable, and does he trust it?</p>
+      </div>
+    </div>
+    <div class="flags-grid">
+      <article class="flag warn">
+        <div class="flag-tag"><span>⊕ CONCERN</span><span>▲ L5 DRIFT</span></div>
+        <p class="flag-copy">SL / ST overlap rising — gyro slider drifting toward sweeper band.</p>
+        <div class="flag-metric">
+          <span class="flag-val">42.8%</span>
+          <span class="flag-delta">▲ +11.4 pp vs season</span>
+        </div>
+      </article>
+      <article class="flag warn">
+        <div class="flag-tag"><span>⊕ CONCERN</span><span>▲ LAST 3 STARTS</span></div>
+        <p class="flag-copy">Release height spread widened across last three outings.</p>
+        <div class="flag-metric">
+          <span class="flag-val">0.21 ft σ</span>
+          <span class="flag-delta">▲ +0.07 ft vs base</span>
+        </div>
+      </article>
+      <article class="flag">
+        <div class="flag-tag"><span>⊕ NEUTRAL</span><span>▸ STABLE</span></div>
+        <p class="flag-copy">FF / SI horizontal separation holding steady all season.</p>
+        <div class="flag-metric">
+          <span class="flag-val">9.6 in</span>
+          <span class="flag-delta">▸ −0.2 in (L5)</span>
+        </div>
+      </article>
+      <article class="flag opp">
+        <div class="flag-tag"><span>⊕ OPPORTUNITY</span><span class="pill">UNDERUSED</span></div>
+        <p class="flag-copy">CU vs LHH: 9% usage, best whiff rate vs LHH in arsenal.</p>
+        <div class="flag-metric">
+          <span class="flag-val">38.4% WHF</span>
+          <span class="flag-delta">★ .218 xwOBA</span>
+        </div>
+      </article>
+    </div>
+    <div class="fields">SOURCE FIELDS: pfx_x · pfx_z · release_pos_z · pitch_type · stand · description · estimated_woba_using_speedangle</div>
+  </section>
+
+  <!-- §2 SHAPE OVERLAP -->
+  <section class="sec" id="s2">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title"><span class="sec-mark">§2</span> SHAPE OVERLAP</h2>
+        <p class="sec-q">Movement separation and 1.5σ cluster overlap across the 6-pitch mix.</p>
+      </div>
+      <div class="toggle-group" data-toggle="s2">
+        <button class="toggle-btn active" data-val="season">Season (28 GS)</button>
+        <button class="toggle-btn" data-val="l5">Last 5 Starts</button>
+      </div>
+    </div>
+    <div class="grid-2-asym">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Horizontal vs Induced Vertical Break (in · Pitcher&apos;s View)</span>
+          <span id="s2WindowTag">SEASON · N=2,714</span>
+        </div>
+        <div id="shapeScatterWrap"></div>
+        <div class="fields">SOURCE FIELDS: pfx_x · pfx_z · pitch_type · release_speed · release_spin_rate</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <span>Breaking-Ball Pair Overlap %</span>
+          <span>&gt;35% FLAGGED</span>
+        </div>
+        <table class="data-tbl" id="overlapTable">
+          <thead>
+            <tr>
+              <th>Pitch Pair</th>
+              <th class="num">Season</th>
+              <th class="num">Last 5</th>
+              <th class="num">Delta</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="tbl-note">
+          2D Gaussian overlap coefficient on (pfx_x, pfx_z). Above 35% means hitters see two shapes occupy the same break window.
+        </p>
+        <div class="fields">DERIVED FROM: pfx_x · pfx_z · pitch_type</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §3 RELEASE CONSISTENCY -->
+  <section class="sec" id="s3">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title"><span class="sec-mark">§3</span> RELEASE CONSISTENCY</h2>
+        <p class="sec-q">Release point cluster by pitch type and start-by-start vertical spread.</p>
+      </div>
+      <div class="toggle-group" data-toggle="s3">
+        <button class="toggle-btn active" data-val="season">Season (28 GS)</button>
+        <button class="toggle-btn" data-val="l5">Last 5 Starts</button>
+      </div>
+    </div>
+    <div class="grid-2-eq">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Release Point Scatter (ft · Catcher&apos;s View)</span>
+          <span id="s3ExtTag">AVG EXT 6.6 FT · ARM 36°</span>
+        </div>
+        <div id="releaseScatterWrap"></div>
+        <div class="fields">SOURCE FIELDS: release_pos_x · release_pos_z · release_extension · arm_angle · pitch_type</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <span>Release-Height Std Dev by Start (28 Starts)</span>
+          <span>BASELINE 0.14 FT</span>
+        </div>
+        <div id="releaseLineWrap"></div>
+        <div class="fields">SOURCE FIELDS: release_pos_z · game_date · pitch_type (orange dots &gt; 0.16 ft threshold)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §4 GRIP SIGNAL -->
+  <section class="sec" id="s4">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title"><span class="sec-mark">§4</span> GRIP SIGNAL</h2>
+        <p class="sec-q">Game-by-game spin axis and spin rate for breaking balls (SL, ST, FC, CU).</p>
+      </div>
+    </div>
+    <div class="grid-2-eq">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Spin Axis by Start (degrees)</span>
+          <span>SHIFT ANNOTATED · 7 JUN</span>
+        </div>
+        <div id="spinAxisWrap"></div>
+        <div class="fields">SOURCE FIELDS: spin_axis · pitch_type · game_date</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <span>Spin Rate by Start (rpm)</span>
+          <span>BREAKING BALLS ONLY</span>
+        </div>
+        <div id="spinRateWrap"></div>
+        <div class="fields">SOURCE FIELDS: release_spin_rate · pitch_type · game_date</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §5 USAGE BY HANDEDNESS -->
+  <section class="sec" id="s5">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title"><span class="sec-mark">§5</span> USAGE BY HANDEDNESS</h2>
+        <p class="sec-q">Pitch mix vs RHH and LHH paired with whiff rate and expected damage.</p>
+      </div>
+    </div>
+    <div class="grid-2-eq">
+      <div class="panel">
+        <div class="panel-title">
+          <span>vs RHH (1,412 Pitches)</span>
+          <span>USAGE · WHIFF% · xwOBA</span>
+        </div>
+        <div id="barsRHH"></div>
+        <div class="fields">SOURCE FIELDS: pitch_type · stand='R' · description · estimated_woba_using_speedangle</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <span>vs LHH (1,302 Pitches)</span>
+          <span>USAGE · WHIFF% · xwOBA</span>
+        </div>
+        <div id="barsLHH"></div>
+        <div class="fields">SOURCE FIELDS: pitch_type · stand='L' · description · estimated_woba_using_speedangle</div>
+      </div>
+    </div>
+    <div class="usage-note">
+      <strong>Usage vs results:</strong> CU vs LHH carries a 38.4% whiff rate and .218 xwOBA on just 9% usage, while FC (21% usage, 18.2% whiff, .336 xwOBA) and SI (17% usage, 12.6% whiff, .352 xwOBA) absorb 38% of LHH pitches with higher damage allowed.
+    </div>
+  </section>
+
+  <!-- §6 TRUST MAP -->
+  <section class="sec" id="s6">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title"><span class="sec-mark">§6</span> TRUST MAP</h2>
+        <p class="sec-q">Most-thrown pitch in every count from 0-0 through 3-2.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">
+        <span>Count Grid (Balls × Strikes)</span>
+        <span>ORANGE = HITTER&apos;S COUNT · YELLOW = 2 STRIKES</span>
+      </div>
+      <div class="trust-grid" id="trustGrid"></div>
+      <p class="trust-caption">What he throws when he has to throw a strike, and when he goes for the kill.</p>
+      <div class="fields">SOURCE FIELDS: balls · strikes · pitch_type · plate_x · plate_z</div>
+    </div>
+  </section>
+
+  <!-- §7 NOT IN THE DATA -->
+  <section class="sec" id="s7">
+    <div class="limits">
+      <h2 class="limits-title">§7 NOT IN THE DATA</h2>
+      <ul>
+        <li><strong>Grip:</strong> Seam orientation, finger pressure, and thumb placement cannot be observed directly from ball-flight tracking.</li>
+        <li><strong>Catcher target:</strong> Intended glove location and game-calling sign sequence are not present in public Statcast feeds.</li>
+        <li><strong>Biomechanics:</strong> Joint stress, trunk-tilt timing, and physiological fatigue require optical motion capture beyond release-point coordinates.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function () {
+  // Deterministic PRNG so mock scatter points never jump between reloads
+  let seed = 42019;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = rand();
+    while (v === 0) v = rand();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  const PITCHES = [
+    { code: 'FF', name: '4-Seam',  color: '#1A1A1A', breaking: false },
+    { code: 'SI', name: 'Sinker',  color: '#C2410C', breaking: false },
+    { code: 'SL', name: 'Slider',  color: '#FF5722', breaking: true  },
+    { code: 'ST', name: 'Sweeper', color: '#0F766E', breaking: true  },
+    { code: 'FC', name: 'Cutter',  color: '#2563EB', breaking: true  },
+    { code: 'CU', name: 'Curve',   color: '#7C3AED', breaking: true  },
+  ];
+  const PITCH_MAP = Object.fromEntries(PITCHES.map(p => [p.code, p]));
+
+  const activePitches = new Set(PITCHES.map(p => p.code));
+  const state = { s2: 'season', s3: 'season' };
+
+  // §2 Mock Movement Profiles (hb = arm-side positive inches, ivb = induced vertical break inches)
+  const SHAPE_PARAMS = {
+    season: {
+      FF: { hb: 7.4,  ivb: 16.4, shb: 2.1, sivb: 1.9, velo: 95.8, spin: 2380, n: 842 },
+      SI: { hb: 16.9, ivb: 8.6,  shb: 2.3, sivb: 2.0, velo: 94.9, spin: 2210, n: 461 },
+      SL: { hb: -4.2, ivb: 3.1,  shb: 2.3, sivb: 2.1, velo: 86.7, spin: 2560, n: 488 },
+      ST: { hb: -12.1,ivb: 1.4,  shb: 2.5, sivb: 2.0, velo: 82.9, spin: 2790, n: 380 },
+      FC: { hb: -1.8, ivb: 8.4,  shb: 2.0, sivb: 1.8, velo: 90.4, spin: 2440, n: 353 },
+      CU: { hb: -7.8, ivb: -10.8,shb: 2.2, sivb: 2.3, velo: 79.4, spin: 2880, n: 190 },
+    },
+    l5: {
+      FF: { hb: 7.2,  ivb: 16.1, shb: 2.2, sivb: 2.0, velo: 95.4, spin: 2365, n: 148 },
+      SI: { hb: 16.8, ivb: 8.3,  shb: 2.2, sivb: 2.1, velo: 94.5, spin: 2195, n: 84 },
+      SL: { hb: -7.6, ivb: 2.2,  shb: 2.6, sivb: 2.2, velo: 85.4, spin: 2450, n: 92 }, // Drifted toward ST
+      ST: { hb: -11.4,ivb: 1.7,  shb: 2.5, sivb: 2.1, velo: 83.2, spin: 2770, n: 68 },
+      FC: { hb: -2.6, ivb: 7.7,  shb: 2.1, sivb: 1.9, velo: 90.1, spin: 2425, n: 62 },
+      CU: { hb: -7.9, ivb: -10.6,shb: 2.0, sivb: 2.1, velo: 79.6, spin: 2890, n: 31 },
+    }
+  };
+
+  // Pre-generate mock scatter clouds for §2
+  const SHAPE_POINTS = { season: {}, l5: {} };
+  ['season', 'l5'].forEach(win => {
+    PITCHES.forEach(p => {
+      const cfg = SHAPE_PARAMS[win][p.code];
+      const count = win === 'season' ? 42 : 24;
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        pts.push({
+          code: p.code,
+          hb: +(cfg.hb + randn() * cfg.shb).toFixed(1),
+          ivb: +(cfg.ivb + randn() * cfg.sivb).toFixed(1),
+          velo: +(cfg.velo + randn() * 0.9).toFixed(1),
+          spin: Math.round(cfg.spin + randn() * 55),
+        });
+      }
+      SHAPE_POINTS[win][p.code] = pts;
+    });
+  });
+
+  const OVERLAP_PAIRS = [
+    { pair: 'SL – ST', p1: 'SL', p2: 'ST', season: 31.4, l5: 42.8 },
+    { pair: 'SL – FC', p1: 'SL', p2: 'FC', season: 26.2, l5: 22.9 },
+    { pair: 'ST – FC', p1: 'ST', p2: 'FC', season: 11.8, l5: 14.5 },
+    { pair: 'SL – CU', p1: 'SL', p2: 'CU', season: 7.4,  l5: 8.1  },
+  ];
+
+  // §3 Mock Release Points (catcher's view: x negative for RHP 1B side, z height ft)
+  const REL_PARAMS = {
+    season: {
+      FF: { x: -1.82, z: 5.74, sx: 0.11, sz: 0.12, ext: 6.65, arm: 37 },
+      SI: { x: -1.88, z: 5.66, sx: 0.12, sz: 0.13, ext: 6.61, arm: 35 },
+      SL: { x: -1.85, z: 5.70, sx: 0.13, sz: 0.14, ext: 6.58, arm: 36 },
+      ST: { x: -1.96, z: 5.58, sx: 0.14, sz: 0.15, ext: 6.52, arm: 33 },
+      FC: { x: -1.83, z: 5.72, sx: 0.11, sz: 0.12, ext: 6.62, arm: 37 },
+      CU: { x: -1.72, z: 5.86, sx: 0.12, sz: 0.14, ext: 6.48, arm: 40 },
+    },
+    l5: {
+      FF: { x: -1.84, z: 5.71, sx: 0.15, sz: 0.19, ext: 6.55, arm: 36 },
+      SI: { x: -1.91, z: 5.62, sx: 0.15, sz: 0.20, ext: 6.50, arm: 34 },
+      SL: { x: -1.89, z: 5.64, sx: 0.17, sz: 0.22, ext: 6.47, arm: 34 },
+      ST: { x: -1.99, z: 5.54, sx: 0.16, sz: 0.21, ext: 6.44, arm: 32 },
+      FC: { x: -1.85, z: 5.69, sx: 0.14, sz: 0.18, ext: 6.53, arm: 36 },
+      CU: { x: -1.74, z: 5.82, sx: 0.14, sz: 0.18, ext: 6.42, arm: 39 },
+    }
+  };
+
+  const REL_POINTS = { season: {}, l5: {} };
+  ['season', 'l5'].forEach(win => {
+    PITCHES.forEach(p => {
+      const cfg = REL_PARAMS[win][p.code];
+      const count = win === 'season' ? 30 : 20;
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        pts.push({
+          code: p.code,
+          x: +(cfg.x + randn() * cfg.sx).toFixed(2),
+          z: +(cfg.z + randn() * cfg.sz).toFixed(2),
+          ext: +(cfg.ext + randn() * 0.12).toFixed(2),
+          arm: Math.round(cfg.arm + randn() * 1.8),
+        });
+      }
+      REL_POINTS[win][p.code] = pts;
+    });
+  });
+
+  // 28 Starts timeline for §3 (release_pos_z std dev) and §4 (breaking ball spin axis & spin rate)
+  const START_DATES = [
+    '1 Apr','6 Apr','12 Apr','18 Apr','24 Apr','30 Apr',
+    '6 May','12 May','18 May','24 May','31 May','7 Jun',
+    '13 Jun','19 Jun','25 Jun','1 Jul','7 Jul','14 Jul',
+    '22 Jul','28 Jul','3 Aug','9 Aug','16 Aug','22 Aug',
+    '29 Aug','5 Sep','12 Sep','19 Sep'
+  ];
+
+  const RELEASE_STD_SERIES = [
+    0.13,0.12,0.14,0.13,0.15,0.12,
+    0.14,0.13,0.17,0.14,0.13,0.15,
+    0.14,0.13,0.12,0.15,0.14,0.18,
+    0.13,0.14,0.13,0.15,0.14,0.15,
+    0.16,0.19,0.21,0.22
+  ].map((sd, i) => ({ start: i + 1, date: START_DATES[i], sd, flag: sd > 0.16 }));
+
+  const BREAKING = ['SL', 'ST', 'FC', 'CU'];
+  const GRIP_SERIES = { SL: [], ST: [], FC: [], CU: [] };
+  START_DATES.forEach((date, i) => {
+    const afterShift = i >= 11; // 7 Jun = index 11
+    const ramp = afterShift ? Math.min(1, (i - 10) / 4) : 0;
+    GRIP_SERIES.SL.push({
+      start: i + 1, date,
+      axis: +(62 + ramp * 22 + randn() * 2.2).toFixed(1),
+      spin: Math.round(2595 - ramp * 125 + randn() * 28),
+    });
+    GRIP_SERIES.ST.push({
+      start: i + 1, date,
+      axis: +(96 + randn() * 2.4).toFixed(1),
+      spin: Math.round(2790 + randn() * 30),
+    });
+    GRIP_SERIES.FC.push({
+      start: i + 1, date,
+      axis: +(164 + randn() * 2.5).toFixed(1),
+      spin: Math.round(2440 + randn() * 26),
+    });
+    GRIP_SERIES.CU.push({
+      start: i + 1, date,
+      axis: +(41 + randn() * 2.0).toFixed(1),
+      spin: Math.round(2880 + randn() * 32),
+    });
+  });
+
+  // §5 Usage by Handedness
+  const HAND_DATA = {
+    R: [
+      { code: 'FF', pct: 29, n: 409, whiff: 24.8, xwoba: '.294' },
+      { code: 'SL', pct: 24, n: 339, whiff: 32.1, xwoba: '.251' },
+      { code: 'ST', pct: 21, n: 297, whiff: 36.4, xwoba: '.224' },
+      { code: 'SI', pct: 16, n: 226, whiff: 14.2, xwoba: '.308' },
+      { code: 'FC', pct: 6,  n: 85,  whiff: 21.0, xwoba: '.289' },
+      { code: 'CU', pct: 4,  n: 56,  whiff: 29.5, xwoba: '.266' },
+    ],
+    L: [
+      { code: 'FF', pct: 33, n: 430, whiff: 22.1, xwoba: '.312' },
+      { code: 'FC', pct: 21, n: 273, whiff: 18.2, xwoba: '.336' },
+      { code: 'SI', pct: 17, n: 221, whiff: 12.6, xwoba: '.352' },
+      { code: 'SL', pct: 12, n: 156, whiff: 27.4, xwoba: '.284' },
+      { code: 'CU', pct: 9,  n: 117, whiff: 38.4, xwoba: '.218', opp: true },
+      { code: 'ST', pct: 8,  n: 105, whiff: 25.9, xwoba: '.299' },
+    ]
+  };
+
+  // §6 Trust Map (12 counts: 0-0 through 3-2)
+  const TRUST_COUNTS = [
+    { count: '0-0', top: 'FF', pct: 39, n: 682, kind: 'neutral', mix: 'FF 39% · SI 24% · SL 18%' },
+    { count: '0-1', top: 'SL', pct: 31, n: 356, kind: 'neutral', mix: 'SL 31% · FF 28% · ST 19%' },
+    { count: '0-2', top: 'ST', pct: 38, n: 188, kind: 'twostrike', mix: 'ST 38% · FF 29% · CU 17%' },
+    { count: '1-0', top: 'SI', pct: 34, n: 294, kind: 'neutral', mix: 'SI 34% · FF 31% · FC 18%' },
+    { count: '1-1', top: 'SL', pct: 29, n: 278, kind: 'neutral', mix: 'SL 29% · FF 26% · FC 20%' },
+    { count: '1-2', top: 'ST', pct: 35, n: 244, kind: 'twostrike', mix: 'ST 35% · SL 26% · FF 22%' },
+    { count: '2-0', top: 'FF', pct: 52, n: 102, kind: 'hitters', mix: 'FF 52% · SI 29% · FC 11%' },
+    { count: '2-1', top: 'FF', pct: 37, n: 146, kind: 'neutral', mix: 'FF 37% · FC 24% · SI 21%' },
+    { count: '2-2', top: 'SL', pct: 33, n: 214, kind: 'twostrike', mix: 'SL 33% · ST 28% · FF 24%' },
+    { count: '3-0', top: 'FF', pct: 74, n: 31,  kind: 'hitters', mix: 'FF 74% · SI 23% · FC 3%' },
+    { count: '3-1', top: 'FF', pct: 56, n: 64,  kind: 'hitters', mix: 'FF 56% · SI 24% · FC 14%' },
+    { count: '3-2', top: 'FF', pct: 44, n: 115, kind: 'twostrike', mix: 'FF 44% · SL 26% · ST 16%' },
+  ];
+
+  // Tooltip controller
+  const tip = document.getElementById('tip');
+  function showTip(evt, title, lines) {
+    tip.innerHTML = `<div class="t-head">${title}</div>` + lines.map(l => `<div>${l}</div>`).join('');
+    tip.style.display = 'block';
+    moveTip(evt);
+  }
+  function moveTip(evt) {
+    const pad = 14;
+    let x = evt.clientX + pad;
+    let y = evt.clientY + pad;
+    const w = tip.offsetWidth || 220;
+    const h = tip.offsetHeight || 80;
+    if (x + w > window.innerWidth - 8) x = evt.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = evt.clientY - h - pad;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  }
+  function hideTip() {
+    tip.style.display = 'none';
+  }
+
+  // Render global legend chips
+  function renderLegend() {
+    const el = document.getElementById('legendChips');
+    el.innerHTML = '';
+    PITCHES.forEach(p => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (activePitches.has(p.code) ? '' : ' off');
+      btn.innerHTML = `<span class="swatch" style="background:${p.color}"></span>${p.code} · ${p.name}`;
+      btn.addEventListener('click', () => {
+        if (activePitches.has(p.code)) {
+          if (activePitches.size > 1) activePitches.delete(p.code);
+        } else {
+          activePitches.add(p.code);
+        }
+        renderLegend();
+        renderShapeScatter();
+        renderReleaseScatter();
+        renderGripCharts();
+      });
+      el.appendChild(btn);
+    });
+  }
+
+  // §2 Shape Overlap Scatter + Ellipses
+  function renderShapeScatter() {
+    const win = state.s2;
+    document.getElementById('s2WindowTag').textContent = win === 'season' ? 'SEASON · N=2,714' : 'LAST 5 STARTS · N=485';
+    const W = 560, H = 410, M = { l: 48, r: 20, t: 18, b: 42 };
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const xMin = -22, xMax = 24, yMin = -18, yMax = 24;
+    const sx = v => M.l + ((v - xMin) / (xMax - xMin)) * iw;
+    const sy = v => M.t + ((yMax - v) / (yMax - yMin)) * ih;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="Shape overlap movement scatter">`;
+    // Grid
+    [-20,-10,0,10,20].forEach(x => {
+      const px = sx(x);
+      svg += `<line x1="${px}" y1="${M.t}" x2="${px}" y2="${H-M.b}" stroke="${x===0 ? '#1A1A1A' : '#E6E0D3'}" stroke-width="${x===0 ? 1.2 : 1}" ${x===0 ? 'stroke-dasharray="4 3"' : ''} />`;
+      svg += `<text x="${px}" y="${H-M.b+15}" text-anchor="middle" class="svg-label">${x}</text>`;
+    });
+    [-15,-10,-5,0,5,10,15,20].forEach(y => {
+      const py = sy(y);
+      svg += `<line x1="${M.l}" y1="${py}" x2="${W-M.r}" y2="${py}" stroke="${y===0 ? '#1A1A1A' : '#E6E0D3'}" stroke-width="${y===0 ? 1.2 : 1}" ${y===0 ? 'stroke-dasharray="4 3"' : ''} />`;
+      svg += `<text x="${M.l-8}" y="${py+3}" text-anchor="end" class="svg-label">${y}</text>`;
+    });
+    svg += `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="none" stroke="#1A1A1A" stroke-width="1" />`;
+    svg += `<text x="${M.l + iw/2}" y="${H-6}" text-anchor="middle" class="svg-axis-title">← GLOVE SIDE · HORIZONTAL BREAK (IN) · ARM SIDE →</text>`;
+    svg += `<text x="14" y="${M.t + ih/2}" text-anchor="middle" transform="rotate(-90 14 ${M.t + ih/2})" class="svg-axis-title">INDUCED VERTICAL BREAK (IN)</text>`;
+
+    // 1.5 sigma ellipses first
+    PITCHES.forEach(p => {
+      if (!activePitches.has(p.code)) return;
+      const cfg = SHAPE_PARAMS[win][p.code];
+      const cx = sx(cfg.hb), cy = sy(cfg.ivb);
+      const rx = (cfg.shb * 1.5 / (xMax - xMin)) * iw;
+      const ry = (cfg.sivb * 1.5 / (yMax - yMin)) * ih;
+      svg += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${p.color}" fill-opacity="0.16" stroke="${p.color}" stroke-width="1.5" />`;
+    });
+
+    // Scatter points
+    PITCHES.forEach(p => {
+      if (!activePitches.has(p.code)) return;
+      SHAPE_POINTS[win][p.code].forEach((pt, idx) => {
+        const cx = sx(pt.hb), cy = sy(pt.ivb);
+        svg += `<circle cx="${cx}" cy="${cy}" r="3.4" fill="${p.color}" fill-opacity="0.82" stroke="#FAF8F3" stroke-width="0.7" data-shape="${win}:${p.code}:${idx}" style="cursor:pointer" />`;
+      });
+      const cfg = SHAPE_PARAMS[win][p.code];
+      svg += `<text x="${sx(cfg.hb)}" y="${sy(cfg.ivb)-6}" text-anchor="middle" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;fill:${p.color};pointer-events:none">${p.code}</text>`;
+    });
+
+    svg += `</svg>`;
+    const wrap = document.getElementById('shapeScatterWrap');
+    wrap.innerHTML = svg;
+    wrap.querySelectorAll('circle[data-shape]').forEach(c => {
+      c.addEventListener('mouseenter', e => {
+        const [w, code, idx] = c.getAttribute('data-shape').split(':');
+        const pt = SHAPE_POINTS[w][code][Number(idx)];
+        showTip(e, `${code} · ${PITCH_MAP[code].name} (${w === 'season' ? 'Season' : 'Last 5'})`, [
+          `pfx_x (HB): ${pt.hb > 0 ? '+' : ''}${pt.hb} in`,
+          `pfx_z (IVB): ${pt.ivb > 0 ? '+' : ''}${pt.ivb} in`,
+          `release_speed: ${pt.velo} mph`,
+          `release_spin_rate: ${pt.spin} rpm`,
+        ]);
+      });
+      c.addEventListener('mousemove', moveTip);
+      c.addEventListener('mouseleave', hideTip);
+    });
+
+    // Render Overlap table
+    const tbody = document.querySelector('#overlapTable tbody');
+    tbody.innerHTML = '';
+    OVERLAP_PAIRS.forEach(row => {
+      const activeVal = win === 'season' ? row.season : row.l5;
+      const delta = +(row.l5 - row.season).toFixed(1);
+      const tr = document.createElement('tr');
+      if (activeVal > 35) tr.className = 'hot';
+      tr.innerHTML = `
+        <td>${row.pair}</td>
+        <td class="num">${row.season.toFixed(1)}%</td>
+        <td class="num">${row.l5.toFixed(1)}%</td>
+        <td class="num">${delta >= 0 ? '+' : ''}${delta.toFixed(1)} pp</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // §3 Release Scatter + Release-Height Std Dev Line
+  function renderReleaseScatter() {
+    const win = state.s3;
+    document.getElementById('s3ExtTag').textContent = win === 'season' ? 'AVG EXT 6.6 FT · ARM 36°' : 'L5 AVG EXT 6.5 FT · ARM 35°';
+    const W = 500, H = 340, M = { l: 48, r: 18, t: 18, b: 40 };
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const xMin = -2.6, xMax = -1.1, yMin = 5.0, yMax = 6.4;
+    const sx = v => M.l + ((v - xMin) / (xMax - xMin)) * iw;
+    const sy = v => M.t + ((yMax - v) / (yMax - yMin)) * ih;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="Release point scatter">`;
+    [-2.4,-2.1,-1.8,-1.5,-1.2].forEach(x => {
+      const px = sx(x);
+      svg += `<line x1="${px}" y1="${M.t}" x2="${px}" y2="${H-M.b}" stroke="#E6E0D3" />`;
+      svg += `<text x="${px}" y="${H-M.b+15}" text-anchor="middle" class="svg-label">${x.toFixed(1)}</text>`;
+    });
+    [5.2,5.4,5.6,5.8,6.0,6.2].forEach(y => {
+      const py = sy(y);
+      svg += `<line x1="${M.l}" y1="${py}" x2="${W-M.r}" y2="${py}" stroke="#E6E0D3" />`;
+      svg += `<text x="${M.l-8}" y="${py+3}" text-anchor="end" class="svg-label">${y.toFixed(1)}</text>`;
+    });
+    svg += `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="none" stroke="#1A1A1A" />`;
+    svg += `<text x="${M.l + iw/2}" y="${H-6}" text-anchor="middle" class="svg-axis-title">RELEASE SIDE release_pos_x (FT · CATCHER VIEW)</text>`;
+    svg += `<text x="14" y="${M.t + ih/2}" text-anchor="middle" transform="rotate(-90 14 ${M.t + ih/2})" class="svg-axis-title">RELEASE HEIGHT release_pos_z (FT)</text>`;
+
+    PITCHES.forEach(p => {
+      if (!activePitches.has(p.code)) return;
+      REL_POINTS[win][p.code].forEach((pt, idx) => {
+        svg += `<circle cx="${sx(pt.x)}" cy="${sy(pt.z)}" r="3.5" fill="${p.color}" fill-opacity="0.78" stroke="#FAF8F3" stroke-width="0.6" data-rel="${win}:${p.code}:${idx}" style="cursor:pointer" />`;
+      });
+      const cfg = REL_PARAMS[win][p.code];
+      svg += `<rect x="${sx(cfg.x)-4}" y="${sy(cfg.z)-4}" width="8" height="8" fill="${p.color}" stroke="#FFFFFF" stroke-width="1.4" style="pointer-events:none" />`;
+    });
+
+    svg += `</svg>`;
+    const wrap = document.getElementById('releaseScatterWrap');
+    wrap.innerHTML = svg;
+    wrap.querySelectorAll('circle[data-rel]').forEach(c => {
+      c.addEventListener('mouseenter', e => {
+        const [w, code, idx] = c.getAttribute('data-rel').split(':');
+        const pt = REL_POINTS[w][code][Number(idx)];
+        showTip(e, `${code} · Release Point`, [
+          `release_pos_x: ${pt.x} ft`,
+          `release_pos_z: ${pt.z} ft`,
+          `release_extension: ${pt.ext} ft`,
+          `arm_angle: ${pt.arm}°`,
+        ]);
+      });
+      c.addEventListener('mousemove', moveTip);
+      c.addEventListener('mouseleave', hideTip);
+    });
+  }
+
+  function renderReleaseLine() {
+    const W = 500, H = 340, M = { l: 48, r: 18, t: 18, b: 40 };
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const yMin = 0.08, yMax = 0.25;
+    const sx = i => M.l + (i / (RELEASE_STD_SERIES.length - 1)) * iw;
+    const sy = v => M.t + ((yMax - v) / (yMax - yMin)) * ih;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="Release height standard deviation by start">`;
+    [0.10, 0.14, 0.18, 0.22].forEach(y => {
+      const py = sy(y);
+      svg += `<line x1="${M.l}" y1="${py}" x2="${W-M.r}" y2="${py}" stroke="#E6E0D3" />`;
+      svg += `<text x="${M.l-8}" y="${py+3}" text-anchor="end" class="svg-label">${y.toFixed(2)}</text>`;
+    });
+    // Baseline & threshold band
+    const baseY = sy(0.14), threshY = sy(0.16);
+    svg += `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${threshY - M.t}" fill="#FFF1EC" />`;
+    svg += `<line x1="${M.l}" y1="${baseY}" x2="${W-M.r}" y2="${baseY}" stroke="#1A1A1A" stroke-dasharray="4 3" stroke-width="1.2" />`;
+    svg += `<text x="${M.l+6}" y="${baseY-5}" class="svg-label" style="font-weight:700">SEASON BASELINE 0.14 ft</text>`;
+
+    // X ticks
+    [0, 6, 11, 17, 23, 27].forEach(idx => {
+      svg += `<text x="${sx(idx)}" y="${H-M.b+15}" text-anchor="middle" class="svg-label">${START_DATES[idx]}</text>`;
+    });
+
+    svg += `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="none" stroke="#1A1A1A" />`;
+    svg += `<text x="${M.l + iw/2}" y="${H-6}" text-anchor="middle" class="svg-axis-title">START DATE (28 STARTS)</text>`;
+    svg += `<text x="14" y="${M.t + ih/2}" text-anchor="middle" transform="rotate(-90 14 ${M.t + ih/2})" class="svg-axis-title">RELEASE HEIGHT σ (FT)</text>`;
+
+    const pathD = RELEASE_STD_SERIES.map((d, i) => `${i===0?'M':'L'}${sx(i).toFixed(1)},${sy(d.sd).toFixed(1)}`).join(' ');
+    svg += `<path d="${pathD}" fill="none" stroke="#1A1A1A" stroke-width="1.8" />`;
+
+    RELEASE_STD_SERIES.forEach((d, i) => {
+      svg += `<circle cx="${sx(i)}" cy="${sy(d.sd)}" r="${d.flag ? 5 : 3.2}" fill="${d.flag ? '#FF5722' : '#1A1A1A'}" stroke="#FFFFFF" stroke-width="1" data-sd="${i}" style="cursor:pointer" />`;
+    });
+
+    svg += `</svg>`;
+    const wrap = document.getElementById('releaseLineWrap');
+    wrap.innerHTML = svg;
+    wrap.querySelectorAll('circle[data-sd]').forEach(c => {
+      c.addEventListener('mouseenter', e => {
+        const d = RELEASE_STD_SERIES[Number(c.getAttribute('data-sd'))];
+        showTip(e, `Start #${d.start} · ${d.date}`, [
+          `release_pos_z σ: ${d.sd.toFixed(2)} ft`,
+          `vs baseline (0.14): ${d.sd >= 0.14 ? '+' : ''}${(d.sd - 0.14).toFixed(2)} ft`,
+          d.flag ? 'STATUS: EXCEEDED BASELINE BAND' : 'STATUS: WITHIN BASELINE',
+        ]);
+      });
+      c.addEventListener('mousemove', moveTip);
+      c.addEventListener('mouseleave', hideTip);
+    });
+  }
+
+  // §4 Grip Signal Charts (Spin Axis + Spin Rate for breaking balls)
+  function renderLineMetric(containerId, field, yMin, yMax, ticks, unit, yTitle) {
+    const W = 500, H = 300, M = { l: 50, r: 18, t: 22, b: 38 };
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const sx = i => M.l + (i / (START_DATES.length - 1)) * iw;
+    const sy = v => M.t + ((yMax - v) / (yMax - yMin)) * ih;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="${yTitle}">`;
+    ticks.forEach(y => {
+      const py = sy(y);
+      svg += `<line x1="${M.l}" y1="${py}" x2="${W-M.r}" y2="${py}" stroke="#E6E0D3" />`;
+      svg += `<text x="${M.l-8}" y="${py+3}" text-anchor="end" class="svg-label">${y}</text>`;
+    });
+
+    // Mid-season shift marker on Start 12 (7 Jun, idx = 11)
+    const shiftX = sx(11);
+    svg += `<line x1="${shiftX}" y1="${M.t}" x2="${shiftX}" y2="${H-M.b}" stroke="#FF5722" stroke-dasharray="4 3" stroke-width="1.5" />`;
+    svg += `<rect x="${shiftX - 4}" y="${M.t}" width="144" height="17" fill="#FDE047" stroke="#1A1A1A" stroke-width="1" />`;
+    svg += `<text x="${shiftX + 2}" y="${M.t + 12}" style="font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;fill:#1A1A1A">Spin axis shift, 7 Jun</text>`;
+
+    [0, 6, 11, 17, 23, 27].forEach(idx => {
+      svg += `<text x="${sx(idx)}" y="${H-M.b+15}" text-anchor="middle" class="svg-label">${START_DATES[idx]}</text>`;
+    });
+
+    svg += `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="none" stroke="#1A1A1A" />`;
+    svg += `<text x="14" y="${M.t + ih/2}" text-anchor="middle" transform="rotate(-90 14 ${M.t + ih/2})" class="svg-axis-title">${yTitle}</text>`;
+
+    BREAKING.forEach(code => {
+      if (!activePitches.has(code)) return;
+      const color = PITCH_MAP[code].color;
+      const arr = GRIP_SERIES[code];
+      const d = arr.map((pt, i) => `${i===0?'M':'L'}${sx(i).toFixed(1)},${sy(pt[field]).toFixed(1)}`).join(' ');
+      svg += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" />`;
+      arr.forEach((pt, i) => {
+        svg += `<circle cx="${sx(i)}" cy="${sy(pt[field])}" r="3.2" fill="${color}" stroke="#FFFFFF" stroke-width="0.7" data-grip="${code}:${i}:${field}" style="cursor:pointer" />`;
+      });
+    });
+
+    svg += `</svg>`;
+    const wrap = document.getElementById(containerId);
+    wrap.innerHTML = svg;
+    wrap.querySelectorAll('circle[data-grip]').forEach(c => {
+      c.addEventListener('mouseenter', e => {
+        const [code, idx] = c.getAttribute('data-grip').split(':');
+        const pt = GRIP_SERIES[code][Number(idx)];
+        showTip(e, `${code} · Start #${pt.start} (${pt.date})`, [
+          `spin_axis: ${pt.axis}°`,
+          `release_spin_rate: ${pt.spin} rpm`,
+        ]);
+      });
+      c.addEventListener('mousemove', moveTip);
+      c.addEventListener('mouseleave', hideTip);
+    });
+  }
+
+  function renderGripCharts() {
+    renderLineMetric('spinAxisWrap', 'axis', 20, 190, [40, 80, 120, 160], '°', 'SPIN AXIS (DEGREES)');
+    renderLineMetric('spinRateWrap', 'spin', 2250, 3050, [2300, 2500, 2700, 2900], 'rpm', 'SPIN RATE (RPM)');
+  }
+
+  // §5 Handedness horizontal bars
+  function renderHandBars(containerId, rows, label) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    const maxPct = 36;
+    rows.forEach(r => {
+      const p = PITCH_MAP[r.code];
+      const div = document.createElement('div');
+      div.className = 'hand-row' + (r.opp ? ' highlight' : '');
+      const w = Math.min(100, (r.pct / maxPct) * 100);
+      div.innerHTML = `
+        <div class="pt-code"><span class="swatch" style="background:${p.color}"></span>${r.code}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${w}%;background:${p.color};opacity:0.86"></div>
+          <span class="bar-pct">${r.pct}%</span>
+        </div>
+        <div class="hand-stats">${r.whiff.toFixed(1)}%<span class="dim">${r.xwoba}</span></div>
+      `;
+      div.addEventListener('mouseenter', e => {
+        showTip(e, `${r.code} ${p.name} · ${label}`, [
+          `Usage: ${r.pct}% (${r.n} pitches)`,
+          `Whiff %: ${r.whiff.toFixed(1)}%`,
+          `xwOBA: ${r.xwoba}`,
+        ]);
+      });
+      div.addEventListener('mousemove', moveTip);
+      div.addEventListener('mouseleave', hideTip);
+      el.appendChild(div);
+    });
+  }
+
+  // §6 Trust Map
+  function renderTrustMap() {
+    const el = document.getElementById('trustGrid');
+    el.innerHTML = '';
+    TRUST_COUNTS.forEach(c => {
+      const p = PITCH_MAP[c.top];
+      const div = document.createElement('div');
+      div.className = 'trust-cell' + (c.kind === 'hitters' ? ' hitters' : c.kind === 'twostrike' ? ' twostrike' : '');
+      const badge = c.kind === 'hitters' ? 'HITTER' : c.kind === 'twostrike' ? '2-STRIKE' : '';
+      div.innerHTML = `
+        <div class="trust-top">
+          <span>${c.count}</span>
+          ${badge ? `<span class="trust-tag">${badge}</span>` : ''}
+        </div>
+        <div class="trust-main">
+          <span class="trust-pitch"><span class="swatch" style="background:${p.color}"></span>${c.top}</span>
+          <span class="trust-pct">${c.pct}%</span>
+        </div>
+        <div class="trust-sub">n=${c.n}</div>
+      `;
+      div.addEventListener('mouseenter', e => {
+        showTip(e, `Count ${c.count} (n=${c.n})`, [
+          `Top pitch: ${c.top} (${c.pct}%)`,
+          `Mix: ${c.mix}`,
+        ]);
+      });
+      div.addEventListener('mousemove', moveTip);
+      div.addEventListener('mouseleave', hideTip);
+      el.appendChild(div);
+    });
+  }
+
+  // Wire Season / Last 5 toggles
+  document.querySelectorAll('.toggle-group').forEach(group => {
+    const key = group.getAttribute('data-toggle');
+    group.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state[key] = btn.getAttribute('data-val');
+        group.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
+        if (key === 's2') renderShapeScatter();
+        if (key === 's3') renderReleaseScatter();
+      });
+    });
+  });
+
+  // Initial render
+  renderLegend();
+  renderShapeScatter();
+  renderReleaseScatter();
+  renderReleaseLine();
+  renderGripCharts();
+  renderHandBars('barsRHH', HAND_DATA.R, 'vs RHH');
+  renderHandBars('barsLHH', HAND_DATA.L, 'vs LHH');
+  renderTrustMap();
+})();
+</script>
+</body>
+</html>

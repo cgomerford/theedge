@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Pitch story flow · Jesús Luzardo's sweeper, 2026</title>
+<!--
+  Mockup for review (2026-12-18). Single self-contained file: no network, no libraries, hand-drawn SVG that a Recharts build can reproduce.
+  Structure and class rules copied from the shipped v4 Pitch Shape page:
+    shell + sidebar + filter bar ........ src/components/pitch-shape/dash/PitchShapeDashboard.tsx + dashCss.ts (DASH_CSS, psd-*)
+    story pieces (kicker, ShowMath, Dumb, Strip, MonthLine) ... storyKit.tsx + dashCss.ts (STORY_CSS, st-*)
+    tabs, pitch chips, lead line, Next button, cards ......... PitcherV2.tsx (v2-*)
+  Real numbers: Cloud SQL pitch_events joined to games (game_type 'R'), 2026 regular season, read-only. Illustrative blocks are tagged on the page.
+-->
+<style>
+:root{
+  --cream:#FAF8F3;--card:#FFFFFF;--sand:#F5F2EB;--soft:#F4F1EA;--line:#ECE8E0;--lineStrong:#E2DDD3;
+  --ink:#231F1B;--body:#5B5347;--mute:#7B7266;--faint:#9A9083;
+  --orange:#FF5722;--orangeText:#C83B0E;--orangeTint:#FFF4EF;--orangeBorder:#F2D8CC;--onOrange:#231F1B;
+  --blue:#3F7CC4;--blueText:#245A99;--blueTint:#EAF2FB;--stone:#B5AC9D;
+  --good:#1D9E75;--goodText:#137959;--goodTint:#E3F4EC;--bad:#D4533B;--badText:#9E3119;--badTint:#FBEAE4;
+  --sans:'Red Hat Display',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--sans);font-variant-numeric:tabular-nums}
+a{color:inherit}
+
+/* ---- review note (mockup only) ---- */
+.mk-note{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px;background:var(--orangeTint);border-bottom:1px solid var(--orangeBorder);font-size:12px;font-weight:700;color:var(--orangeText)}
+.mk-note button{min-height:32px;padding:0 12px;border:1px solid var(--orangeBorder);border-radius:6px;background:var(--card);font:inherit;font-size:12px;font-weight:800;color:var(--orangeText);cursor:pointer}
+.mk-note .k{display:inline-flex;gap:8px;align-items:center;font-weight:600;color:var(--body)}
+html.inframe .mk-note button{display:none}
+
+/* ---- tags: real vs illustrative (mockup only, but the "thin" tag is a proposed component) ---- */
+.tg{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.tg.real{background:var(--sand);color:var(--body);border:1px solid var(--line)}
+.tg.ill{background:var(--blueTint);color:var(--blueText);border:1px dashed var(--blue)}
+.tg.thin{background:var(--sand);color:var(--faint);border:1px solid var(--lineStrong)}
+.ill-box{border:1px dashed var(--blue);border-radius:6px;background:var(--card);position:relative}
+
+/* ---- site header (approximation of SiteHeader.tsx) ---- */
+.x9h{background:var(--card);border-bottom:1px solid var(--line)}
+.x9h-in{max-width:1800px;margin:0 auto;padding:0 32px;min-height:64px;display:flex;align-items:center;gap:24px}
+.x9h-logo{display:inline-flex;align-items:center;gap:8px;font-size:20px;font-weight:800;letter-spacing:-.01em;text-decoration:none}
+.x9h-logo i{font-style:normal;color:var(--orange)}
+.x9h nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+.x9h nav a{min-height:40px;display:inline-flex;align-items:center;padding:0 10px;border-radius:6px;font-size:14px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
+.x9h nav a.on{background:var(--orangeTint);color:var(--orangeText)}
+.x9h-r{display:flex;align-items:center;gap:12px}
+.x9h-r a{font-size:14px;font-weight:700;text-decoration:none}
+.x9h-r .join{min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:6px;background:var(--orange);color:#FFFFFF;font-weight:800;font-size:13px}
+.xm{display:inline-flex;align-items:baseline;font-weight:800;font-size:.9em;margin-right:8px;letter-spacing:-.04em}
+.xm b{color:var(--ink)} .xm i{font-style:normal;color:var(--orange)}
+
+/* ======== copied from dashCss.ts DASH_CSS (values unchanged) ======== */
+.psd{display:flex;align-items:stretch;min-height:100vh;background:var(--cream);color:var(--ink);font-variant-numeric:tabular-nums;max-width:1800px;margin:0 auto}
+.psd-side{flex:0 0 248px;background:var(--card);border-right:1px solid var(--line)}
+.psd-menu{position:sticky;top:40px;max-height:calc(100vh - 40px);overflow:auto}
+.psd-toggle{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.psd-brand{min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);font-size:16px}
+.psd-burger{display:none;min-height:44px;align-items:center;padding:0 12px;border:1px solid var(--lineStrong);border-radius:6px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+.psd-side nav{padding:8px 12px 24px;display:flex;flex-direction:column;gap:2px}
+.psd-head{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:16px 8px 6px}
+.psd-item{min-height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:6px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.psd-item i{width:8px;height:8px;border-radius:50%;border:2px solid var(--lineStrong);flex:none}
+.psd-item .ball{width:14px;height:14px;border-radius:50%;flex:none;margin:0 3px}
+.psd-item em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:4px;background:var(--sand);color:var(--body)}
+.psd-item:hover{background:var(--soft)}
+.psd-item.on{background:var(--orangeTint);color:var(--orangeText);font-weight:800}
+.psd-item.on i{border-color:var(--orange)}
+.psd-sub{padding-left:24px}.psd-sub2{padding-left:40px;font-size:13px}
+.psd-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.psd-bar{min-height:56px;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 24px}
+.psd-seg{display:inline-flex;border:1px solid var(--lineStrong);border-radius:6px;overflow:hidden}
+.psd-seg a{min-height:40px;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--card)}
+.psd-seg a + a{border-left:1px solid var(--lineStrong)}
+.psd-seg a[aria-current="true"]{background:var(--orangeTint);color:var(--orangeText)}
+.psd-chip{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--sand);font-size:13px;font-weight:700;color:var(--body)}
+.psd-body{flex:1;padding:24px}
+.psd-crumbs{font-size:13px;color:var(--body)} .psd-crumbs a{color:var(--orangeText)}
+.psd-crumbs-top{margin-bottom:8px}
+.psd-card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.psd-ch{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.psd-ch b{font-size:15px} .psd-ch span{font-size:12px;color:var(--mute)}
+.psd-q{margin:-4px 0 0;font-size:13px;color:var(--body)}
+.psd-note{margin:0;font-size:12px;color:var(--mute);line-height:1.5}
+.psd-legend{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--body)}
+.psd-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.psd-legend .tick{display:inline-block;width:3px;height:12px;border-radius:1px;background:var(--ink);margin-right:4px;vertical-align:-1px}
+.psd-math summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--orangeText);min-height:32px;display:flex;align-items:center}
+.psd-scroll{overflow-x:auto}
+.psd-table{width:100%;border-collapse:collapse;font-size:13px}
+.psd-table th{text-align:right;padding:8px;font-size:12px;font-weight:700;color:var(--body);background:var(--sand);white-space:nowrap}
+.psd-table td{text-align:right;padding:9px 8px;border-top:1px solid var(--line);white-space:nowrap}
+.psd-table th:first-child,.psd-table td:first-child{text-align:left;padding-left:16px;position:sticky;left:0;background:inherit}
+.psd-table th:last-child,.psd-table td:last-child{padding-right:16px}
+.psd-table td:first-child{background:var(--card)}
+.psd-table small{color:var(--mute);font-weight:500}
+.psd-table tr.thin td{color:var(--faint)}
+.psd-table tr.his td{background:var(--orangeTint);font-weight:800}
+.psd-strip{display:flex;flex-direction:row;flex-wrap:wrap;padding:0;gap:0}
+.psd-strip > div{flex:1 1 120px;padding:12px 16px;border-right:1px solid var(--line)}
+.psd-strip strong{display:block;font-size:22px;font-weight:800} .psd-strip span{display:block;font-size:12px;font-weight:700;color:var(--body)}
+.psd-strip small{display:block;font-size:11px;color:var(--mute);font-weight:500;margin-top:2px}
+.psd-bar2{position:relative;display:block;height:20px}
+.psd-bar2 .track{position:absolute;left:0;right:48px;top:6px;height:8px;border-radius:2px;background:var(--sand)}
+.psd-bar2 .fill{position:absolute;left:0;top:6px;height:8px;border-radius:0 4px 4px 0;background:var(--orange);max-width:calc(100% - 48px)}
+.psd-bar2 .lg{position:absolute;top:2px;width:3px;height:16px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+.psd-bar2 b{position:absolute;right:0;top:1px;font-size:13px}
+.psd-bar2.thin .fill{background:var(--lineStrong)} .psd-bar2.thin b{color:var(--faint)}
+.psd-band{display:grid;grid-template-columns:120px minmax(0,1fr) 120px;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--line);font-size:13px}
+.psd-band.head{min-height:24px;border-top:0;font-size:11px;font-weight:700;color:var(--mute)}
+.psd-band > span:last-child{text-align:right;color:var(--body);font-size:12px}
+.psd-band.thin{color:var(--faint)}
+.psd-foot{border-top:1px solid var(--line);background:var(--card);padding:12px 24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--mute)}
+
+/* ======== copied from STORY_CSS ======== */
+.st-kick{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orangeText)}
+.st-big{margin:0;font-size:20px;font-weight:800;line-height:1.3;color:var(--ink);max-width:1000px}
+.st-lede{margin:0;font-size:14px;line-height:1.5;color:var(--body);max-width:1000px}
+.st-lede b{color:var(--ink)}
+.st-kpis{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.st-kpis > div:last-child{border-right:0}
+.st-db{position:relative;display:block;height:18px;min-width:0}
+.st-db .track{position:absolute;left:0;right:0;top:8px;height:2px;background:var(--sand)}
+.st-db .link{position:absolute;top:8px;height:2px;background:var(--lineStrong)}
+.st-db .shape{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--card);border:2px solid var(--stone)}
+.st-db .own{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid var(--card)}
+.st-db.big{height:32px} .st-db.big .track,.st-db.big .link{top:15px} .st-db.big .shape{top:8px;width:16px;height:16px;margin-left:-8px} .st-db.big .own{top:6px;width:20px;height:20px;margin-left:-10px}
+.st-dblab{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.st-mrow{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.st-mrow small{font-size:11px;color:var(--mute)}
+.st-mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+.st-mtop span{font-weight:600;color:var(--body)} .st-mtop b{font-size:15px;font-weight:800}
+.st-stripwrap{padding:8px 0;border-top:1px solid var(--line)}
+.st-stripwrap small{font-size:11px;color:var(--mute)}
+.st-strip{display:block;width:100%;height:auto;max-height:44px}
+.st-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.st-months > div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.st-months b{font-size:12px;font-weight:700;color:var(--body)}
+.st-month{display:block;width:100%;height:auto}
+.psd-legend .st-dash{width:16px;height:0;border-radius:0;border-top:2px dashed var(--stone);vertical-align:3px;background:none}
+.st-math{margin-top:4px}
+.st-mathbody{margin-top:4px;background:var(--sand);border:1px solid var(--line);border-radius:6px;padding:12px;font-size:12px;line-height:1.6;color:var(--body)}
+.st-mathbody p{margin:0 0 8px}
+.st-mathbody b{color:var(--ink)}
+.st-mathbody dl{margin:0 0 8px;display:grid;gap:4px}
+.st-mathbody dl div{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:8px}
+.st-mathbody dt{font-weight:800;color:var(--ink)} .st-mathbody dd{margin:0}
+.st-mathbody ol{margin:0 0 8px;padding-left:20px}
+.st-mtable{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+.st-src{color:var(--mute)}
+
+/* ======== copied from PitcherV2.tsx (v2-*) ======== */
+.v2{display:grid;gap:16px}
+.v2-top{position:sticky;top:40px;z-index:6;background:var(--cream);padding:4px 0 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.v2-tabs{display:flex;gap:0;border-bottom:1px solid var(--lineStrong);overflow-x:auto;scroll-snap-type:x proximity}
+.v2-tabs button{flex:1 0 auto;min-height:44px;border:0;background:none;font:inherit;font-size:15px;font-weight:800;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer;padding:0 10px;white-space:nowrap;scroll-snap-align:start;font-size:14px}
+.v2-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--orange)}
+.v2-tabs button:focus-visible,.v2-chip:focus-visible,.v2-next:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.v2-tabs button span{font-size:11px;font-weight:700;color:var(--faint);margin-right:6px}
+.v2-chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:2px}
+.v2-chip{flex:none;scroll-snap-align:start;min-height:44px;padding:0 12px;border:1px solid var(--lineStrong);border-radius:6px;background:var(--card);font:inherit;font-size:12px;font-weight:700;color:var(--body);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.v2-chip i{width:9px;height:9px;border-radius:50%}
+.v2-chip small{font-size:11px;font-weight:600;color:var(--mute)}
+.v2-chip[aria-pressed=true]{background:var(--orangeTint);border-color:var(--orangeBorder);color:var(--orangeText)}
+.v2-chip.thin{color:var(--faint);background:var(--sand)}
+.v2-lead{margin:0;font-size:14px;color:var(--body)}.v2-lead b{color:var(--ink)}
+.v2-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.v2-stack{display:flex;flex-direction:column;gap:16px;min-width:0}.v2-stack>.v2-card.grow{flex:1}.v2-grid.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.v2-card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.v2-card.wide{grid-column:1/-1}
+.v2-card h3{margin:0;font-size:18px;font-weight:800;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.v2-cap{margin:0 0 4px;font-size:12px;color:var(--mute)}
+.v2-svg{display:block;width:100%;height:auto}.v2-svg text{font-family:inherit}
+.v2-pill{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 8px;background:var(--sand);color:var(--body);white-space:nowrap}
+.v2-pill.b{background:var(--blueTint);color:var(--blueText)}.v2-pill.o{background:var(--orangeTint);color:var(--orangeText)}
+.v2-key{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute)}.v2-key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.v2-empty{margin:0;padding:12px 16px;border:1px dashed var(--lineStrong);border-radius:6px;color:var(--mute);font-size:13px;line-height:1.5}
+.v2-next{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 16px;background:var(--card);border:1px solid var(--line);border-radius:6px;font:inherit;font-weight:800;font-size:14px;color:var(--ink);cursor:pointer;text-align:left;width:100%}
+.v2-next:hover{border-color:var(--orange)}
+.v2-next small{display:block;font-size:12px;font-weight:600;color:var(--body);margin-top:2px}
+.v2-next i{font-style:normal;color:var(--orangeText);font-size:20px}
+.v2-foot{margin:0;font-size:10px;color:var(--faint)}
+
+/* ---- new pieces for this flow (proposed; built from the tokens only) ---- */
+.pst-wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+.pst-right{position:sticky;top:56px;display:flex;flex-direction:column;gap:16px}
+.pst-right label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--body)}
+.pst-right input,.pst-right select{min-height:44px;border:1px solid var(--lineStrong);border-radius:6px;padding:0 10px;background:var(--card);font:inherit;font-size:14px;font-weight:700;color:var(--ink);width:100%}
+.pst-right ol{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:var(--body)}
+.pst-hero{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--orange);border-radius:6px;overflow:hidden;margin:0 0 16px}
+.pst-hero-in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;align-items:center;padding:20px 24px 16px}
+.pst-photo{width:96px;height:96px;border-radius:50%;background:var(--sand);border:1px solid var(--line);display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--mute)}
+.pst-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--body)}
+.pst-hero h1{margin:6px 0 4px;font-size:clamp(34px,5.6vw,56px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.pst-hero h1 span{display:inline-flex;align-items:center;gap:10px;font-size:.55em;letter-spacing:-.01em;color:var(--orangeText)}
+.pst-hero h1 span i{width:.5em;height:.5em;border-radius:50%}
+.pst-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;font-size:14px;font-weight:800}
+.pst-links a{color:var(--orangeText);text-underline-offset:3px}
+.pst-hero .psd-strip{border-top:1px solid var(--line)}
+.pst-hero .psd-strip > div:last-child{border-right:0}
+.ev-rule{display:grid;grid-template-columns:4px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
+.ev-rule > i{display:block}
+.ev-rule > div{padding:12px 16px 12px 0;display:flex;flex-direction:column;gap:6px}
+.ev-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ev-head b{font-size:15px}
+.sev{font-size:11px;font-weight:800;padding:1px 8px;border-radius:4px}
+.sev.crit{background:var(--badTint);color:var(--badText)} .sev.ana{background:var(--blueTint);color:var(--blueText)} .sev.rout{background:var(--sand);color:var(--body)}
+.fired{font-size:11px;font-weight:800;padding:1px 8px;border-radius:4px;border:1px solid var(--lineStrong);color:var(--body)}
+.fired.yes{border-color:var(--orangeBorder);color:var(--orangeText);background:var(--orangeTint)}
+.fired.cant{border-style:dashed;color:var(--faint)}
+.ev-rule p{margin:0;font-size:13px;line-height:1.5;color:var(--body)} .ev-rule p b{color:var(--ink)}
+.ct-grid{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr));gap:4px;max-width:520px}
+.ct-grid .hd{font-size:11px;font-weight:700;color:var(--mute);display:flex;align-items:center;justify-content:center}
+.ct-cell{min-height:64px;border-radius:6px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px}
+.ct-cell b{font-size:17px;font-weight:800} .ct-cell small{font-size:11px;font-weight:700;color:var(--body)} .ct-cell em{font-style:normal;font-size:10px;color:var(--mute)}
+.ct-cell.hot small,.ct-cell.hot em{color:var(--ink)}
+.mk-note .k{flex-wrap:wrap}
+.ct-cell.thin{background:var(--sand) !important;border-style:dashed;border-color:var(--lineStrong)} .ct-cell.thin b,.ct-cell.thin small{color:var(--faint)}
+.pct{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:4px}
+.split3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mini-h{margin:4px 0 0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.phone-wrap{display:none;position:fixed;inset:40px 0 0 0;z-index:90;background:rgba(35,31,27,.35);padding:16px;overflow:auto}
+.phone-wrap.on{display:flex;justify-content:center;align-items:flex-start}
+.phone-wrap iframe{width:390px;height:844px;border:1px solid var(--lineStrong);border-radius:6px;background:var(--cream)}
+.chip-note{margin:0;padding:8px 12px;border-radius:6px;background:var(--blueTint);color:var(--blueText);font-size:12px;font-weight:700}
+
+/* ---- responsive (plain @media, as in dashCss.ts) ---- */
+@media (max-width:1280px){.pst-wrap{grid-template-columns:minmax(0,1fr)}.pst-right{position:static;order:-1}.pst-right .how{display:none}.pst-right .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.pst-right .filters .psd-ch{grid-column:1/-1}}
+@media (max-width:1100px){.st-months{grid-template-columns:repeat(2,minmax(0,1fr))}.split3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){
+  .x9h-in{padding:0 16px;gap:12px}.x9h nav{display:none}
+  .psd{flex-direction:column}
+  .psd-side{flex:none;border-right:0;border-bottom:1px solid var(--line)}
+  .psd-menu{position:static;max-height:none}
+  .psd-burger{display:inline-flex}
+  .psd-side nav{display:none}
+  .psd-toggle:checked ~ nav{display:flex}
+  .psd-bar{flex-wrap:nowrap;overflow-x:auto;padding:8px 16px}
+  .psd-bar > *{flex-shrink:0}
+  .psd-body{padding:16px}
+  .psd-seg a,.psd-chip,.psd-item{min-height:44px}
+  .psd-math summary{min-height:44px}
+  .v2-grid,.v2-grid.eq{grid-template-columns:minmax(0,1fr)}
+  .v2-tabs button{flex:0 0 auto;font-size:14px}
+  .psd-band{grid-template-columns:88px minmax(0,1fr) 92px;gap:6px}
+  .pst-hero-in{grid-template-columns:1fr;padding:16px}
+  .pst-photo{width:64px;height:64px;font-size:20px}
+}
+@media (max-width:520px){
+  .st-kpis{display:grid;grid-template-columns:1fr 1fr}.st-kpis > div{border-right:0;border-bottom:1px solid var(--line)}.st-kpis > div:nth-child(odd){border-right:1px solid var(--line)}
+  .pst-hero .psd-strip{display:grid;grid-template-columns:1fr 1fr}.pst-hero .psd-strip > div{border-bottom:1px solid var(--line)}
+  .st-months{grid-template-columns:minmax(0,1fr)}
+  .st-big{font-size:18px}
+  .st-mathbody dl div{grid-template-columns:minmax(0,1fr)}
+  .x9h-r a:not(.join){display:none}
+  .mk-note{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<div class="mk-note" role="note">
+  <span>Mockup for review: real 2026 numbers where tagged, illustrative where tagged</span>
+  <span class="k"><span class="tg real">Real · 2026 RS</span><span class="tg ill">Illustrative layout, not data</span><span class="tg thin">Thin sample</span></span>
+  <button type="button" id="phoneBtn">Preview at 390px</button>
+</div>
+
+<!-- site header (approximated) -->
+<header class="x9h"><div class="x9h-in">
+  <a class="x9h-logo" href="#"><span class="xm"><b>x</b><i>9</i></span>x9Lab</a>
+  <nav aria-label="Site"><a href="#">MLB</a><a href="#" class="on">Labs</a><a href="#">Scout reports</a><a href="#">Fantasy</a><a href="#">NFL</a><a href="#">Ask the stats</a></nav>
+  <div class="x9h-r"><a href="#">Sign in</a><a class="join" href="#">Join free</a></div>
+</div></header>
+
+<div class="psd">
+  <!-- sidebar: PitchShapeDashboard.tsx `side` -->
+  <aside class="psd-side" aria-label="Lab navigation"><div class="psd-menu">
+    <input type="checkbox" id="psd-nav" class="psd-toggle" aria-label="Show the lab menu">
+    <div class="psd-brand"><b>Pitch Shape Lab</b><label for="psd-nav" class="psd-burger">≡ Menu</label></div>
+    <nav>
+      <div class="psd-head">Pitch Shape Lab</div>
+      <a class="psd-item" href="#"><i></i>Dashboard</a>
+      <a class="psd-item" href="#"><i></i>Leaders</a>
+      <a class="psd-item" href="#"><i></i>Shape charts</a>
+      <a class="psd-item" href="#"><i></i>Dial in a shape</a>
+      <a class="psd-item" href="#"><i></i>Pitchers<em>74</em></a>
+      <a class="psd-item psd-sub on" href="#"><i></i>Jesús Luzardo: story</a>
+      <div class="psd-head">Pitch types</div>
+      <a class="psd-item" href="#"><span class="ball" style="background:#D55E00"></span>Four-seam</a>
+      <a class="psd-item" href="#"><span class="ball" style="background:#E69F00"></span>Sinker</a>
+      <a class="psd-item on" href="#"><span class="ball" style="background:#56B4E9"></span>Sweeper</a>
+      <a class="psd-item" href="#"><span class="ball" style="background:#009E73"></span>Changeup</a>
+      <div class="psd-head">Help</div>
+      <a class="psd-item" href="#"><i></i>How it works</a>
+      <a class="psd-item" href="#"><i></i>Guide</a>
+      <a class="psd-item" href="#"><i></i>Classic view</a>
+    </nav>
+  </div></aside>
+
+  <div class="psd-main">
+    <!-- filter bar: PitchShapeDashboard.tsx `bar` -->
+    <div class="psd-bar">
+      <span class="psd-seg" role="group" aria-label="League"><a aria-current="true" href="#">MLB</a><a href="#">AAA</a><a href="#">AA</a><a href="#">A+</a></span>
+      <span class="psd-seg" role="group" aria-label="Pitcher hand"><a href="#">Right-handers</a><a aria-current="true" href="#">Left-handers</a></span>
+      <span class="psd-seg" role="group" aria-label="Map colour"><a aria-current="true" href="#">Whiffs</a><a href="#">xwOBA</a><a href="#">Runs</a></span>
+      <span class="psd-chip">2026 regular season</span>
+    </div>
+
+    <div class="psd-body">
+      <div class="psd-crumbs psd-crumbs-top"><a href="#">Labs</a> / <a href="#">Sweeper dashboard</a> / Jesús Luzardo / Sweeper</div>
+
+      <!-- subject banner (light variant of PitcherHero) -->
+      <section class="pst-hero" aria-label="Jesús Luzardo, sweeper">
+        <div class="pst-hero-in">
+          <div class="pst-photo" aria-hidden="true">JL</div>
+          <div style="min-width:0">
+            <div class="pst-line"><span>PHI · Left-handed pitcher · 2026 season</span><span class="tg real" id="heroTag"></span></div>
+            <h1>Jesús Luzardo <span id="heroPitch"></span></h1>
+            <div class="st-lede" id="heroLine"></div>
+            <div class="pst-links"><a href="#">Player page →</a><a href="#">Pitching Lab →</a><a href="#" style="margin-left:auto">← Back to the sweeper map</a></div>
+          </div>
+        </div>
+        <div class="psd-strip" id="heroStrip"></div>
+      </section>
+
+      <div class="pst-wrap">
+        <main class="v2" id="story">
+          <div class="v2-top">
+            <div class="v2-tabs" role="tablist" aria-label="Jesús Luzardo's sweeper: seven questions" id="tabs"></div>
+            <div class="v2-chips" role="group" aria-label="Pitch type" id="chips"></div>
+          </div>
+          <p class="v2-lead" id="lead"></p>
+          <div id="chipNote"></div>
+          <div id="panel"></div>
+          <button class="v2-next" id="next" type="button"></button>
+          <p class="v2-foot">Source: pitch_events joined to games (game_type R), MLB 2026 regular season, read-only pull on 2026-12-18. What happened, not what comes next. Tagged blocks are illustrative layouts with no data behind them.</p>
+        </main>
+
+        <aside class="pst-right" aria-label="Find and filter">
+          <section class="psd-card">
+            <div class="psd-ch"><b>Find a pitcher</b><span class="tg ill">not wired</span></div>
+            <label>Pitcher<input type="search" placeholder="Type a name" value="Jesús Luzardo"></label>
+          </section>
+          <section class="psd-card filters">
+            <div class="psd-ch"><b>Filters</b><span class="tg ill">not wired</span></div>
+            <label>Season<select><option>2026</option><option>2025</option></select></label>
+            <label>Games<select><option>Regular season</option></select></label>
+            <label>Hitter hand<select><option>Both</option><option>Left</option><option>Right</option></select></label>
+            <label>Compare with<select><option>Left-handed sweepers</option><option>Same-shape group</option></select></label>
+          </section>
+          <section class="psd-card how">
+            <div class="psd-ch"><b>How to use</b></div>
+            <ol>
+              <li>Each tab answers one question, then hands you to the next.</li>
+              <li>Switch pitch with the chips under the tabs.</li>
+              <li>Every sentence has <b>Show math</b>: the inputs, the sample and the baseline.</li>
+              <li>Grey means a thin sample: shown, never hidden.</li>
+            </ol>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <div class="psd-foot"><span>x9Lab · Pitch Shape Lab</span><span>Pitch-tracking data: MLB Statcast via Baseball Savant. Descriptions of what happened.</span></div>
+  </div>
+</div>
+
+<div class="phone-wrap" id="phone" aria-hidden="true"><iframe title="390px preview" id="phoneFrame"></iframe></div>
+
+<script>
+/* ================= REAL DATA (Cloud SQL pitch_events + games, game_type R, 2026, pulled 2026-12-18) ================= */
+var D = {
+  season: 2026, games: 30, pitches: 2864,
+  pitch: {
+    ST:{name:'Sweeper',col:'#56B4E9',n:1093,use:38.2,velo:86.1,ivb:-0.8,hb:-8.5,rx:2.70,rz:5.54,ext:5.61,spin:2444,arm:29.3,sw:473,wh:213,whiff:45.0,csw:36.4,zone:37.1,chase:37.7,bip:102,xwc:.312,rv:2.09,g:29,last:'Sep 7'},
+    FF:{name:'Four-seam',col:'#D55E00',n:749,use:26.2,velo:96.8,ivb:13.6,hb:12.0,rx:2.46,rz:5.78,ext:5.73,spin:2227,arm:34.3,sw:370,wh:58,whiff:15.7,csw:25.1,zone:50.9,chase:32.1,bip:125,xwc:.370,rv:-0.26,g:29,last:'Sep 7'},
+    CH:{name:'Changeup',col:'#009E73',n:522,use:18.2,velo:86.0,ivb:2.2,hb:15.5,rx:2.57,rz:5.64,ext:5.71,spin:1665,arm:32.3,sw:275,wh:100,whiff:36.4,csw:32.4,zone:47.1,chase:33.7,bip:98,xwc:.350,rv:0.21,g:29,last:'Sep 7'},
+    SI:{name:'Sinker',col:'#E69F00',n:500,use:17.5,velo:95.8,ivb:5.9,hb:17.9,rx:2.61,rz:5.72,ext:5.74,spin:2224,arm:32.6,sw:209,wh:21,whiff:10.0,csw:32.0,zone:60.2,chase:22.6,bip:121,xwc:.283,rv:2.05,g:30,last:'Sep 27'}
+  },
+  // every left-hander with 50+ sweepers in 2026 RS (74): whiffs per swing and runs saved per 100 (pitcher's view)
+  lhpN:74, lhpPitches:16060, lhpWhiff:29.1, lhpRv:-0.05,
+  lhpWhiffs:[23.5,20.1,19.7,20.2,25.4,46.9,34.9,13.5,23.8,33.3,28.2,28.4,23.2,33.3,28.5,24.1,32.6,41.4,40.2,42.7,27.8,24.2,20.6,16.7,41.7,23.1,27.5,41.0,36.0,45.0,21.2,21.3,29.1,51.3,31.2,34.7,24.6,33.3,9.4,21.9,35.0,36.0,17.1,27.0,25.6,34.8,14.1,25.0,32.4,22.0,36.7,33.3,9.7,20.3,30.9,37.3,28.6,29.6,37.5,29.6,19.5,24.8,33.5,36.1,29.9,39.1,34.1,25.0,31.0,23.7,46.5,23.3,9.7,39.7],
+  lhpRvs:[1.21,-1.15,1.55,-0.15,-1.36,3.08,0.39,-1.23,0.01,-2.92,1.25,2.93,0.08,-3.94,-1.81,0.96,-0.39,4.24,0.89,0.64,-0.42,-0.86,-2.11,-7.57,0.54,-1.21,-1.33,-0.64,-0.58,2.09,1.44,0.23,2.39,4.96,0.65,3.07,-0.09,-3.01,-2.47,-3.15,0.81,5.25,-2.60,0.64,-0.23,-2.88,-0.09,-4.78,-3.17,0.36,0.27,0.05,-4.67,-0.41,0.13,3.40,-1.48,-0.48,2.01,0.47,-2.11,-0.78,0.44,1.08,-0.06,0.16,0.40,0.93,-3.06,-0.53,3.38,-1.15,-4.58,3.04],
+  // same-shape group: sweepers within ±2 mph, ±3 in ride, ±3 in run of his averages, 50+ pitches. Right-handers mirrored (run and release side flipped).
+  twins:[
+    ['Jesús Luzardo','L',1093,86.1,-0.8,-8.5,2.70,5.54,5.61,473,45.0,2.09,1],
+    ['Grant Wolfram','L',81,86.3,-2.2,-6.5,2.28,6.05,6.22,25,36.0,-0.53],
+    ['Gavin Williams','R',852,87.5,-0.9,-11.3,2.85,5.83,6.92,443,42.4,1.05],
+    ['George Kirby','R',780,87.5,-2.8,-10.9,1.64,5.73,6.60,384,26.3,-0.10],
+    ['Tyler Phillips','R',483,84.1,1.2,-11.4,1.31,5.96,6.31,190,31.6,0.74],
+    ['Walbert Ureña','R',349,87.2,-1.1,-7.3,1.43,6.36,6.02,135,34.8,0.74],
+    ['Jordan Hicks','R',269,86.4,-0.4,-7.3,2.00,5.80,6.22,101,51.5,-0.22],
+    ['Brayan Bello','R',258,86.1,-3.4,-8.4,1.75,5.54,6.10,124,30.6,1.69],
+    ['Matt Svanson','R',254,86.6,2.1,-10.7,1.68,5.62,6.40,112,23.2,0.39],
+    ['Chase Silseth','R',232,85.9,-0.7,-10.4,2.24,5.65,5.92,100,29.0,1.77],
+    ['Lake Bachar','R',225,86.7,-0.5,-7.9,1.90,5.60,5.81,100,36.0,-0.06],
+    ['Randy Vásquez','R',111,84.3,1.4,-10.5,1.91,5.89,6.06,56,14.3,-1.17],
+    ['Bubba Chandler','R',108,87.8,1.1,-8.5,1.33,5.65,6.53,42,28.6,0.55],
+    ['George Soriano','R',106,85.9,-1.3,-6.4,2.63,5.44,6.41,45,40.0,-0.83],
+    ['David Sandlin','R',83,86.4,0.6,-8.5,2.56,5.67,6.57,39,35.9,1.63],
+    ['Zach Maxwell','R',63,86.5,-1.8,-9.3,2.45,6.10,6.27,28,21.4,-1.30]
+  ],
+  twinsPool:{sw:1924,wh:644,whiff:33.5,n:4254,ext:6.41},
+  months:[ // month, all pitches, sweepers, usage, velo, run (in), swings, whiff, FF velo, games
+    ['Mar',99,38,38.4,85.7,-12.2,8,50.0,96.5,1],['Apr',471,171,36.3,86.8,-7.5,71,49.3,97.4,5],['May',583,203,34.8,85.9,-9.3,78,41.0,97.0,6],
+    ['Jun',492,184,37.4,86.7,-7.7,77,48.1,97.3,5],['Jul',486,208,42.8,85.7,-8.5,99,43.4,96.6,5],['Aug',521,210,40.3,85.6,-8.6,99,44.4,96.3,5],['Sep',212,79,37.3,86.2,-8.7,41,43.9,96.4,3]
+  ],
+  y2025:{n:968,velo:86.1,ivb:-0.3,hb:-8.7,ext:5.73,whiff:41.9,sw:406,slN:197},
+  counts:{ // 'b-s': [all pitches, sweepers, usage, swings, whiff]
+    '0-0':[733,204,27.8,50,66.0],'0-1':[368,179,48.6,75,45.3],'0-2':[203,122,60.1,64,46.9],
+    '1-0':[273,96,35.2,29,44.8],'1-1':[286,123,43.0,57,47.4],'1-2':[271,153,56.5,82,41.5],
+    '2-0':[100,10,10.0,1,0.0],'2-1':[147,38,25.9,20,40.0],'2-2':[259,124,47.9,70,35.7],
+    '3-0':[24,0,0.0,0,null],'3-1':[56,6,10.7,1,0.0],'3-2':[144,38,26.4,24,37.5]
+  },
+  hand:[['Left-handed hitters',675,325,48.1,149,53.7,28,.299],['Right-handed hitters',2189,768,35.1,324,41.0,74,.316]],
+  bases:[['Bases empty',1773,670,37.8,291,43.0],['Runner on first only',508,170,33.5,67,41.8],['Runner in scoring position',583,253,43.4,115,52.2]],
+  tto:[['1st time through',1026,365,35.6,168,50.0],['2nd time through',1014,390,38.5,154,46.1],['3rd time through',790,324,41.0,146,37.0],['4th time through',34,14,41.2,5,80.0]],
+  prev:[['After a sweeper',358,191,49.7,38.0],['After a four-seam',246,123,30.9,28.5],['First pitch of the at-bat',204,50,66.0,49.5],['After a changeup',144,58,37.9,30.6],['After a sinker',141,51,49.0,33.3]],
+  ffAfter:[['After a sweeper',234,129,14.7],['First pitch',187,62,12.9],['After a four-seam',152,86,17.4],['After a changeup',108,64,17.2],['After a sinker',68,29,17.2]],
+  ks:{ST:[132,256],FF:[50,197],CH:[31,138],SI:[7,142]},
+  milb2026:0
+};
+var M_WHIFF = 100;           // GAP_M in dashData.ts: whiffs-per-swing stabilization constant used on the live page
+var THIN_SW = 40;            // MONTH_MIN_SWINGS in leadersData.ts, reused here as the display gate for splits (proposal)
+var ORDER = ['ST','FF','CH','SI'];
+
+/* ================= helpers ================= */
+var $ = function(id){ return document.getElementById(id) };
+var f1 = function(v){ return v==null?'—':v.toFixed(1) };
+var f2 = function(v){ return v==null?'—':v.toFixed(2) };
+var d3 = function(v){ return v.toFixed(3).replace(/^0/,'') };
+var pc = function(v){ return v==null?'—':v.toFixed(1)+'%' };
+var sg = function(v,d){ d=d==null?1:d; return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d) };
+var n0 = function(v){ return v.toLocaleString('en-US') };
+var R = function(n,M){ return n/(n+M) };
+var esc = function(s){ return String(s) };
+function placeOf(vals, mine){ var above=vals.filter(function(v){return v>mine}).length; return above+1 }
+function pctile(vals, mine){ var others=vals.length-1; var below=vals.filter(function(v){return v<mine}).length; return Math.round(99*below/Math.max(1,others)) }
+function ramp(p){ // DESIGN_SYSTEM 0.5, five bands
+  if(p<10) return {bar:'#245A99',text:'var(--blueText)',fill:'var(--blueTint)'};
+  if(p<34) return {bar:'#3F7CC4',text:'var(--blueText)',fill:'var(--blueTint)'};
+  if(p<67) return {bar:'#B5AC9D',text:'var(--body)',fill:'var(--sand)'};
+  if(p<90) return {bar:'#FF5722',text:'var(--orangeText)',fill:'var(--orangeTint)'};
+  return {bar:'#C83B0E',text:'var(--orangeText)',fill:'var(--orangeTint)'};
+}
+function ordinal(n){ var s=['th','st','nd','rd'],v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]) }
+function tag(kind, txt){ return '<span class="tg '+kind+'">'+txt+'</span>' }
+function realTag(extra){ return tag('real','Real · 2026 RS'+(extra?' · '+extra:'')) }
+var ILL = tag('ill','Illustrative layout, not data');
+
+/** ShowMath (storyKit.tsx) */
+function showMath(ev){
+  var h='<details class="psd-math st-math"><summary>Show math</summary><div class="st-mathbody">';
+  h+='<p><b>Formula.</b> '+ev.formula+'</p>';
+  if(ev.constants&&ev.constants.length){ h+='<dl>'+ev.constants.map(function(c){return '<div><dt>'+c[0]+'</dt><dd>'+c[1]+'</dd></div>'}).join('')+'</dl>' }
+  if(ev.steps&&ev.steps.length){ h+='<ol>'+ev.steps.map(function(s){return '<li>'+s+'</li>'}).join('')+'</ol>' }
+  h+='<p><b>Compared with.</b> '+ev.baseline+'</p>';
+  if(ev.table){ h+='<div class="psd-scroll"><table class="psd-table st-mtable"><thead><tr>'+ev.table.head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+
+    ev.table.rows.map(function(r,i){return '<tr class="'+(ev.table.thin&&ev.table.thin[i]?'thin':'')+'">'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>' }
+  h+='<p class="st-src"><b>Window.</b> '+(ev.window||'MLB 2026 regular season, Mar 29 – Sep 27')+' · <b>Sources.</b> '+(ev.sources||'pitch_events + games (game_type R), Cloud SQL')+'</p>';
+  return h+'</div></details>';
+}
+/** Dumb (storyKit.tsx): hollow stone = baseline, solid = his; orange better, blue worse, grey thin */
+function dumb(own, base, dom, better, thin, big){
+  var at=function(v){return Math.max(0,Math.min(100,(v-dom[0])/(dom[1]-dom[0])*100))+'%'};
+  var a=Math.min(own,base), b=Math.max(own,base);
+  return '<span class="st-db'+(big?' big':'')+'" aria-hidden="true"><span class="track"></span><span class="link" style="left:'+at(a)+';width:calc('+at(b)+' - '+at(a)+')"></span><span class="shape" style="left:'+at(base)+'"></span><span class="own" style="left:'+at(own)+';background:'+(thin?'var(--faint)':better?'var(--orange)':'var(--blue)')+'"></span></span>';
+}
+/** Strip (storyKit.tsx) */
+function strip(vals, mine, fmt, label){
+  var lo=Math.min.apply(null,vals.concat([mine])), hi=Math.max.apply(null,vals.concat([mine])), sp=hi-lo||1;
+  var x=function(v){return 8+(v-lo)/sp*284};
+  var s='<svg class="st-strip" viewBox="0 0 300 34" role="img" aria-label="'+label+': his '+fmt(mine)+', the group from '+fmt(lo)+' to '+fmt(hi)+'"><line x1="8" x2="292" y1="14" y2="14" stroke="#ECE8E0" stroke-width="2"/>';
+  vals.forEach(function(v){ s+='<circle cx="'+x(v).toFixed(1)+'" cy="14" r="3" fill="#B5AC9D" opacity=".55"/>' });
+  s+='<circle cx="'+x(mine).toFixed(1)+'" cy="14" r="6.5" fill="#FF5722" stroke="#FFFFFF" stroke-width="2"/>';
+  s+='<text x="8" y="32" font-size="10" fill="#7B7266">'+fmt(lo)+'</text><text x="292" y="32" font-size="10" fill="#7B7266" text-anchor="end">'+fmt(hi)+'</text></svg>';
+  return s;
+}
+/** MonthLine (storyKit.tsx), plus hollow grey points for thin months (as its doc comment describes) */
+function monthLine(labels, his, thin, base, fmt, label){
+  var W=280,H=120,L=8,Rr=8,T=18,B=22;
+  var vals=his.filter(function(v){return v!=null}).concat(base==null?[]:[base]);
+  var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals), pad=(hi-lo)*0.2||Math.abs(hi)*0.05||1; lo-=pad; hi+=pad;
+  var x=function(i){return L+i*(W-L-Rr)/(labels.length-1)}, y=function(v){return T+(hi-v)/(hi-lo)*(H-T-B)};
+  var s='<svg class="st-month" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+label+' by month: '+labels.map(function(m,i){return m+' '+(his[i]==null?'no figure':fmt(his[i]))}).join(', ')+'">';
+  s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="#ECE8E0"/>';
+  if(base!=null) s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(base).toFixed(1)+'" y2="'+y(base).toFixed(1)+'" stroke="#B5AC9D" stroke-width="2" stroke-dasharray="4 4"/>';
+  var pts=[]; his.forEach(function(v,i){ if(v!=null&&!thin[i]) pts.push(x(i).toFixed(1)+','+y(v).toFixed(1)) });
+  s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#FF5722" stroke-width="2"/>';
+  his.forEach(function(v,i){ if(v==null) return; s+= thin[i] ? '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="4" fill="#FFFFFF" stroke="#9A9083" stroke-width="2"/>' : '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="4.5" fill="#FF5722" stroke="#FFFFFF" stroke-width="2"/>' });
+  var idx=his.map(function(v,i){return v!=null&&!thin[i]?i:-1}).filter(function(i){return i>=0}), a=idx[0], b=idx[idx.length-1];
+  s+='<text x="'+x(a)+'" y="'+(y(his[a])-9)+'" font-size="11" font-weight="800" fill="#231F1B">'+fmt(his[a])+'</text>';
+  s+='<text x="'+x(b)+'" y="'+(y(his[b])-9)+'" font-size="11" font-weight="800" fill="#231F1B" text-anchor="end">'+fmt(his[b])+'</text>';
+  labels.forEach(function(m,i){ s+='<text x="'+x(i)+'" y="'+(H-6)+'" font-size="10" fill="'+(thin[i]?'#9A9083':'#7B7266')+'" text-anchor="'+(i===0?'start':i===labels.length-1?'end':'middle')+'">'+m+'</text>' });
+  return s+'</svg>';
+}
+/** a psd-band row with a psd-bar2 (fill = value, tick = his overall) */
+function bandRow(label, value, max, tick, right, thin){
+  var w=Math.min(100,value/max*100), t=Math.min(100,tick/max*100);
+  return '<div class="psd-band'+(thin?' thin':'')+'"><span>'+label+'</span><span class="psd-bar2'+(thin?' thin':'')+'"><span class="track"></span><span class="fill" style="width:calc('+w+'% - '+(w*0.48).toFixed(1)+'px)"></span><span class="lg" style="left:calc('+t+'% - '+(t*0.48).toFixed(1)+'px)"></span><b>'+pc(value)+'</b></span><span>'+right+'</span></div>';
+}
+/** generic scatter frame in the house chart style: hairline grid, 11px mute ticks */
+function frame(W,H,P,xd,yd,xt,yt,xl,yl){
+  var X=function(v){return P.l+(v-xd[0])/(xd[1]-xd[0])*(W-P.l-P.r)}, Y=function(v){return P.t+(yd[1]-v)/(yd[1]-yd[0])*(H-P.t-P.b)};
+  var s='';
+  xt.forEach(function(v){ s+='<line x1="'+X(v)+'" x2="'+X(v)+'" y1="'+P.t+'" y2="'+(H-P.b)+'" stroke="#ECE8E0"/><text x="'+X(v)+'" y="'+(H-P.b+14)+'" font-size="11" fill="#7B7266" text-anchor="middle">'+v+'</text>' });
+  yt.forEach(function(v){ s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#ECE8E0"/><text x="'+(P.l-6)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#7B7266" text-anchor="end">'+v+'</text>' });
+  s+='<text x="'+((P.l+W-P.r)/2)+'" y="'+(H-4)+'" font-size="12" font-weight="700" fill="#5B5347" text-anchor="middle">'+xl+'</text>';
+  s+='<text transform="translate(12 '+((P.t+H-P.b)/2)+') rotate(-90)" font-size="12" font-weight="700" fill="#5B5347" text-anchor="middle">'+yl+'</text>';
+  return {s:s,X:X,Y:Y};
+}
+
+/* ================= derived (all from D) ================= */
+var ST=D.pitch.ST, FF=D.pitch.FF;
+var stR=R(ST.sw,M_WHIFF), stReg=stR*ST.whiff+(1-stR)*D.lhpWhiff;
+var whiffPlace=placeOf(D.lhpWhiffs,ST.whiff), whiffP=pctile(D.lhpWhiffs,ST.whiff);
+var rvPlace=placeOf(D.lhpRvs,ST.rv), rvP=pctile(D.lhpRvs,ST.rv);
+var afterFF=D.prev[1], afterST=D.prev[0];
+var kTot=ORDER.reduce(function(t,k){return t+D.ks[k][0]},0);
+var cnt02=D.counts['0-2'];
+var mApr=D.months[1], mSep=D.months[6];
+
+/* rules for "Holding it back" (fired / not fired / can't check), each with its evidence */
+var twinsExt=D.twinsPool.ext, extGap=ST.ext-twinsExt;
+var tto1=D.tto[0], tto3=D.tto[2], ttoGap=tto3[5]-tto1[5], ttoR=R(tto3[4],M_WHIFF);
+var seqGap=afterFF[3]-afterST[3], seqR=R(afterFF[2],M_WHIFF);
+var c00=D.counts['0-0'], c00R=R(c00[3],M_WHIFF);
+var sev=function(r){ return r>=0.5?['crit','Critical']:r>=0.2?['ana','Analytical']:['rout','Routine'] };
+var RULES=[
+  {k:'Small sample', state:'no', r:stR,
+   text:'His sweeper has <b>'+n0(ST.sw)+' swings</b> this season: R = '+f2(stR)+', well past the 0.5 line. The whole-pitch figures are not thin. Some splits are: '+Object.keys(D.counts).filter(function(c){return D.counts[c][3]<THIN_SW}).length+' of 12 counts and the 4th time through ('+D.tto[3][4]+' swings) sit under '+THIN_SW+' swings and are greyed in their tabs.',
+   ev:{formula:'R = n / (n + M), n = swings on the sweeper, M = '+M_WHIFF+' swings (the live page\'s whiff constant). Fires when R < 0.5.',constants:[['M',M_WHIFF+' swings'],['Fires at','R under 0.5 (n under '+M_WHIFF+' swings)']],steps:['R = '+ST.sw+' / ('+ST.sw+' + '+M_WHIFF+') = '+stR.toFixed(3)+'.'],baseline:'the 0.5 reliability line'}},
+  {k:'Release and extension against the same-shape group', state:'yes', r:1,
+   text:'His sweeper leaves his hand at <b>'+f2(ST.ext)+' ft</b> of extension; the same-shape group averages <b>'+f2(twinsExt)+' ft</b> ('+sg(extGap,2)+' ft, shortest of '+D.twins.length+'). It fires as a difference, but his whiffs ran <b>'+sg(ST.whiff-D.twinsPool.whiff)+' pts</b> ahead of that group anyway, so it does not explain a shortfall here.',
+   ev:{formula:'Extension gap = his average release extension − the group\'s pitch-weighted average. Fires at 0.3 ft or more either way (proposal).',constants:[['Group','sweepers within ±2 mph, ±3 in ride, ±3 in run of his averages; right-handers mirrored; 50+ pitches'],['Fires at','|gap| ≥ 0.3 ft (George to set)']],steps:['Gap = '+f2(ST.ext)+' − '+f2(twinsExt)+' = '+sg(extGap,2)+' ft.','Group: '+(D.twins.length-1)+' pitchers, '+n0(D.twinsPool.n)+' pitches.'],baseline:'the same-shape group (table on How good)',table:{head:['Pitcher','Pitches','Extension ft','Release height ft'],rows:D.twins.map(function(t){return [t[0],n0(t[2]),f2(t[8]),f2(t[7])]}),thin:D.twins.map(function(t){return t[9]<M_WHIFF})}}},
+  {k:'Times through the order', state:'yes', r:ttoR,
+   text:'Whiffs per swing on the sweeper: <b>'+pc(tto1[5])+'</b> the 1st time through ('+tto1[4]+' swings), <b>'+pc(tto3[5])+'</b> the 3rd ('+tto3[4]+' swings), a change of <b>'+sg(ttoGap)+' pts</b> while his usage rose from '+pc(tto1[3])+' to '+pc(tto3[3])+'.',
+   ev:{formula:'Gap = whiffs per swing 3rd time through − 1st time through. R uses the smaller side\'s swings. Fires at 3 pts or more (the live page\'s GAP_COUNT_AT).',constants:[['M',M_WHIFF+' swings'],['Fires at','|gap| ≥ 3.0 pts']],steps:['Gap = '+pc(tto3[5])+' − '+pc(tto1[5])+' = '+sg(ttoGap)+' pts.','R = '+tto3[4]+' / ('+tto3[4]+' + '+M_WHIFF+') = '+ttoR.toFixed(3)+'.'],baseline:'his own 1st time through',table:{head:['Time through','Pitches','Sweepers','Usage','Swings','Whiffs/swing'],rows:D.tto.map(function(t){return [t[0],n0(t[1]),t[2],pc(t[3]),t[4],pc(t[5])]}),thin:D.tto.map(function(t){return t[4]<THIN_SW})}}},
+  {k:'Sequencing off the four-seam', state:'yes', r:seqR,
+   text:'Right after a four-seam his sweeper drew <b>'+pc(afterFF[3])+'</b> whiffs per swing ('+afterFF[2]+' swings); right after another sweeper, <b>'+pc(afterST[3])+'</b> ('+afterST[2]+' swings). Gap <b>'+sg(seqGap)+' pts</b>.',
+   ev:{formula:'Previous pitch = the pitch before it in the same plate appearance (LAG over game, at-bat, pitch number). Gap = after four-seam − after sweeper.',constants:[['M',M_WHIFF+' swings'],['Fires at','|gap| ≥ 3.0 pts']],steps:['Gap = '+pc(afterFF[3])+' − '+pc(afterST[3])+' = '+sg(seqGap)+' pts.','R = '+afterFF[2]+' / ('+afterFF[2]+' + '+M_WHIFF+') = '+seqR.toFixed(3)+'.'],baseline:'the sweeper after a sweeper',table:{head:['Previous pitch','Sweepers','Swings','Whiffs/swing','CSW'],rows:D.prev.map(function(p){return [p[0],p[1],p[2],pc(p[3]),pc(p[4])]})}}},
+  {k:'Usage against where it does best', state:'yes', r:c00R,
+   text:'His highest whiff count is <b>0-0</b>: '+pc(c00[4])+' on '+c00[3]+' swings, yet only '+pc(c00[2])+' of his first pitches are sweepers. In 0-2 he throws it '+pc(cnt02[2])+' of the time for '+pc(cnt02[4])+' whiffs.',
+   ev:{formula:'For each count with '+THIN_SW+'+ swings: usage and whiffs per swing. Fires when the count with the highest whiff rate is in the bottom third of his usage.',constants:[['Count gate',THIN_SW+' swings'],['M',M_WHIFF+' swings']],steps:['0-0: usage '+pc(c00[2])+', whiffs '+pc(c00[4])+', R = '+c00R.toFixed(3)+'.'],baseline:'his own usage in every other count'}},
+  {k:'Tunnel gap with the four-seam', state:'cant', r:null,
+   text:'Not checked: there is no tunnel table yet (release-to-decision-point paths per pitch pair). The layout is on <b>Works off</b>, tagged illustrative. Nothing is estimated in its place.',
+   ev:{formula:'Planned: distance between the sweeper\'s and four-seam\'s flight paths at the decision point (about 23 ft from the plate) against the same-shape group.',constants:[],steps:[],baseline:'not built'}},
+  {k:'Availability', state:'route', r:null,
+   text:'Last sweeper on record: <b>'+ST.last+'</b>. His only later outing (Sep 27) was <b>4 pitches, all sinkers</b>. Context, not a skill signal.',
+   ev:{formula:'Game dates on record for him, 2026 regular season.',constants:[],steps:['30 games; sweepers in 29.'],baseline:'his own calendar'}}
+];
+var fired=RULES.filter(function(r){return r.state==='yes'}).length;
+
+/* ================= tabs ================= */
+var TABS=[
+  {id:'good', label:'How good', q:function(p){return 'Is his '+p.name.toLowerCase()+' good, and compared with what?'}},
+  {id:'works', label:'Works off', q:function(){return 'What sets the sweeper up, and what does it set up?'}},
+  {id:'when', label:'When he throws it', q:function(){return 'In which counts, against which hitters and in which spots does he reach for it, and how does it do there?'}},
+  {id:'season', label:'This season', q:function(){return 'Did the sweeper\'s use, speed, sweep or whiffs move during 2026?'}},
+  {id:'up', label:'Coming up', q:function(){return 'How did it look before and after a call-up, level by level?'}},
+  {id:'hold', label:'Holding it back', q:function(){return 'Is anything in the data keeping its results down?'}},
+  {id:'fantasy', label:'Fantasy', q:function(){return 'What does the sweeper mean for his strikeouts?'}}
+];
+// Next labels assembled from the data (no pre-written prose)
+var NEXT={
+  good:['Works off','after a four-seam it drew '+pc(afterFF[3])+' whiffs, after a sweeper '+pc(afterST[3])],
+  works:['When he throws it',pc(cnt02[2])+' of his 0-2 pitches are sweepers'],
+  when:['This season','whiffs per swing '+pc(mApr[7])+' in April, '+pc(mSep[7])+' in September'],
+  season:['Coming up',D.milb2026+' minor-league pitches on record for him in '+D.season],
+  up:['Holding it back',fired+' of '+RULES.length+' checks fired'],
+  hold:['Fantasy',D.ks.ST[0]+' of his '+kTot+' strikeouts ended on the sweeper'],
+  fantasy:['How good (start again)',pc(ST.whiff)+' whiffs per swing, '+ordinal(whiffPlace)+' of '+D.lhpN+' left-handers']
+};
+
+var state={tab:(location.search.match(/tab=(\w+)/)||[])[1]||'good',pitch:'ST'};
+
+function renderChips(){
+  $('chips').innerHTML=ORDER.map(function(k){var p=D.pitch[k],thin=p.sw<M_WHIFF;
+    return '<button class="v2-chip'+(thin?' thin':'')+'" aria-pressed="'+(state.pitch===k)+'" data-p="'+k+'"><i style="background:'+p.col+'"></i>'+p.name+' <small>'+n0(p.n)+' · '+pc(p.use)+'</small></button>'}).join('');
+  Array.prototype.forEach.call($('chips').querySelectorAll('button'),function(b){b.onclick=function(){state.pitch=b.getAttribute('data-p');render()}});
+}
+function renderTabs(){
+  $('tabs').innerHTML=TABS.map(function(t,i){return '<button role="tab" aria-selected="'+(state.tab===t.id)+'" data-t="'+t.id+'"><span>'+(i+1)+'</span>'+t.label+'</button>'}).join('');
+  Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){state.tab=b.getAttribute('data-t');render()}});
+}
+function renderHero(){
+  var p=D.pitch[state.pitch];
+  $('heroPitch').innerHTML='<i style="background:'+p.col+'"></i>'+p.name;
+  $('heroTag').textContent='Real · 2026 RS · '+n0(p.n)+' pitches, '+p.g+' games';
+  $('heroLine').innerHTML='The story of his <b>'+p.name.toLowerCase()+'</b>: '+n0(p.n)+' of his '+n0(D.pitches)+' pitches ('+pc(p.use)+'), '+f1(p.velo)+' mph, '+f1(p.ivb)+' in of ride and '+f1(p.hb)+' in of run.';
+  var cells=[['Pitches',n0(p.n),pc(p.use)+' of his pitches'],['Velocity',f1(p.velo)+' mph',n0(p.n)+' pitches'],['Ride / run',f1(p.ivb)+' / '+f1(p.hb)+' in','induced vertical / horizontal'],['Whiffs per swing',pc(p.whiff),n0(p.sw)+' swings'],['Runs saved / 100',sg(p.rv,2),'pitcher\'s view']];
+  $('heroStrip').innerHTML=cells.map(function(c){return '<div><span>'+c[0]+'</span><strong>'+c[1]+'</strong><small>'+c[2]+'</small></div>'}).join('');
+}
+
+/* ---------- 1 How good ---------- */
+function tabGood(){
+  var p=D.pitch[state.pitch], isST=state.pitch==='ST';
+  var h='';
+  var place=placeOf(D.lhpWhiffs,p.whiff);
+  // the question card (PitcherStory.tsx "The question")
+  h+='<section class="psd-card"><div class="psd-ch"><span class="st-kick">The question</span>'+realTag(n0(p.sw)+' swings')+'</div>';
+  h+='<p class="st-big">Is his '+p.name.toLowerCase()+' good, and compared with what?</p>';
+  if(isST){
+    var tR=R(ST.sw,M_WHIFF);
+    h+='<div class="psd-strip st-kpis">'+
+      [[pc(ST.whiff),'Whiffs per swing',ST.wh+' of '+ST.sw+' swings'],[pc(ST.csw),'CSW','called strikes + whiffs per pitch'],[pc(ST.chase),'Chase','swings outside the zone'],[pc(ST.zone),'Zone','pitches in zones 1–9'],[d3(ST.xwc),'xwOBA on contact',ST.bip+' balls in play'],[sg(ST.rv,2),'Runs saved / 100',n0(ST.n)+' pitches']]
+      .map(function(c){return '<div><strong>'+c[0]+'</strong><span>'+c[1]+'</span><small>'+c[2]+'</small></div>'}).join('')+'</div>';
+    var rp=ramp(whiffP), rr=ramp(rvP);
+    h+='<p class="st-lede">His sweeper drew <b>'+pc(ST.whiff)+'</b> whiffs per swing on '+n0(ST.sw)+' swings ('+D.season+'). Left-handed sweepers as a group: <b>'+pc(D.lhpWhiff)+'</b> on '+n0(D.lhpPitches)+' pitches. That is <b>'+ordinal(whiffPlace)+' of '+D.lhpN+'</b> left-handers with 50+ sweepers. Weighted by his sample (R = '+f2(tR)+') toward the group, it reads <b>'+pc(stReg)+'</b>.</p>';
+    h+='<div><div class="st-mtop"><span>Whiffs per swing: his against left-handed sweepers</span><b style="color:var(--goodText)">'+sg(ST.whiff-D.lhpWhiff)+' pts</b></div>'+dumb(ST.whiff,D.lhpWhiff,[0,60],true,false,true)+'<div class="st-dblab"><span>0%</span><span>60%</span></div></div>';
+    h+='<div class="psd-legend"><span><i style="background:#FFFFFF;border:2px solid #B5AC9D"></i>left-handed sweepers, 2026</span><span><i style="background:#FF5722"></i>his, better</span><span><i style="background:#3F7CC4"></i>his, worse</span><span><i style="background:#9A9083"></i>his, thin</span></div>';
+    h+=showMath({formula:'Whiffs per swing = (swinging_strike + swinging_strike_blocked) / swings. Swings = whiffs + fouls + foul tips + balls in play + bunt attempts. Regressed = R × his + (1 − R) × group, R = n / (n + M).',
+      constants:[['M',M_WHIFF+' swings (GAP_M on the live page)'],['Group','left-handers with 50+ sweepers (pitch_type ST), 2026 RS: '+D.lhpN+' pitchers, '+n0(D.lhpPitches)+' pitches']],
+      steps:['His: '+ST.wh+' / '+ST.sw+' = '+pc(ST.whiff)+'.','R = '+ST.sw+' / ('+ST.sw+' + '+M_WHIFF+') = '+stR.toFixed(3)+'.','Regressed = '+stR.toFixed(3)+' × '+pc(ST.whiff)+' + '+(1-stR).toFixed(3)+' × '+pc(D.lhpWhiff)+' = '+pc(stReg)+'.','Place: '+(whiffPlace-1)+' of the other '+(D.lhpN-1)+' were higher.'],
+      baseline:'left-handed sweepers, pooled swings, 2026 regular season'});
+  } else {
+    h+='<div class="psd-strip st-kpis">'+[[pc(p.whiff),'Whiffs per swing',p.wh+' of '+p.sw+' swings'],[pc(p.csw),'CSW',''],[pc(p.chase),'Chase',''],[pc(p.zone),'Zone',''],[d3(p.xwc),'xwOBA on contact',p.bip+' balls in play'],[sg(p.rv,2),'Runs saved / 100',n0(p.n)+' pitches']].map(function(c){return '<div><strong>'+c[0]+'</strong><span>'+c[1]+'</span><small>'+c[2]+'</small></div>'}).join('')+'</div>';
+    h+='<p class="v2-empty">The league comparison for the '+p.name.toLowerCase()+' was not pulled for this mockup (only the sweeper group was). On the live page this card would set his '+p.name.toLowerCase()+' against left-handed '+p.name.toLowerCase()+'s the same way. Nothing is estimated in its place.</p>';
+  }
+  h+='</section>';
+  if(!isST) return h;
+
+  // percentile strips + same-shape group
+  h+='<div class="v2-grid eq">';
+  h+='<section class="v2-card"><h3>Among left-handed sweepers '+realTag(D.lhpN+' pitchers')+'</h3><p class="v2-cap">Each grey dot is one left-hander with 50+ sweepers in '+D.season+'; the orange dot is him. Percentile 0–99, higher is better for the pitcher.</p>';
+  [[ 'Whiffs per swing', D.lhpWhiffs, ST.whiff, function(v){return v.toFixed(1)+'%'}, whiffPlace, whiffP],
+   [ 'Runs saved per 100', D.lhpRvs, ST.rv, function(v){return sg(v,2)}, rvPlace, rvP]].forEach(function(x){
+     var r=ramp(x[5]);
+     h+='<div class="st-stripwrap"><div class="st-mtop"><span>'+x[0]+'</span><b>'+x[3](x[2])+' <span class="pct" style="background:'+r.fill+';color:'+r.text+'"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+r.bar+'"></i>'+x[5]+'th pct</span></b></div>'+strip(x[1],x[2],x[3],x[0])+'<small>'+ordinal(x[4])+' of '+x[1].length+'</small></div>';
+  });
+  h+=showMath({formula:'Percentile = 99 × (pitchers below him) / (pitchers − 1). Runs saved per 100 = −100 × Σ delta_run_exp / pitches (pitcher\'s view, so higher is better).',constants:[['Group',D.lhpN+' left-handers, 50+ sweepers'],['Colour','DESIGN_SYSTEM §0.5 five-band ramp']],steps:['Whiffs: '+(D.lhpN-whiffPlace)+' below him → '+whiffP+'.','Runs: '+(D.lhpN-rvPlace)+' below him → '+rvP+'.'],baseline:'every left-handed sweeper with 50+ pitches; a pitcher with 50 pitches counts the same as one with 1,000 here (a founder decision: weight, or gate at 100 swings)'});
+  h+='</section>';
+
+  var pool=D.twinsPool;
+  h+='<section class="v2-card"><h3>Same-shape group '+realTag((D.twins.length-1)+' pitchers')+'</h3><p class="v2-cap">Sweepers within ±2 mph, ±3 in ride and ±3 in run of his. At the tighter ±1 mph / ±1.5 in window, with left-handers only, <b>nobody else qualifies</b>, so the window was widened and right-handers mirrored.</p>';
+  h+='<div class="st-mrow"><div class="st-mtop"><span>Whiffs per swing: his against the group</span><b style="color:var(--goodText)">'+sg(ST.whiff-pool.whiff)+' pts</b></div>'+dumb(ST.whiff,pool.whiff,[0,60],true,false,false)+'<small>his '+pc(ST.whiff)+' · group '+pc(pool.whiff)+' ('+n0(pool.wh)+' / '+n0(pool.sw)+' swings) · M '+M_WHIFF+', R '+f2(stR)+'</small></div>';
+  h+=showMath({formula:'Group = pitchers whose 2026 sweeper averages sit within ±2 mph, ±3 in ride and ±3 in run of his (right-handers mirrored). Group whiffs = pooled whiffs / pooled swings.',constants:[['Tight window','±1 mph, ±1.5 in, same hand: 0 others'],['Wide window','±2 mph, ±3 in, both hands mirrored: '+(D.twins.length-1)+' others']],steps:['Pooled: '+pool.wh+' / '+pool.sw+' = '+pc(pool.whiff)+'.','Gap: '+pc(ST.whiff)+' − '+pc(pool.whiff)+' = '+sg(ST.whiff-pool.whiff)+' pts.'],baseline:'the same-shape group, pooled'});
+  h+='</section></div><section class="v2-card"><h3>Who is in the same-shape group '+realTag((D.twins.length-1)+' pitchers')+'</h3>';
+  h+='<div class="psd-scroll"><table class="psd-table"><thead><tr><th>Pitcher</th><th>Hand</th><th>Pitches</th><th>mph</th><th>Ride</th><th>Run</th><th>Ext ft</th><th>Swings</th><th>Whiffs</th></tr></thead><tbody>'+
+    D.twins.map(function(t){return '<tr class="'+(t[12]?'his':t[9]<M_WHIFF?'thin':'')+'"><td>'+t[0]+'</td><td>'+t[1]+'</td><td>'+n0(t[2])+'</td><td>'+f1(t[3])+'</td><td>'+f1(t[4])+'</td><td>'+f1(t[5])+'</td><td>'+f2(t[8])+'</td><td>'+t[9]+(t[9]<M_WHIFF&&!t[12]?' <span class="tg thin">thin</span>':'')+'</td><td>'+pc(t[10])+'</td></tr>'}).join('')+'</tbody></table></div>';
+  h+='<p class="psd-note">Greyed: under '+M_WHIFF+' swings (R under 0.5). Run and release side for right-handers are mirrored so every row reads as a left-hander.</p>';
+  h+='</section>';
+  return h;
+}
+
+/* ---------- 2 Works off ---------- */
+function movementSVG(){
+  var W=360,H=330,P={l:40,r:12,t:12,b:40};
+  var f=frame(W,H,P,[-20,20],[-10,20],[-20,-10,0,10,20],[-10,0,10,20],'← glove side · run (in) · arm side →','Ride (in)');
+  var s='<svg class="v2-svg" style="max-width:460px;margin:0 auto" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Movement of his four pitches, 2026 averages">'+f.s;
+  s+='<line x1="'+f.X(0)+'" x2="'+f.X(0)+'" y1="'+P.t+'" y2="'+(H-P.b)+'" stroke="#E2DDD3"/><line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+f.Y(0)+'" y2="'+f.Y(0)+'" stroke="#E2DDD3"/>';
+  ORDER.forEach(function(k){var p=D.pitch[k],on=k==='ST',r=4+Math.sqrt(p.n)/5;
+    s+='<circle cx="'+f.X(p.hb)+'" cy="'+f.Y(p.ivb)+'" r="'+r.toFixed(1)+'" fill="'+p.col+'" stroke="'+(on?'#231F1B':'#FFFFFF')+'" stroke-width="'+(on?3:2)+'"/>';
+    var rt=f.X(p.hb)>W-90; s+='<text x="'+(rt?f.X(p.hb)-r-4:f.X(p.hb)+r+4)+'" text-anchor="'+(rt?'end':'start')+'" y="'+(f.Y(p.ivb)+4)+'" font-size="11" font-weight="'+(on?800:600)+'" fill="#231F1B">'+p.name+'</text>'});
+  return s+'</svg>';
+}
+function releaseSVG(){
+  var W=300,H=240,P={l:40,r:12,t:12,b:40};
+  var f=frame(W,H,P,[2.3,2.9],[5.4,5.9],[2.3,2.5,2.7,2.9],[5.4,5.5,5.6,5.7,5.8,5.9],'Release side (ft, catcher\'s view)','Release height (ft)');
+  var s='<svg class="v2-svg" style="max-width:360px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Average release point of each pitch">'+f.s;
+  ORDER.forEach(function(k){var p=D.pitch[k],on=k==='ST';
+    s+='<circle cx="'+f.X(p.rx)+'" cy="'+f.Y(p.rz)+'" r="'+(on?8:6)+'" fill="'+p.col+'" stroke="'+(on?'#231F1B':'#FFFFFF')+'" stroke-width="'+(on?3:2)+'"/>'});
+  return s+'</svg>';
+}
+function tunnelSVG(){ // illustrative: no numbers, no data
+  var W=560,H=200;
+  var s='<svg class="v2-svg" style="max-width:420px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Illustrative layout of two flight paths from release to plate; not data">';
+  s+='<line x1="20" x2="540" y1="170" y2="170" stroke="#ECE8E0"/>';
+  s+='<line x1="360" x2="360" y1="20" y2="175" stroke="#7B7266" stroke-dasharray="3 4"/><text x="364" y="30" font-size="11" fill="#7B7266">decision point</text>';
+  s+='<path d="M30 60 C 200 62, 360 70, 530 82" fill="none" stroke="#D55E00" stroke-width="2.5" stroke-dasharray="6 5"/>';
+  s+='<path d="M30 60 C 200 64, 360 78, 530 140" fill="none" stroke="#56B4E9" stroke-width="2.5" stroke-dasharray="6 5"/>';
+  s+='<text x="30" y="50" font-size="11" fill="#5B5347">release</text><text x="530" y="76" font-size="11" fill="#5B5347" text-anchor="end">four-seam</text><text x="530" y="156" font-size="11" fill="#5B5347" text-anchor="end">sweeper</text>';
+  s+='<line x1="360" x2="360" y1="71" y2="79" stroke="#231F1B" stroke-width="2"/><text x="368" y="92" font-size="11" font-weight="800" fill="#231F1B">gap: ? in</text>';
+  return s+'</svg>';
+}
+function tabWorks(){
+  var h='<div class="v2-grid">';
+  h+='<section class="v2-card"><h3>Where it sits in his arsenal '+realTag(n0(D.pitches)+' pitches')+'</h3><p class="v2-cap">Average ride and run of each pitch, 2026. Dot size follows pitch count; the outlined dot is the open pitch.</p>'+movementSVG();
+  h+='<p class="st-lede">The sweeper sits <b>'+f1(FF.ivb-ST.ivb)+' in</b> below his four-seam in ride and <b>'+f1(FF.hb-ST.hb)+' in</b> to the glove side of it in run, <b>'+f1(FF.velo-ST.velo)+' mph</b> slower.</p>';
+  h+=showMath({formula:'Ride = pfx_z × 12, run = pfx_x × 12 (inches, catcher\'s view; for a left-hander positive run is arm side). Differences = four-seam average − sweeper average.',constants:[['Pitches',ORDER.map(function(k){return D.pitch[k].name+' '+n0(D.pitch[k].n)}).join(' · ')]],steps:['Ride: '+f1(FF.ivb)+' − ('+f1(ST.ivb)+') = '+f1(FF.ivb-ST.ivb)+' in.','Run: '+f1(FF.hb)+' − ('+f1(ST.hb)+') = '+f1(FF.hb-ST.hb)+' in.','Speed: '+f1(FF.velo)+' − '+f1(ST.velo)+' = '+f1(FF.velo-ST.velo)+' mph.'],baseline:'his own four-seam'});
+  h+='</section><div class="v2-stack">';
+  h+='<section class="v2-card"><h3>Release points '+realTag()+'</h3><p class="v2-cap">Average release of each pitch. Zoomed: the whole frame is 0.6 ft wide.</p>'+releaseSVG()+'<p class="st-lede">Sweeper release sits <b>'+f2(ST.rx-FF.rx)+' ft</b> wider and <b>'+f2(FF.rz-ST.rz)+' ft</b> lower than his four-seam.</p></section>';
+  h+='<section class="v2-card ill-box grow"><h3>Tunnel with the four-seam '+ILL+'</h3><p class="v2-cap">Planned: the two flight paths from release to the plate and how far apart they are where a hitter must decide. We do not store pitch paths yet, so no figure is shown.</p>'+tunnelSVG()+'</section>';
+  h+='</div></div>';
+
+  h+='<div class="v2-grid eq">';
+  h+='<section class="v2-card"><h3>What sets it up '+realTag(n0(ST.n)+' sweepers')+'</h3><p class="v2-cap">Whiffs per swing on the sweeper by the pitch thrown just before it in the same at-bat. Tick: his season figure ('+pc(ST.whiff)+').</p>';
+  h+='<div class="psd-band head"><span>Pitch before</span><span>Whiffs per swing</span><span>Swings · CSW</span></div>';
+  D.prev.forEach(function(p){ h+=bandRow(p[0],p[3],80,ST.whiff,p[2]+' · '+pc(p[4]),p[2]<THIN_SW) });
+  h+='<p class="st-lede">Right after a four-seam the sweeper drew <b>'+pc(afterFF[3])+'</b> whiffs per swing ('+afterFF[2]+' swings), against <b>'+pc(afterST[3])+'</b> right after another sweeper ('+afterST[2]+' swings).</p>';
+  h+=showMath(RULES[3].ev)+'</section>';
+  h+='<section class="v2-card"><h3>What it sets up '+realTag(n0(FF.n)+' four-seams')+'</h3><p class="v2-cap">Whiffs per swing on the four-seam by the pitch before it. Tick: his four-seam season figure ('+pc(FF.whiff)+').</p>';
+  h+='<div class="psd-band head"><span>Pitch before</span><span>Whiffs per swing</span><span>Swings</span></div>';
+  D.ffAfter.forEach(function(p){ h+=bandRow(p[0],p[3],80,FF.whiff,String(p[2]),p[2]<THIN_SW) });
+  h+='<p class="st-lede">After a sweeper his four-seam drew <b>'+pc(D.ffAfter[0][3])+'</b> whiffs per swing ('+D.ffAfter[0][2]+' swings); his four-seam overall, <b>'+pc(FF.whiff)+'</b>.</p>';
+  h+=showMath({formula:'Same as the card on the left, for four-seams.',constants:[],steps:D.ffAfter.map(function(p){return p[0]+': '+p[1]+' four-seams, '+p[2]+' swings, '+pc(p[3])+'.'}),baseline:'his four-seam overall'});
+  h+='</section></div>';
+  return h;
+}
+
+/* ---------- 3 When he throws it ---------- */
+function tabWhen(){
+  var h='<div class="v2-grid">';
+  h+='<section class="v2-card"><h3>By count '+realTag(n0(D.pitches)+' pitches')+'</h3><p class="v2-cap">Big number: share of his pitches in that count that were sweepers. Small: whiffs per swing on it, and swings. Fill deepens with use. Dashed grey: under '+THIN_SW+' swings.</p>';
+  h+='<div class="ct-grid"><div class="hd"></div><div class="hd">0 strikes</div><div class="hd">1 strike</div><div class="hd">2 strikes</div>';
+  [0,1,2,3].forEach(function(b){ h+='<div class="hd">'+b+' ball'+(b===1?'':'s')+'</div>';
+    [0,1,2].forEach(function(s){var c=D.counts[b+'-'+s],thin=c[3]<THIN_SW,u=c[2];
+      var bg=u>=50?'var(--orange)':u>=35?'var(--orangeBorder)':u>=15?'var(--orangeTint)':'var(--card)';
+      h+='<div class="ct-cell'+(thin?' thin':'')+(u>=50?' hot':'')+'" style="background:'+bg+'" title="'+b+'-'+s+'"><b>'+pc(u)+'</b><small>'+(c[4]==null?'no swings':pc(c[4])+' whiffs')+'</small><em>'+c[3]+' sw'+(thin?' · thin':'')+'</em></div>'})});
+  h+='</div>';
+  h+='<p class="st-lede">He leaned on it most at <b>0-2</b> ('+pc(cnt02[2])+' of '+cnt02[0]+' pitches) and <b>1-2</b> ('+pc(D.counts['1-2'][2])+'). Its best whiff count was <b>0-0</b> ('+pc(c00[4])+' on '+c00[3]+' swings), where he threw it '+pc(c00[2])+' of the time.</p>';
+  h+='<div class="psd-legend"><span><i style="border-radius:2px;background:#FFFFFF;border:1px solid #ECE8E0"></i>under 15%</span><span><i style="border-radius:2px;background:#FFF4EF"></i>15–34%</span><span><i style="border-radius:2px;background:#F2D8CC"></i>35–49%</span><span><i style="border-radius:2px;background:#FF5722"></i>50%+</span></div>';
+  h+=showMath({formula:'Usage = sweepers / all his pitches in the count. Whiffs per swing as on How good.',constants:[['Thin gate',THIN_SW+' swings']],steps:[],baseline:'his own overall usage ('+pc(ST.use)+') and whiffs ('+pc(ST.whiff)+')',table:{head:['Count','Pitches','Sweepers','Usage','Swings','Whiffs/swing'],rows:Object.keys(D.counts).map(function(k){var c=D.counts[k];return [k,c[0],c[1],pc(c[2]),c[3],c[4]==null?'—':pc(c[4])]}),thin:Object.keys(D.counts).map(function(k){return D.counts[k][3]<THIN_SW})}});
+  h+='</section><div class="v2-stack">';
+  function block(title,rows,cap){
+    var s='<section class="v2-card"><h3>'+title+' '+realTag()+'</h3><p class="v2-cap">'+cap+'</p><div class="psd-band head"><span></span><span>Usage (bar) · whiffs</span><span>Whiffs · swings</span></div>';
+    rows.forEach(function(r){ s+=bandRow(r[0],r[3],70,ST.use,pc(r[5])+' · '+r[4]+' sw',r[4]<THIN_SW) });
+    return s;
+  }
+  var L=D.hand[0],Rh=D.hand[1];
+  h+=block('Hitter hand',D.hand,'Bar: share of pitches that were sweepers. Tick: his overall usage ('+pc(ST.use)+').')+'<p class="st-lede">Against left-handed hitters he threw it <b>'+pc(L[3])+'</b> of the time for <b>'+pc(L[5])+'</b> whiffs ('+L[4]+' swings); against right-handed hitters <b>'+pc(Rh[3])+'</b> and <b>'+pc(Rh[5])+'</b> ('+Rh[4]+' swings).</p>'+showMath({formula:'Usage and whiffs per swing split by the batter\'s side (stand).',constants:[],steps:D.hand.map(function(r){return r[0]+': '+r[2]+' of '+r[1]+' pitches; '+r[4]+' swings; xwOBA on contact '+d3(r[7])+' ('+r[6]+' balls in play).'}),baseline:'his overall'})+'</section>';
+  h+=block('Runners',D.bases,'Same reading as above.')+showMath({formula:'Base state from on_1b / on_2b / on_3b at the pitch.',constants:[],steps:D.bases.map(function(r){return r[0]+': '+r[2]+' of '+r[1]+', '+r[4]+' swings, '+pc(r[5])+'.'}),baseline:'his overall'})+'</section>';
+  h+=block('Times through the order',D.tto,'Greyed: under '+THIN_SW+' swings.')+showMath(RULES[2].ev)+'</section>';
+  h+='<section class="v2-card"><h3>Hitter type</h3><p class="v2-empty">Needs a hitter-profile table (e.g. chase-prone vs patient, power vs contact) that we do not have yet. Nothing is estimated in its place.</p></section>';
+  h+='</div></div>';
+  return h;
+}
+
+/* ---------- 4 This season ---------- */
+function tabSeason(){
+  var m=D.months, lab=m.map(function(x){return x[0]}), thin=m.map(function(x){return x[6]<THIN_SW});
+  var y=D.y2025;
+  var h='<section class="v2-card"><h3>Month by month '+realTag(n0(ST.n)+' sweepers, 7 months')+'</h3><p class="v2-cap">Orange: his month. Dashed: his 2025 season figure. Hollow grey: under '+THIN_SW+' swings that month (March was one start).</p>';
+  h+='<p class="st-lede">April to September: usage '+pc(mApr[3])+' → '+pc(mSep[3])+' ('+sg(mSep[3]-mApr[3])+' pts), speed '+f1(mApr[4])+' → '+f1(mSep[4])+' mph ('+sg(mSep[4]-mApr[4])+'), run '+f1(mApr[5])+' → '+f1(mSep[5])+' in ('+sg(mSep[5]-mApr[5])+'), whiffs per swing '+pc(mApr[7])+' → '+pc(mSep[7])+' ('+sg(mSep[7]-mApr[7])+' pts). Peak usage: July, '+pc(m[4][3])+'.</p>';
+  h+='<div class="st-months">';
+  h+='<div><b>Usage (% of his pitches)</b>'+monthLine(lab,m.map(function(x){return x[3]}),m.map(function(){return false}),null,function(v){return v.toFixed(0)+'%'},'Usage')+'</div>';
+  h+='<div><b>Speed (mph)</b>'+monthLine(lab,m.map(function(x){return x[4]}),thin,y.velo,function(v){return v.toFixed(1)},'Speed')+'</div>';
+  h+='<div><b>Run (in, glove side is negative)</b>'+monthLine(lab,m.map(function(x){return x[5]}),thin,y.hb,function(v){return v.toFixed(1)},'Run')+'</div>';
+  h+='<div><b>Whiffs per swing</b>'+monthLine(lab,m.map(function(x){return x[7]}),thin,y.whiff,function(v){return v.toFixed(0)+'%'},'Whiffs per swing')+'</div>';
+  h+='</div><div class="psd-legend"><span><i style="background:#FF5722"></i>his month</span><span><i class="st-dash"></i>his 2025 season</span><span><i style="background:#FFFFFF;border:2px solid #9A9083"></i>thin month</span><span>One month is a small sample: these lines describe each month and are not a standalone form alert.</span></div>';
+  h+=showMath({formula:'Each month: his sweeper average speed and run, usage = sweepers / all his pitches, whiffs per swing. 2025 line = his 2025 regular-season sweeper.',constants:[['Month gate',THIN_SW+' swings'],['2025 sweeper',n0(y.n)+' pitches, '+f1(y.velo)+' mph, run '+f1(y.hb)+' in, '+pc(y.whiff)+' whiffs on '+y.sw+' swings']],steps:[],baseline:'his April, and his 2025 season',table:{head:['Month','Games','All pitches','Sweepers','Usage','mph','Run in','Swings','Whiffs','FF mph'],rows:m.map(function(x){return [x[0],x[9],x[1],x[2],pc(x[3]),f1(x[4]),f1(x[5]),x[6],pc(x[7]),f1(x[8])]}),thin:thin}});
+  h+='</section>';
+  h+='<section class="v2-card"><h3>Against 2025 '+realTag('2025 + 2026 RS')+'</h3><div class="psd-scroll"><table class="psd-table"><thead><tr><th>Season</th><th>Sweepers</th><th>mph</th><th>Ride</th><th>Run</th><th>Ext ft</th><th>Swings</th><th>Whiffs</th></tr></thead><tbody>'+
+    '<tr><td>2025</td><td>'+n0(y.n)+'</td><td>'+f1(y.velo)+'</td><td>'+f1(y.ivb)+'</td><td>'+f1(y.hb)+'</td><td>'+f2(y.ext)+'</td><td>'+y.sw+'</td><td>'+pc(y.whiff)+'</td></tr>'+
+    '<tr class="his"><td>2026</td><td>'+n0(ST.n)+'</td><td>'+f1(ST.velo)+'</td><td>'+f1(ST.ivb)+'</td><td>'+f1(ST.hb)+'</td><td>'+f2(ST.ext)+'</td><td>'+ST.sw+'</td><td>'+pc(ST.whiff)+'</td></tr></tbody></table></div>';
+  h+='<p class="psd-note">In 2025 he also threw '+y.slN+' pitches tagged as a separate slider (SL); in 2026 every one is tagged sweeper. Movement is unaffected by the 2026 plate-coordinate change (CLAUDE.md §10.3); no location is compared across seasons here.</p></section>';
+  return h;
+}
+
+/* ---------- 5 Coming up ---------- */
+function tabUp(){
+  var h='<section class="v2-card"><h3>Minor-league record '+realTag('pitch_events_milb')+'</h3><p class="v2-empty">'+D.milb2026+' minor-league pitches on record for him in '+D.season+' (no rehab or option assignment in our data). There is no before-and-after to draw for this pitch. Nothing is estimated in its place.</p></section>';
+  // illustrative layout for a pitcher who did move levels
+  var W=640,H=230;
+  var s='<svg class="v2-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Illustrative layout: a pitch\'s whiffs per swing level by level; not data">';
+  var levels=['AA','AAA','MLB (first 30 days)','MLB (since)'];
+  levels.forEach(function(l,i){var y=34+i*48;
+    s+='<text x="0" y="'+(y+4)+'" font-size="12" font-weight="700" fill="#5B5347">'+l+'</text>';
+    s+='<line x1="170" x2="620" y1="'+y+'" y2="'+y+'" stroke="#F5F2EB" stroke-width="2"/>';
+    var a=230+i*40, b=300+((i*53)%90);
+    s+='<line x1="'+a+'" x2="'+b+'" y1="'+y+'" y2="'+y+'" stroke="#E2DDD3" stroke-width="2"/>';
+    s+='<circle cx="'+a+'" cy="'+y+'" r="7" fill="#FFFFFF" stroke="#B5AC9D" stroke-width="2"/>';
+    s+='<circle cx="'+b+'" cy="'+y+'" r="8" fill="'+(i===2?'#9A9083':'#FF5722')+'" stroke="#FFFFFF" stroke-width="2"/>';
+    s+='<text x="'+(b+14)+'" y="'+(y+4)+'" font-size="11" fill="#7B7266">'+(i===2?'thin · n swings':'his · level group')+'</text>'});
+  s+='<line x1="170" x2="620" y1="'+(H-14)+'" y2="'+(H-14)+'" stroke="#ECE8E0"/><text x="170" y="'+(H-2)+'" font-size="11" fill="#7B7266">fewer whiffs</text><text x="620" y="'+(H-2)+'" font-size="11" fill="#7B7266" text-anchor="end">more whiffs</text>';
+  s+='</svg>';
+  h+='<section class="v2-card ill-box"><h3>What this tab shows for a pitcher who moved levels '+ILL+'</h3><p class="v2-cap">One dumbbell per level: hollow stone is the same-shape group at that level, solid is him. The call-up splits into his first 30 days and since. Positions here are drawn by hand, not computed.</p>'+s+
+    '<p class="psd-note">Template sentence once data exists: "At AAA his [pitch] drew [x]% whiffs per swing on [n] swings; in his first 30 MLB days, [y]% on [m] swings (R = [r])."</p></section>';
+  return h;
+}
+
+/* ---------- 6 Holding it back ---------- */
+function tabHold(){
+  var h='<section class="psd-card"><span class="st-kick">The question</span><p class="st-big">Is anything in the data keeping its results down?</p>';
+  h+='<p class="st-lede">'+fired+' of '+RULES.length+' checks fired; 1 could not be run. On the headline measure his sweeper ran <b>'+sg(ST.whiff-D.lhpWhiff)+' pts</b> ahead of left-handed sweepers and <b>'+sg(ST.whiff-D.twinsPool.whiff)+' pts</b> ahead of its same-shape group, so there is <b>no overall shortfall to explain</b>. The checks that fired describe where it was less effective, not why it trails.</p>';
+  h+='<div class="psd-legend"><span><i style="border-radius:2px;background:#D4533B"></i>Critical: R ≥ 0.5</span><span><i style="border-radius:2px;background:#3F7CC4"></i>Analytical: 0.2 ≤ R &lt; 0.5</span><span><i style="border-radius:2px;background:#B5AC9D"></i>Routine: context</span><span>Severity is how settled the sample is, not good or bad.</span></div></section>';
+  h+='<div class="v2-stack">';
+  RULES.forEach(function(r){
+    var sv=r.r==null?['rout','Routine']:r.state==='no'?['rout','Routine']:sev(r.r);
+    var bar=sv[0]==='crit'?'#D4533B':sv[0]==='ana'?'#3F7CC4':'#B5AC9D';
+    var st=r.state==='yes'?'<span class="fired yes">Fired</span>':r.state==='no'?'<span class="fired">Did not fire</span>':r.state==='cant'?'<span class="fired cant">Can\'t check yet</span>':'<span class="fired">Note</span>';
+    h+='<div class="ev-rule"><i style="background:'+(r.state==='no'||r.state==='cant'?'#E2DDD3':bar)+'"></i><div><div class="ev-head"><b>'+r.k+'</b>'+st+(r.state==='yes'?'<span class="sev '+sv[0]+'">'+sv[1]+(r.r!=null&&r.r<1?' · R '+f2(r.r):'')+'</span>':'')+(r.state==='cant'?ILL:realTag())+'</div><p>'+r.text+'</p>'+showMath(r.ev)+'</div></div>';
+  });
+  h+='</div>';
+  // empty-state example
+  h+='<section class="v2-card"><h3>Empty state, as the live page would show it</h3><p class="v2-cap">The layout when no check fires (shown here as an example; it is the state for a pitch whose results trail its shape with every check passing).</p>'+
+    '<p class="v2-empty">Nothing in the data explains a gap. Release, extension, sequencing, counts, order and sample were all checked against the same-shape group and none passed its line. Command, deception or chance can open a gap that these numbers do not see.</p></section>';
+  return h;
+}
+
+/* ---------- 7 Fantasy ---------- */
+function tabFantasy(){
+  var W=420,H=170,max=D.ks.ST[0];
+  var s='<svg class="v2-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Strikeouts by the pitch that ended them">';
+  ORDER.forEach(function(k,i){var y=14+i*38,w=(D.ks[k][0]/max)*300,p=D.pitch[k];
+    s+='<text x="0" y="'+(y+13)+'" font-size="12" font-weight="700" fill="#5B5347">'+p.name+'</text>';
+    s+='<rect x="96" y="'+(y+2)+'" width="300" height="14" rx="2" fill="#F5F2EB"/><rect x="96" y="'+(y+2)+'" width="'+w.toFixed(1)+'" height="14" rx="2" fill="'+(k==='ST'?'#FF5722':'#B5AC9D')+'"/>';
+    s+='<text x="'+(100+w)+'" y="'+(y+13)+'" font-size="12" font-weight="800" fill="#231F1B" '+(w>260?'text-anchor="end" dx="-8" fill="#231F1B"':'')+'>'+D.ks[k][0]+'</text>'});
+  s+='</svg>';
+  var stK=D.ks.ST;
+  var h='<div class="v2-grid">';
+  h+='<section class="v2-card"><h3>Strikeouts by finishing pitch '+realTag(kTot+' strikeouts')+'</h3><p class="v2-cap">The pitch that ended each strikeout, 2026 regular season.</p>'+s;
+  h+='<p class="st-lede"><b>'+stK[0]+' of his '+kTot+'</b> strikeouts ('+pc(100*stK[0]/kTot)+') ended on the sweeper. Of the '+stK[1]+' plate appearances that ended on a sweeper, '+stK[0]+' were strikeouts ('+pc(100*stK[0]/stK[1])+').</p>';
+  h+=showMath({formula:'Count of plate appearances whose last pitch was this type and whose event was a strikeout.',constants:[],steps:ORDER.map(function(k){return D.pitch[k].name+': '+D.ks[k][0]+' strikeouts of '+D.ks[k][1]+' plate appearances ending on it.'}),baseline:'his strikeouts on every pitch'});
+  h+='</section>';
+  h+='<section class="v2-card"><h3>Two-strike use '+realTag()+'</h3><p class="v2-cap">Share of his two-strike pitches that were sweepers, by count.</p><div class="psd-band head"><span>Count</span><span>Usage</span><span>Whiffs · swings</span></div>';
+  ['0-2','1-2','2-2','3-2'].forEach(function(c){var x=D.counts[c]; h+=bandRow(c,x[2],70,ST.use,pc(x[4])+' · '+x[3]+' sw',x[3]<THIN_SW)});
+  h+='<p class="psd-note">Fantasy facts live only in this tab (DESIGN_SYSTEM §9). These describe 2026; nothing here looks forward.</p></section></div>';
+  return h;
+}
+
+var RENDER={good:tabGood,works:tabWorks,when:tabWhen,season:tabSeason,up:tabUp,hold:tabHold,fantasy:tabFantasy};
+
+function render(){
+  renderTabs(); renderChips(); renderHero();
+  var t=TABS.filter(function(x){return x.id===state.tab})[0], p=D.pitch[state.pitch];
+  $('lead').innerHTML='<b>The question:</b> '+t.q(p);
+  $('chipNote').innerHTML = state.pitch!=='ST' && state.tab!=='good' ? '<p class="chip-note">This mockup carries the full story for the sweeper only. The banner and How good update for the '+p.name.toLowerCase()+'; the other tabs below still show the sweeper.</p>' : '';
+  $('panel').innerHTML='<div class="v2" style="gap:16px">'+RENDER[state.tab]()+'</div>';
+  var nx=NEXT[state.tab];
+  $('next').innerHTML='<span>Next: '+nx[0]+'<small>'+nx[1]+'</small></span><i>→</i>';
+}
+$('next').onclick=function(){ var i=TABS.map(function(t){return t.id}).indexOf(state.tab); state.tab=TABS[(i+1)%TABS.length].id; render(); window.scrollTo({top:document.querySelector('.pst-wrap').offsetTop-60,behavior:'smooth'}) };
+
+/* 390px preview: the same file in an iframe, so the real @media rules apply */
+if(location.search.indexOf('frame=1')>=0){ document.documentElement.className+=' inframe' }
+$('phoneBtn').onclick=function(){ var w=$('phone'); if(!w.classList.contains('on')){ $('phoneFrame').src=location.pathname.split('/').pop()+'?frame=1' } w.classList.toggle('on'); this.textContent=w.classList.contains('on')?'Close 390px preview':'Preview at 390px' };
+$('phone').onclick=function(e){ if(e.target===this){ this.classList.remove('on'); $('phoneBtn').textContent='Preview at 390px' } };
+
+render();
+</script>
+</body>
+</html>

@@ -99,3 +99,16 @@ archived — it is composed directly into the new game preview page.
   Scout Report's panels for one club on the team page; dropped because the
   team page is its own product, not a copy of the Scout Report. The panels it
   imported are still exported from `components/scout/*`.
+- `pitching-lab/` - added 2026-12-27. The previous Pitching Lab player shell
+  (`LabShellOld.tsx`), tabbed views (`OverviewView.tsx`, `StatcastOldPage.tsx`,
+  `ArsenalOldPage.tsx`, `ArsenalLegacy.tsx`, `LocationOldPage.tsx`,
+  `LocationLegacy.tsx`, `SetupOldPage.tsx`, `SequencingOldPage.tsx`,
+  `H2HOldPage.tsx`, `TrendsOldPage.tsx`, `SimilarOldPage.tsx`), retired tabs
+  (`StuffOldPage.tsx`, `OverlayOldPage.tsx`, `OverlayLegacy.tsx`,
+  `LevelsOldPage.tsx`), and earlier Profile v2 sub-views (`MonthsOldPage.tsx`,
+  `PitchesOldPage.tsx`). Replaced by the new ProfileHeader + LabRail views
+  promoted directly to the canonical `/mlb/lab/pitching-lab/[playerId]/*`
+  routes. Shared components (`PitchingDashboard`, `ArsenalDashboard`,
+  `LocationDashboard`, `MatchupLab`, `SequenceLab`, `TrendLab`, `LabLevelBar`,
+  `OverlayExplorer`, `MonthsView`, `PitchesView`) remain in place because they
+  are still imported by `lab-profile/*`, Batting Lab, or Scout Report.

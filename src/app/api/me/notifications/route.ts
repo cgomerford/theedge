@@ -30,6 +30,12 @@ const hash = (t: string) => {
 
 const sgn = (n: number, d = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}`
 
+const NOTIF_CACHE_MS = 2 * 60_000
+const gNotif = globalThis as typeof globalThis & {
+  __x9NotifCache?: Map<string, { items: HeaderNotice[]; until: number }>
+}
+const NOTIF_CACHE = (gNotif.__x9NotifCache ??= new Map())
+
 export async function GET() {
   const sub = await getCurrentSubscriber()
   if (!sub) {
@@ -37,12 +43,18 @@ export async function GET() {
   }
 
   try {
+    const isPro = await isProViewer()
+    const cacheKey = `${sub.id}:${isPro ? 'p' : 'f'}:${sub.teams.join(',')}`
+    const hit = NOTIF_CACHE.get(cacheKey)
+    if (hit && Date.now() < hit.until) {
+      return NextResponse.json({ items: hit.items }, { headers: { 'Cache-Control': 'private, max-age=60' } })
+    }
+
     const sinceAlerts = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10)
     const db = createAdminClient()
 
-    const [follows, isPro, alertRes] = await Promise.all([
+    const [follows, alertRes] = await Promise.all([
       getPlayerFollows(sub.id),
-      isProViewer(),
       db
         .from('watch_alerts')
         .select('id, player_id, computed_date, pitch_type, signal, baseline_value, recent_value, delta, n_recent, n_baseline, detail')
@@ -130,9 +142,15 @@ export async function GET() {
     }
 
     items.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+    const trimmed = items.slice(0, 20)
+    if (NOTIF_CACHE.size > 200) {
+      const oldest = NOTIF_CACHE.keys().next().value
+      if (oldest) NOTIF_CACHE.delete(oldest)
+    }
+    NOTIF_CACHE.set(cacheKey, { items: trimmed, until: Date.now() + NOTIF_CACHE_MS })
 
     return NextResponse.json(
-      { items: items.slice(0, 20) },
+      { items: trimmed },
       { headers: { 'Cache-Control': 'private, max-age=60' } }
     )
   } catch (e) {

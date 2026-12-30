@@ -386,7 +386,7 @@ export function MovementReadout({ L, shapes, sel, onPick }: { L: LogSummary; sha
       <ul className="pd-mvlist">
         {L.types.map(z => (
           <li key={z.code}><button onClick={() => onPick(z.code)} className={z.n < THIN_PITCHES ? 'thin' : ''}>
-            <SpinBall code={z.code} spin={{ rpm: z.spin, ivb: z.ivb, hb: z.hb }} size={24} />
+            <SpinBall code={z.code} spin={{ rpm: z.spin, ivb: z.ivb, hb: z.hb, spinAxis: z.spinAxis }} size={34} />
             <span className="nm">{z.name}{z.n < THIN_PITCHES && <span className="pd-tag">n {z.n}</span>}</span>
             <span className="u">{pct(z.usage, 0)}</span>
           </button></li>
@@ -406,7 +406,7 @@ export function MovementReadout({ L, shapes, sel, onPick }: { L: LogSummary; sha
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <SpinBall code={t.code} spin={{ rpm: t.spin, ivb: t.ivb, hb: t.hb }} size={56} showAxis />
+        <SpinBall code={t.code} spin={{ rpm: t.spin, ivb: t.ivb, hb: t.hb, spinAxis: t.spinAxis }} size={56} showAxis />
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 800 }}>{t.name}</div>
           <div style={{ fontSize: 12, color: C.faint }}>{t.n.toLocaleString()} pitches · {pct(t.usage)} of his total</div>
@@ -427,7 +427,7 @@ export function MovementReadout({ L, shapes, sel, onPick }: { L: LogSummary; sha
 
 /* ------------------------------------------------------------------ pitch table */
 type SortKey = 'name' | 'n' | 'usage' | 'velo' | 'ivb' | 'hb' | 'whiff' | 'csw' | 'xwoba' | 'rv'
-function PitchTable({ L, rv, prevOf, sel, onPick, showDelta }: { L: LogSummary; rv: Record<string, number | null>; prevOf: (c: string) => PitchSummary | null; sel: string | null; onPick: (c: string) => void; showDelta: boolean }) {
+export function PitchTable({ L, rv, prevOf, sel, onPick, showDelta }: { L: LogSummary; rv: Record<string, number | null>; prevOf: (c: string) => PitchSummary | null; sel: string | null; onPick: (c: string) => void; showDelta: boolean }) {
   const [key, setKey] = useState<SortKey>('n')
   const [dir, setDir] = useState<1 | -1>(-1)
   const rows = useMemo(() => {
@@ -483,7 +483,7 @@ function PitchTable({ L, rv, prevOf, sel, onPick, showDelta }: { L: LogSummary; 
 }
 
 /* ------------------------------------------------------------------ panels */
-function Fingerprint({ L, pool, sel, onPick }: { L: LogSummary; pool: LeagueShape['hands']['R'] | null; sel: string | null; onPick: (c: string) => void }) {
+export function Fingerprint({ L, pool, sel, onPick }: { L: LogSummary; pool: LeagueShape['hands']['R'] | null; sel: string | null; onPick: (c: string) => void }) {
   const hand = L.throws === 'R' ? 'right' : 'left'
   const q = <p className="pd-q"><b style={{ color: C.ink }}>The question:</b> how far from typical is each pitch’s speed and shape?</p>
   if (!pool) return <>{q}<div className="pd-empty">League shapes are loading or unavailable.</div></>
@@ -521,7 +521,7 @@ function Fingerprint({ L, pool, sel, onPick }: { L: LogSummary; pool: LeagueShap
   )
 }
 
-function Ladder({ L, sel, two }: { L: LogSummary; sel: string | null; two: boolean }) {
+export function Ladder({ L, sel, two }: { L: LogSummary; sel: string | null; two: boolean }) {
   const nameOf = (c: string) => L.types.find(t => t.code === c)?.name ?? c
   return (
     <>
@@ -556,7 +556,7 @@ function Ladder({ L, sel, two }: { L: LogSummary; sel: string | null; two: boole
   )
 }
 
-function Hands({ L, sel, onPick }: { L: LogSummary; sel: string | null; onPick: (c: string) => void }) {
+export function Hands({ L, sel, onPick }: { L: LogSummary; sel: string | null; onPick: (c: string) => void }) {
   const rows = L.types.filter(t => t.n >= THIN_PITCHES)
   const max = Math.max(0.01, ...rows.flatMap(t => [t.usageL, t.usageR]))
   return (
@@ -578,7 +578,7 @@ function Hands({ L, sel, onPick }: { L: LogSummary; sel: string | null; onPick: 
   )
 }
 
-function Velo({ L, P, season, wide = false }: { L: LogSummary; P: LogSummary | null; season: number; wide?: boolean }) {
+export function Velo({ L, P, season, wide = false }: { L: LogSummary; P: LogSummary | null; season: number; wide?: boolean }) {
   const g = L.veloGames
   const pg = P && P.primary === L.primary ? P.veloGames : []
   const name = L.types.find(t => t.code === L.primary)?.name ?? 'Fastball'

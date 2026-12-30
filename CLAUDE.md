@@ -189,7 +189,6 @@ Live fan-out to external APIs during page render was the root cause of every per
 
 ## 9. Open items / active bugs
 
-- **VM `watch_alerts` lacks `detail` and `transaction_id`** (found 2026-12-18): `supabase/migrations/20261124120000_watch_alerts_detail.sql` was never applied, so My x9Lab watch alerts load empty and log `column watch_alerts.detail does not exist`. Applying it writes to production: do it only with George's go-ahead.
 
 - Finish cleanup of dead variables in `src/app/mlb/[slug]/page.tsx` (pending removal of ~190-line hot-streaks/`scoutInputs` block after a fresh paste of lines ~600–790).
 - Move remaining live-fetched game-page data (Savant CSVs, MLB Stats API calls) into nightly precompute crons — temporary stubs are currently in place.
@@ -221,6 +220,7 @@ These guardrails apply to every UI and data change from Phase 1 onward. They add
 ### 10.3 2026 Statcast coordinate hygiene
 - The 2026 Savant `plate_x` / `plate_z` reference point is reported to move from the **front of the plate (through 2025)** to the **middle of the plate (2026, for ABS)**. **This is unverified in our data.** Before writing any normalization, confirm it from a live Savant pull (compare 2025 vs 2026 `plate_z` distributions against `sz_top`/`sz_bot`, and compare `zone` assignments) and record the size of the offset.
 - Every multi-year location comparison (heatmaps, zone grids, year-over-year shape) must normalize to one reference and show a visible flag that the season boundary was adjusted. Single-season views need no change.
+- **Checked 2026-12-23** (3 games, against the flight path): Savant `plate_x`/`plate_z` are at the **front** of the plate in 2025 and at the **middle** in 2026; the MLB game feed's `pX`/`pZ` stay at the front in both years. The vertical offset is 0.07 to 0.085 ft (about 1 inch). Multi-year location views are still not normalised.
 
 ### 10.4 Statistical integrity
 - **Never fire a standalone form alert on slow-stabilizing surface stats:** 15-game SLG, OPS, AVG, MiLB ERA (or similar small-window results).

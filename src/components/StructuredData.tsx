@@ -137,6 +137,22 @@ export function SportsEventSchema({
   )
 }
 
+/** A free game played in the browser (/called-shot). Only facts the page shows: no ratings, because there are none. */
+export function VideoGameSchema({ name, description, path, image }: { name: string; description: string; path: string; image: string }) {
+  return (
+    <JsonLd
+      data={{
+        '@context': 'https://schema.org',
+        '@type': ['VideoGame', 'WebApplication'],
+        name, description, url: SITE_URL + path, image: SITE_URL + image,
+        applicationCategory: 'GameApplication', operatingSystem: 'Any', gamePlatform: 'Web browser', genre: ['Sports', 'Daily puzzle'], playMode: 'SinglePlayer', inLanguage: 'en', isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+      }}
+    />
+  )
+}
+
 export function FAQSchema({ items }: { items: { question: string; answer: string }[] }) {
   return (
     <JsonLd

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Win Probability Control | The Edge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.35.2/plotly-basic.min.js"></script>
+<style>
+  /* Tokens from DESIGN_SYSTEM.md section 0. One font only: Red Hat Display. Hairline borders, no shadows, no gradients. */
+  :root{--cream:#FAF8F3;--card:#fff;--sand:#F5F2EB;--soft:#F4F1EA;--line:#ECE8E0;--lineStrong:#E2DDD3;--ink:#231F1B;--body:#5B5347;--mute:#7B7266;--faint:#9A9083;
+    --orange:#FF5722;--orangeText:#C83B0E;--orangeTint:#FFF4EF;--orangeBorder:#F2D8CC;--blue:#3F7CC4;--blueText:#245A99;--blueTint:#EAF2FB;--stone:#B5AC9D;
+    --good:#1D9E75;--goodText:#137959;--bad:#D4533B;--badText:#9E3119;--yellow:#FDE047}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--cream);color:var(--body);font-family:'Red Hat Display',system-ui,sans-serif;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1800px;margin:0 auto;padding:32px}
+  h1,h2,h3,b,strong,th,button,select,input{font-family:inherit}
+  .kicker{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+  h1{margin:4px 0 8px;font-size:clamp(34px,5.6vw,56px);font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+  h2{margin:0;font-size:30px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+  .lead{max-width:1000px;font-size:15px;color:var(--body);margin:0 0 12px}
+  .mark{display:inline-block;width:14px;height:14px;background:var(--orange);border-radius:3px;margin-right:10px;vertical-align:-1px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 16px;max-width:1000px}
+  summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:24px}
+  details p{margin:8px 0 0}
+  section{margin-top:48px}
+  .q{margin:6px 0 16px;max-width:1000px;color:var(--body)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .controls label{font-size:12px;font-weight:600;color:var(--mute);margin-right:4px}
+  .seg{display:inline-flex;border:1px solid var(--lineStrong);border-radius:6px;overflow:hidden;background:var(--sand)}
+  .seg button{border:0;background:transparent;padding:0 14px;min-height:44px;font-size:12px;font-weight:700;color:var(--body);cursor:pointer}
+  .seg button+button{border-left:1px solid var(--lineStrong)}
+  .seg button.on{background:var(--orange);color:#fff}
+  input[type=search],select{min-height:44px;border:1px solid var(--lineStrong);border-radius:6px;background:var(--sand);padding:0 12px;font-size:14px;color:var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;font-weight:600;color:var(--mute);margin:8px 0 0}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .foot{font-size:10px;color:var(--faint);margin-top:8px;max-width:1000px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}
+  .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;min-width:900px;font-size:13px}
+  th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{background:var(--sand);color:var(--mute);font-size:12px;font-weight:600;cursor:pointer;user-select:none;min-height:44px}
+  th.on{color:var(--orangeText)}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:inherit;z-index:1}
+  td:first-child{background:var(--card);font-weight:800;color:var(--ink)}
+  tbody tr:hover td{background:var(--soft)}
+  tbody tr{cursor:pointer}
+  .up{color:var(--goodText);font-weight:700}.dn{color:var(--badText);font-weight:700}.na{color:var(--faint)}
+  td small{display:block;color:var(--faint);font-size:10px}
+  .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .stat div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px}
+  .stat b{display:block;font-size:28px;font-weight:800;color:var(--ink);line-height:1.1}
+  .stat span{font-size:12px;font-weight:600;color:var(--mute)}
+  .why{font-size:13px;color:var(--body);margin:4px 0 8px}
+  .chip{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:var(--sand);color:var(--body)}
+  #err{display:none;background:var(--badTint,#FBEAE4);border:1px solid var(--bad);color:var(--badText);padding:12px 16px;border-radius:6px;margin-bottom:16px}
+  footer{margin:48px 0 16px;font-size:10px;color:var(--faint)}
+
+  /* dashboard */
+  .dash{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+  .dash .side{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px}
+  .dash .grp{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+  .dash .grp h3{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+  .dash .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .dash .row:last-child{margin-bottom:0}
+  .dash .row>label{font-size:12px;font-weight:600;color:var(--mute);min-width:62px}
+  .dash select{min-height:44px;flex:1 1 90px;min-width:0}
+  .ser{border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:6px;padding:8px;margin-bottom:8px;background:var(--sand)}
+  .ser .row{margin-bottom:6px}
+  .ser button.x{min-height:44px;min-width:44px;border:1px solid var(--lineStrong);border-radius:6px;background:var(--card);color:var(--mute);font-weight:800;cursor:pointer}
+  .btn{min-height:44px;padding:0 14px;border:1px solid var(--lineStrong);border-radius:6px;background:var(--card);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
+  .btn.pri{background:var(--orange);border-color:var(--orange);color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:600;color:var(--body)}
+  .chk input{width:20px;height:20px;accent-color:#FF5722}
+  .read{font-size:15px;color:var(--ink);font-weight:600;margin:0 0 6px;max-width:1000px}
+  .tbl2{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+  .tbl2 table{min-width:640px}
+  .tbl2 td:first-child{font-weight:800}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  @media (max-width:900px){.dash{grid-template-columns:1fr}.dash .side{position:static}.grid2{grid-template-columns:1fr}.wrap{padding:16px}h2{font-size:24px}}
+  @media (max-width:767px){.seg button{padding:0 10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Team metric suite · proof of concept</div>
+  <h1><span class="mark"></span>Win probability control, <span id="yr">2025</span></h1>
+  <div class="controls"><label>Season</label><div class="seg" id="seasonsel"><button data-s="2025">2025</button><button data-s="2026">2026</button></div></div>
+  <p class="lead">Every plate appearance moves a team's chance of winning. The first question is whether those chances were honest: when a team had a 75% win probability, did it win about 75% of the time? Then which clubs won more, or fewer, games than their positions said. Further down: how long each club spent in each zone of win probability, counted in outs.</p>
+  <details>
+    <summary>How it's built</summary>
+    <p>Source: MLB's win probability for every regular-season game of the season shown. The model is team-neutral: it knows the score, inning, outs and runners, not how good the two clubs are. Time is outs: a state counts for the outs recorded before the next play, and each game is measured on its own then averaged, so long games do not dominate. Luck is wins compared with what the game states predicted: when a team first reached 75% or higher, or first fell to 25% or lower, we add up the win probability at that moment and compare it with what the team did. Luck does not repeat from year to year.</p>
+  </details>
+  <div id="err"></div>
+
+
+  <section>
+    <h2><span class="mark"></span>Wins against what the position said</h2>
+    <p class="q">The question: from a given point in the game, which clubs won more games than their win probability added up to, and which won fewer?</p>
+    <div class="card">
+      <div class="controls"><label>Position measured</label>
+        <div class="seg" id="cbsel"><button data-k="4">Entering 4th</button><button data-k="6">6th</button><button data-k="7" class="on">7th</button><button data-k="8">8th</button><button data-k="9">9th</button></div></div>
+      <div id="cb" style="height:760px"></div>
+      <div class="foot" id="cb-note"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>Who gave games away, and who fought back?</h2>
+    <p class="q">The question: which clubs threw away leads, and which came back from the brink? Our own rule, not an industry standard: <b>threw away a lead</b> = reached a 75% chance to win and still lost; <b>fought back</b> = fell to 25% or less and still won. The black tick is how many that club should have had by the win probabilities.</p>
+    <div class="card">
+      <div class="controls"><label>Rule</label><div class="seg" id="gbsel"><button data-k="75" class="on">75% / 25%</button><button data-k="90">90% / 10% (extreme)</button></div></div>
+      <div id="gb" style="height:780px"></div>
+      <div class="foot" id="gb-note"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>One club's story</h2>
+    <p class="q">The question: how many leads did this club throw away, how often did it fight back, and did it win as often as the probability said once it was ahead or behind?</p>
+    <div class="card">
+      <div class="controls"><label for="lad-team">Club</label><select id="lad-team"></select></div>
+      <div class="stat" id="club-tiles"></div>
+      <div id="cc" style="height:420px"></div>
+      <div class="foot" id="cc-note"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>Game drill-down</h2>
+    <p class="q" id="q4">The question: how did one game move, out by out?</p>
+    <div class="card">
+      <div class="controls"><label for="gsel">Game</label><select id="gsel"></select></div>
+      <div class="why" id="why4"></div>
+      <div class="stat" id="stat4"></div>
+      <div id="c4" style="height:460px"></div>
+      <div class="foot">Win probability from the featured club's side, by outs elapsed in the game (3 per half-inning). Dots mark crossings of 50%. Dashed lines at 25, 50 and 75. Source: MLB Stats API win probability.</div>
+    </div>
+  </section>
+  <section>
+    <h2><span class="mark"></span>Did the same clubs do it again in 2026?</h2>
+    <p class="q">The question: did last year's biggest lead-blowers and comeback clubs repeat it? (Clubs tied for sixth place are all included.)</p>
+    <p class="read" id="ch-read"></p>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><div class="kicker">Threw away the most leads in 2025</div><div id="ch-a" style="height:420px"></div></div>
+      <div class="card"><div class="kicker">Fought back the most in 2025</div><div id="ch-b" style="height:420px"></div></div>
+    </div>
+    <div class="foot" id="ch-note"></div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>Share graphics</h2>
+    <p class="q">Pick a graphic, click any text on it to change it, then download the image. The chart itself is drawn from the data; the words around it are yours. Nothing is posted anywhere.</p>
+    <div class="card">
+      <div class="controls">
+        <label>Graphic</label>
+        <select id="st-card"><option value="game">Biggest comeback of the season</option><option value="over">Wins over and under what the position said</option><option value="story">Who gave games away, and who fought back</option><option value="slope">2025 vs 2026: leads thrown away</option><option value="change">2025 vs 2026: did they do it again</option><option value="league">All clubs: wins vs the position said</option><option value="team">One club</option><option value="custom">From Build your own</option></select>
+        <label id="st-tl" style="display:none">Club</label><select id="st-team" style="display:none"></select>
+        <label>Season</label><div class="seg" id="st-season"><button data-v="2025">2025</button><button data-v="2026">2026</button></div>
+        <button class="btn pri" id="st-dl">Download PNG</button><button class="btn" id="st-reset">Reset text</button>
+      </div>
+      <div id="st-wrap" style="width:100%;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px"><iframe id="st-frame" style="width:1600px;height:900px;border:0;transform-origin:0 0;position:absolute;left:0;top:0"></iframe></div>
+      <div class="foot" id="st-note">Click any text on the graphic to edit it. Your edits are lost if you change the graphic, season or club; use Download PNG first.</div>
+    </div>
+  </section>
+
+  <details class="more" open style="max-width:none;margin-top:48px"><summary>More charts: calibration, build your own, time in each band, control vs wins, grip and fightback table</summary>
+  <section>
+    <h2><span class="mark"></span>Build your own</h2>
+    <p class="q">The question: for the clubs and moments you choose, does win probability match how often teams actually won?</p>
+    <div class="dash">
+      <div class="side">
+        <div class="grp"><h3>Season</h3><div class="seg" id="d-season"><button data-v="2025">2025</button><button data-v="2026">2026</button><button data-v="both">Both</button></div></div>
+        <div class="grp"><h3>Compare (up to 3)</h3><div id="d-series"></div><button class="btn" id="d-add">+ Compare</button></div>
+        <div class="grp"><h3>Game situation</h3>
+          <div class="row"><label>Innings</label><select id="d-i0"></select><select id="d-i1"></select></div>
+          <div class="row"><label>Months</label><select id="d-m0"></select><select id="d-m1"></select></div>
+          <div class="row"><label>Bin width</label><div class="seg" id="d-bin"><button data-v="5" class="on">5 pts</button><button data-v="10">10 pts</button></div></div>
+        </div>
+        <div class="grp"><h3>Show</h3>
+          <div class="row"><div class="seg" id="d-view"><button data-v="rate" class="on">Win rate</button><button data-v="gap">Gap from line</button></div></div>
+          <label class="chk"><input type="checkbox" id="d-band" checked> 95% range</label>
+          <label class="chk"><input type="checkbox" id="d-size" checked> Dot size = sample</label>
+        </div>
+        <div class="grp"><h3>Quick starts</h3><div class="chips">
+          <button class="btn" data-p="all">All clubs</button><button class="btn" data-p="late">Late innings</button><button class="btn" data-p="homeaway">Home vs away</button><button class="btn" data-p="bat">Batting vs fielding</button><button class="btn" data-p="top2">Best two clubs</button></div></div>
+        <button class="btn pri" id="d-save">Save as image</button><button class="btn" id="d-graphic">Make a graphic from this</button>
+      </div>
+      <div>
+        <div class="card">
+          <p class="read" id="d-read"></p>
+          <div id="d-chart" style="height:560px"></div>
+          <div class="foot" id="d-note"></div>
+        </div>
+        <div class="tbl2"><table id="d-table"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>Win probability against actual win rate</h2>
+    <p class="q">The question: when a team had an X% chance of winning, how often did it actually win?</p>
+    <div class="card">
+      <div class="controls"><label>Measured</label>
+        <div class="seg" id="calsel"><button data-k="states" class="on">Every moment</button><button data-k="4">Entering 4th</button><button data-k="6">6th</button><button data-k="7">7th</button><button data-k="8">8th</button><button data-k="9">9th</button></div></div>
+      <div id="ca" style="height:520px"></div>
+      <div class="foot" id="ca-note"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>Time in each band</h2>
+    <p class="q">The question: how much of the season did each club spend in control, and how much under pressure?</p>
+    <div class="card">
+      <div class="controls"><label>Sort by</label>
+        <div class="seg" id="sort1">
+          <button data-k="ET75" class="on">Time ≥75%</button><button data-k="PT25">Time ≤25%</button><button data-k="mean_control">Mean control</button><button data-k="win_pct">Win%</button>
+        </div></div>
+      <div id="c1" style="height:760px"></div>
+      <div class="legend" id="leg1"></div>
+      <div class="foot">Share of game time (outs) per band, averaged over each club's games. Bands are lower-bound inclusive. Source: MLB Stats API win probability, regular season.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>Control versus wins</h2>
+    <p class="q">The question: did a club win more or fewer games than the control it held would suggest?</p>
+    <div class="card">
+      <div class="controls"><label for="find">Find a team</label><input id="find" type="search" placeholder="e.g. LAD" autocomplete="off"></div>
+      <div id="c2" style="height:640px"></div>
+      <div class="legend">
+        <span><i style="background:var(--orange)"></i>Dominant: high control, on or above the line</span>
+        <span><i style="background:var(--blueText)"></i>Fragile: high control, below the line</span>
+        <span><i style="background:var(--stone)"></i>Lucky: lower control, above the line</span>
+        <span><i style="background:var(--blue)"></i>Unlucky: lower control, below the line</span>
+      </div>
+      <div class="foot" id="fit2"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mark"></span>Grip and fightback</h2>
+    <p class="q">The question: which clubs converted leads and rescued games more, or less, than their game states predicted?</p>
+    <div class="tbl"><table id="t3"><thead></thead><tbody></tbody></table></div>
+    <div class="foot">Grip 75: games where the team first reached 75% or higher. Fightback 25: games where it first fell to 25% or lower. "vs exp" is wins minus the sum of win probability at that first crossing. Samples under 10 games show a dash. Slip 90: losses after reaching 90%. Flips: 50% crossings per game. Swing: total win probability movement per game. Click a row to load that club's most notable game below.</div>
+  </section>
+
+  </details>
+
+
+  <footer id="foot">Data source: MLB Stats API win probability, regular season.</footer>
+</div>
+
+<script>
+const C={orange:'#FF5722',orangeText:'#C83B0E',blue:'#3F7CC4',blueText:'#245A99',stone:'#B5AC9D',ink:'#231F1B',mute:'#7B7266',line:'#ECE8E0',good:'#1D9E75',bad:'#D4533B',yellow:'#FDE047'};
+const FONT={family:'Red Hat Display, system-ui, sans-serif',color:'#5B5347',size:12};
+const BAND_LABELS=['Under 10%','10–25%','25–40%','40–60%','60–75%','75–90%','90% or more'];
+// Cool = under pressure, stone = even, warm = in control (the percentile ramp in DESIGN_SYSTEM section 0.5), so it reads for colour-blind viewers.
+const BAND_COLORS=['#245A99','#3F7CC4','rgba(63,124,196,.4)','#B5AC9D','rgba(255,87,34,.45)','#FF5722','#C83B0E'];
+const cfg={displayModeBar:false,responsive:true};
+const SEASON=new URLSearchParams(location.search).get('season')||'2025';
+document.getElementById('yr').textContent=SEASON;
+document.querySelectorAll('#seasonsel button').forEach(b=>{b.classList.toggle('on',b.dataset.s===SEASON);b.onclick=()=>{location.search='?season='+b.dataset.s}});
+let S,TG,IDX,NOTABLE,CAL,curves={},cur=null;
+const pct=v=>(100*v).toFixed(0)+'%';
+const f1=v=>v==null?'—':v.toFixed(1);
+const sgn=v=>(v>=0?'+':'')+v.toFixed(1);
+
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
+(async()=>{
+  try{
+    [S,TG,IDX,NOTABLE,CAL]=await Promise.all([j(`out/${SEASON}/team_season.json`),j(`out/${SEASON}/team_games.json`),j(`out/${SEASON}/game_curves/index.json`),j(`out/${SEASON}/game_curves/team_notable.json`),j(`out/${SEASON}/calibration.json`)]);
+  }catch(e){const el=document.getElementById('err');el.style.display='block';el.textContent='Could not load the data files ('+e.message+'). Run python3 -m http.server from poc/wp_suite and open http://localhost:8000/mockup.html.';return}
+  document.getElementById('foot').textContent='Data source: MLB Stats API win probability, '+SEASON+' regular season · '+S.games_used+' games · generated '+S.generated.replace('T',' ');
+  drawGB('75');drawChange();initStudio();dashControls();{const q=new URLSearchParams(location.search);if(q.get('dseason'))D.season=q.get('dseason');if(q.get('dview'))D.view=q.get('dview');const p=q.get('p');if(p){const bt=document.querySelector('[data-p="'+p+'"]');bt&&bt.click()}else dashDraw();dashControls()}drawCal('states');drawDumb('7');initLadder();drawLegend();draw1('ET75');draw2();draw3();initGames();
+})();
+
+
+// ---------- win probability vs actual win rate ----------
+// Wilson 95% interval for a win rate: honest about thin bins, unlike a plain +/- sqrt(p(1-p)/n).
+function wilson(w,n){if(!n)return[0,0];const z=1.96,p=w/n,d=1+z*z/n,c=p+z*z/(2*n),a=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[(c-a)/d,(c+a)/d]}
+document.getElementById('calsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...b.parentNode.children].forEach(x=>x.classList.toggle('on',x===b));drawCal(b.dataset.k)});
+function drawCal(k){
+  const bins=k==='states'?CAL.states.map(b=>({...b,x:(b.lo+b.hi)/2})):CAL.checkpoints[k].bins.map(b=>({...b,x:b.mean_wp==null?(b.lo+b.hi)/2:b.mean_wp}));
+  const use=bins.filter(b=>b.n>0);
+  const rate=use.map(b=>100*b.wins/b.n),ci=use.map(b=>wilson(b.wins,b.n).map(v=>100*v));
+  const tot=use.reduce((a,b)=>a+b.n,0),maxn=Math.max(...use.map(b=>b.n));
+  const diag={type:'scatter',mode:'lines',x:[0,100],y:[0,100],line:{color:C.stone,width:1.5,dash:'dash'},hoverinfo:'skip'};
+  const pts={type:'scatter',mode:'markers',x:use.map(b=>b.x),y:rate,
+    error_y:{type:'data',symmetric:false,array:use.map((b,i)=>ci[i][1]-rate[i]),arrayminus:use.map((b,i)=>rate[i]-ci[i][0]),color:C.mute,thickness:1.5,width:0},
+    marker:{color:C.orange,size:use.map(b=>8+16*Math.sqrt(b.n/maxn)),line:{color:'#fff',width:1}},
+    customdata:use.map((b,i)=>[b.lo,b.hi,b.n,b.wins,ci[i][0],ci[i][1]]),
+    hovertemplate:'Win probability %{customdata[0]}–%{customdata[1]}%<br>Won <b>%{y:.1f}%</b> (%{customdata[3]} of %{customdata[2]})<br>95% range %{customdata[4]:.1f}–%{customdata[5]:.1f}%<extra></extra>'};
+  Plotly.react('ca',[diag,pts],{margin:{l:56,r:16,t:8,b:52},font:FONT,showlegend:false,paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    xaxis:{title:{text:k==='states'?'Win probability at that moment (%)':'Win probability entering the inning (%)'},range:[0,100],gridcolor:C.line,zeroline:false,fixedrange:true},
+    yaxis:{title:{text:'Actual win rate (%)'},range:[0,100],gridcolor:C.line,zeroline:false,fixedrange:true},
+    annotations:[{x:99,y:30,xanchor:'right',xref:'x',yref:'y',text:'Dashed line: win rate equals win probability',showarrow:false,font:{size:11,color:C.mute}}]},cfg);
+  const gap=use.map((b,i)=>({b,g:rate[i]-b.x})).sort((a,c)=>Math.abs(c.g)-Math.abs(a.g)).filter(o=>o.b.n>=200)[0];
+  document.getElementById('ca-note').textContent=(k==='states'?`Every moment of every game, from each club's side: ${tot.toLocaleString()} states in 5-point bins. `:`Each club's win probability entering the top of the ${k}th, from each club's side: ${tot.toLocaleString()} team-games in 10-point bins. `)+
+    `Dot size is the number of states, bars the 95% range of the win rate. States within one game are linked, so the bars are narrower than the truth.`+(gap?` Largest gap with 200 or more behind it: ${gap.b.lo}–${gap.b.hi}% won ${(gap.g>=0?'+':'')+gap.g.toFixed(1)} points ${gap.g>=0?'more':'less'} than the probability says.`:'')+' Source: MLB Stats API win probability, '+SEASON+' regular season.';
+}
+let cbKey='7';
+document.getElementById('cbsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...b.parentNode.children].forEach(x=>x.classList.toggle('on',x===b));drawDumb(b.dataset.k)});
+function drawDumb(k){
+  cbKey=k;
+  const t=Object.entries(CAL.teams).map(([ab,v])=>({ab,...v.checkpoints[k]})).filter(x=>x.n>0).sort((a,b)=>(b.wins-b.exp)-(a.wins-a.exp));
+  const ys=t.map(x=>x.ab);
+  const seg={type:'scatter',mode:'lines',x:t.flatMap(x=>[x.exp,x.wins,null]),y:t.flatMap(x=>[x.ab,x.ab,null]),line:{color:C.stone,width:3},hoverinfo:'skip'};
+  const ex={type:'scatter',mode:'markers',name:'What the position said',x:t.map(x=>x.exp),y:ys,marker:{size:10,color:'#fff',line:{color:C.mute,width:2}},hoverinfo:'skip'};
+  const ac={type:'scatter',mode:'markers',name:'Actual wins',x:t.map(x=>x.wins),y:ys,marker:{size:11,color:t.map(x=>x.wins>=x.exp?C.orange:C.blueText)},
+    customdata:t.map(x=>[x.n,x.exp,x.wins-x.exp]),hovertemplate:'<b>%{y}</b> · %{customdata[0]} games<br>Position said %{customdata[1]:.1f} wins<br>Won <b>%{x}</b> (%{customdata[2]:+.1f})<extra></extra>'};
+  Plotly.react('cb',[seg,ex,ac],{margin:{l:44,r:16,t:8,b:52},font:FONT,showlegend:false,paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    xaxis:{title:{text:'Wins · hollow: what the position said · filled: actual'},gridcolor:C.line,zeroline:false,fixedrange:true},
+    yaxis:{autorange:'reversed',fixedrange:true,automargin:true,tickfont:{size:11,family:FONT.family},categoryorder:'array',categoryarray:ys}},cfg);
+  const el=document.getElementById('cb');el.removeAllListeners&&el.removeAllListeners('plotly_click');
+  el.on('plotly_click',d=>{const ab=d.points[0].y;const s=document.getElementById('lad-team');s.value=ab;drawLadder(ab)});
+  document.getElementById('cb-note').textContent=`For each club, add up its win probability entering the top of the ${k}th in every game that reached it: that is how many wins the position was worth. Filled dots show the wins it got. Orange: more than the position said, blue: fewer. Over a full season a gap of a few wins is ordinary; late-inning results swing a lot. Click a club to open its conversion ladder.`;
+}
+const LADLAB={10:'Fell to 10%',25:'Fell to 25%',40:'Fell to 40%',60:'Reached 60%',75:'Reached 75%',90:'Reached 90%'};   // 'or less' / 'or more' is explained under the chart
+function initLadder(){
+  const sel=document.getElementById('lad-team');
+  sel.innerHTML='<option value="ALL">All clubs</option>'+Object.keys(CAL.teams).sort().map(a=>`<option value="${a}">${a} · ${CAL.teams[a].name}</option>`).join('');
+  sel.value='ALL';sel.addEventListener('change',()=>drawLadder(sel.value));drawLadder('ALL');
+}
+function drawTiles(ab){
+  const rows=ab==='ALL'?S.teams:S.teams.filter(t=>t.abbr===ab);if(!rows.length)return;
+  const sum=(f)=>rows.reduce((s,t)=>s+f(gfT(t,'75')),0),n=ab==='ALL'?'All 30 clubs':rows[0].name+' ('+rows[0].wins+'-'+rows[0].losses+')';
+  document.getElementById('club-tiles').innerHTML=[[`Leads thrown away`,sum(x=>x.blown),`${sum(x=>x.blownExp).toFixed(0)} expected · reached 75%, lost`],[`Comebacks`,sum(x=>x.comeb),`${sum(x=>x.comebExp).toFixed(0)} expected · fell to 25%, won`],[`Club`,n,ab==='ALL'?'League totals':'Pick another club above']].map(([l,v,s])=>`<div><b style="${String(v).length>6?'font-size:18px':''}">${v}</b><span>${l}</span><br><span style="font-weight:400;font-size:11px">${s}</span></div>`).join('');
+}
+function drawLadder(ab){drawTiles(ab);
+  const L=ab==='ALL'?CAL.league_ladder:CAL.teams[ab].ladder;
+  const x=L.map(r=>LADLAB[r.thr]);
+  const thin=L.map(r=>r.n<10);
+  const expd=L.map(r=>r.n?100*r.exp/r.n:null),act=L.map(r=>r.n?100*r.wins/r.n:null);
+  const cd=L.map(r=>[r.n,r.wins,r.exp]);
+  const b1={type:'bar',name:'What the probability said',x,y:expd,marker:{color:C.stone},customdata:cd,hovertemplate:'%{x}<br>Probability said <b>%{y:.0f}%</b> (%{customdata[2]:.1f} wins in %{customdata[0]} games)<extra></extra>'};
+  const b2={type:'bar',name:'Actual win rate',x,y:act,marker:{color:L.map((r,i)=>thin[i]?'rgba(255,87,34,.3)':C.orange)},customdata:cd,
+    text:L.map((r,i)=>thin[i]?'thin':''),textposition:'outside',hovertemplate:'%{x}<br>Won <b>%{y:.0f}%</b> (%{customdata[1]} of %{customdata[0]} games)<extra></extra>'};
+  Plotly.react('cc',[b1,b2],{barmode:'group',margin:{l:56,r:16,t:8,b:64},font:FONT,legend:{orientation:'h',y:-0.2},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    xaxis:{fixedrange:true,tickfont:{size:11}},yaxis:{title:{text:'Win rate (%)'},range:[0,105],gridcolor:C.line,zeroline:false,fixedrange:true}},cfg);
+  document.getElementById('cc-note').textContent=(ab==='ALL'?'All 30 clubs together. ':CAL.teams[ab].name+'. ')+'Fell to X% means 25% or less (and so on); Reached X% means that or more. Counted once per game, at the first moment the club crossed the line; the grey bar is the average win probability at that moment. Lighter orange bars have fewer than 10 games behind them. Source: MLB Stats API win probability, '+SEASON+' regular season.';
+}
+
+// ---------- Build your own (dashboard) ----------
+// Reads out/{season}/cube.json: counts per club x home/away x inning x batting/fielding x month x 5-point band, summed here by the chosen filters.
+const SER_COLORS=['#FF5722','#245A99','#231F1B'];
+const MON=['','','','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
+const D={season:'2025',i0:1,i1:10,m0:3,m1:10,bin:5,view:'rate',band:true,size:true,series:[{team:'ALL',home:'all',bat:'all'}]};
+const cubes={};let DT=[];
+async function getCube(y){if(!cubes[y])cubes[y]=await j(`out/${y}/cube.json`);return cubes[y]}
+const optHtml=(arr,sel)=>arr.map(([v,l])=>`<option value="${v}"${String(v)===String(sel)?' selected':''}>${l}</option>`).join('');
+function dashControls(){
+  const inn=[...Array(9)].map((_,i)=>[i+1,(i+1)+['st','nd','rd'][i]||'th']).map(([v])=>[v,v+(v===1?'st':v===2?'nd':v===3?'rd':'th')]);inn.push([10,'Extras']);
+  document.getElementById('d-i0').innerHTML=optHtml(inn,D.i0);document.getElementById('d-i1').innerHTML=optHtml(inn,D.i1);
+  const mo=[3,4,5,6,7,8,9,10].map(v=>[v,MON[v]]);
+  document.getElementById('d-m0').innerHTML=optHtml(mo,D.m0);document.getElementById('d-m1').innerHTML=optHtml(mo,D.m1);
+  ['d-i0','d-i1','d-m0','d-m1'].forEach(id=>document.getElementById(id).onchange=e=>{const k={ 'd-i0':'i0','d-i1':'i1','d-m0':'m0','d-m1':'m1'}[id];D[k]=Number(e.target.value);if(D.i0>D.i1&&k[0]==='i'){if(k==='i0')D.i1=D.i0;else D.i0=D.i1}if(D.m0>D.m1&&k[0]==='m'){if(k==='m0')D.m1=D.m0;else D.m0=D.m1}dashControls();dashDraw()});
+  const seg=(id,key,num)=>{const el=document.getElementById(id);[...el.children].forEach(b=>{b.classList.toggle('on',String(D[key])===b.dataset.v);b.onclick=()=>{D[key]=num?Number(b.dataset.v):b.dataset.v;dashControls();dashDraw()}})};
+  seg('d-season','season');seg('d-bin','bin',true);seg('d-view','view');
+  document.getElementById('d-band').onchange=e=>{D.band=e.target.checked;dashDraw()};document.getElementById('d-size').onchange=e=>{D.size=e.target.checked;dashDraw()};
+  const teams=['ALL',...Object.keys(CAL.teams).sort()];
+  document.getElementById('d-series').innerHTML=D.series.map((s,i)=>`<div class="ser" style="border-left-color:${SER_COLORS[i]}">
+    <div class="row"><select data-i="${i}" data-k="team">${optHtml(teams.map(t=>[t,t==='ALL'?'All clubs':t+' · '+CAL.teams[t].name]),s.team)}</select>${D.series.length>1?`<button class="x" data-rm="${i}" aria-label="Remove">×</button>`:''}</div>
+    <div class="row"><select data-i="${i}" data-k="home">${optHtml([['all','Home + road'],['home','Home'],['away','Road']],s.home)}</select>
+    <select data-i="${i}" data-k="bat">${optHtml([['all','Bat + field'],['bat','Batting'],['field','Fielding']],s.bat)}</select></div></div>`).join('');
+  document.querySelectorAll('#d-series select').forEach(el=>el.onchange=()=>{D.series[Number(el.dataset.i)][el.dataset.k]=el.value;dashDraw()});
+  document.querySelectorAll('#d-series [data-rm]').forEach(b=>b.onclick=()=>{D.series.splice(Number(b.dataset.rm),1);dashControls();dashDraw()});
+  document.getElementById('d-add').style.display=D.series.length>=3?'none':'';
+}
+document.getElementById('d-add').onclick=()=>{if(D.series.length<3){D.series.push({team:'ALL',home:'all',bat:'all'});dashControls();dashDraw()}};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+  const p=b.dataset.p;D.i0=1;D.i1=10;D.m0=3;D.m1=10;
+  if(p==='all')D.series=[{team:'ALL',home:'all',bat:'all'}];
+  if(p==='late'){D.i0=7;D.series=[{team:'ALL',home:'all',bat:'all'}]}
+  if(p==='homeaway')D.series=[{team:'ALL',home:'home',bat:'all'},{team:'ALL',home:'away',bat:'all'}];
+  if(p==='bat')D.series=[{team:'ALL',home:'all',bat:'bat'},{team:'ALL',home:'all',bat:'field'}];
+  if(p==='top2'){const t=[...S.teams].slice(0,2).map(x=>x.abbr);D.series=t.map(x=>({team:x,home:'all',bat:'all'}))}
+  dashControls();dashDraw()});
+document.getElementById('d-save').onclick=()=>Plotly.downloadImage('d-chart',{format:'png',width:1600,height:900,filename:'win-probability-vs-actual'});
+
+function aggregate(cs,ser){
+  const NB=20,A={n:Array(NB).fill(0),w:Array(NB).fill(0),g:Array(NB).fill(0),wp:Array(NB).fill(0)};
+  for(const c of cs){const ti=ser.team==='ALL'?-1:c.teams.indexOf(ser.team);if(ser.team!=='ALL'&&ti<0)continue;
+    for(const r of c.rows){
+      if(ti>=0&&r[0]!==ti)continue;
+      if(ser.home!=='all'&&r[1]!==(ser.home==='home'?1:0))continue;
+      if(ser.bat!=='all'&&r[3]!==(ser.bat==='bat'?1:0))continue;
+      if(r[2]<D.i0||r[2]>D.i1||r[4]<D.m0||r[4]>D.m1)continue;
+      const b=r[5];A.n[b]+=r[6];A.w[b]+=r[7];A.g[b]+=r[8];A.wp[b]+=r[10]}}
+  // re-bin to the chosen width
+  const k=D.bin/5,out=[];
+  for(let b=0;b<NB;b+=k){let n=0,w=0,g=0,wp=0;for(let q=b;q<b+k;q++){n+=A.n[q];w+=A.w[q];g+=A.g[q];wp+=A.wp[q]}out.push({lo:b*5,hi:b*5+D.bin,n,w,g,mean:n?wp/n:null,rate:n?100*w/n:null})}
+  return out;
+}
+const MIN_STATES=30;
+function describe(s){return [s.team==='ALL'?'All clubs':s.team,s.home==='home'?'home':s.home==='away'?'road':'',s.bat==='bat'?'batting':s.bat==='field'?'fielding':''].filter(Boolean).join(', ')}
+async function dashDraw(){
+  const years=D.season==='both'?['2025','2026']:[D.season];
+  let cs;try{cs=await Promise.all(years.map(getCube))}catch(e){document.getElementById('d-read').textContent='Could not load cube.json for '+years.join(', ')+'. Run python3 metrics.py for that season.';return}
+  const traces=[],rows=[];
+  D.series.forEach((s,i)=>{
+    const bins=aggregate(cs,s),use=bins.filter(b=>b.n>=MIN_STATES),col=SER_COLORS[i];
+    const gapv=b=>b.rate-b.mean;
+    const ci=use.map(b=>{const g=Math.max(b.g,1),p=b.w/b.n,[lo,hi]=wilson(p*g,g);return [100*lo,100*hi]});
+    const y=use.map(b=>D.view==='rate'?b.rate:gapv(b));
+    if(D.band&&use.length>1){
+      const lo=use.map((b,q)=>D.view==='rate'?ci[q][0]:ci[q][0]-b.mean),hi=use.map((b,q)=>D.view==='rate'?ci[q][1]:ci[q][1]-b.mean);
+      traces.push({type:'scatter',mode:'lines',x:use.map(b=>b.mean),y:hi,line:{width:0},hoverinfo:'skip',showlegend:false});
+      traces.push({type:'scatter',mode:'lines',x:use.map(b=>b.mean),y:lo,line:{width:0},fill:'tonexty',fillcolor:col+'22',hoverinfo:'skip',showlegend:false});
+    }
+    const mx=Math.max(1,...use.map(b=>b.n));
+    traces.push({type:'scatter',mode:'lines+markers',name:describe(s),x:use.map(b=>b.mean),y,line:{color:col,width:2.5},
+      marker:{color:col,size:use.map(b=>D.size?7+15*Math.sqrt(b.n/mx):9),line:{color:'#fff',width:1}},
+      customdata:use.map((b,q)=>[b.lo,b.hi,b.n,b.w,ci[q][0],ci[q][1],b.mean,b.rate,b.rate-b.mean]),
+      hovertemplate:`<b>${describe(s)}</b><br>Win probability %{customdata[0]}–%{customdata[1]}% (average %{customdata[6]:.1f}%)<br>Won <b>%{customdata[7]:.1f}%</b> of %{customdata[2]} states · gap %{customdata[8]:+.1f} pts<br>95% range %{customdata[4]:.1f}–%{customdata[5]:.1f}%<extra></extra>`});
+    const N=bins.reduce((a,b)=>a+b.n,0),W=bins.reduce((a,b)=>a+b.w,0),E=bins.reduce((a,b)=>a+(b.mean||0)*b.n,0)/100;
+    const G=bins.reduce((a,b)=>a+b.g,0);
+    rows.push({s,col,N,G,exp:N?100*E/N:null,act:N?100*W/N:null,gap:N?100*(W-E)/N:null,top:bins.filter(b=>b.n>=300).map(b=>({b,g:b.rate-b.mean})).sort((a,c)=>Math.abs(c.g)-Math.abs(a.g))[0]});
+  });
+  const rate=D.view==='rate';
+  const lay={margin:{l:56,r:16,t:8,b:52},font:FONT,showlegend:D.series.length>1,legend:{orientation:'h',y:-0.18},paper_bgcolor:'#fff',plot_bgcolor:'#fff',
+    xaxis:{title:{text:'Win probability at that moment (%)'},range:[0,100],gridcolor:C.line,zeroline:false,fixedrange:true},
+    yaxis:rate?{title:{text:'Actual win rate (%)'},range:[0,100],gridcolor:C.line,zeroline:false,fixedrange:true}:{title:{text:'Actual minus win probability (points)'},gridcolor:C.line,zerolinecolor:C.mute,zerolinewidth:1.5,fixedrange:true},
+    shapes:rate?[{type:'line',x0:0,y0:0,x1:100,y1:100,line:{color:C.stone,width:1.5,dash:'dash'}}]:[],
+    annotations:rate?[{x:99,y:30,xanchor:'right',text:'Above the line: won more than the probability says',showarrow:false,font:{size:11,color:C.mute}},{x:99,y:22,xanchor:'right',text:'Below: won less',showarrow:false,font:{size:11,color:C.mute}}]:[{xref:'paper',yref:'paper',x:1,xanchor:'right',y:1,text:'Above zero: won more than the probability says',showarrow:false,font:{size:11,color:C.mute}}]};
+  Plotly.react('d-chart',traces,lay,cfg);
+  // reading + table
+  const sent=rows.map(r=>{if(!r.N)return `${describe(r.s)}: no states in this selection.`;const t=r.top;return `${describe(r.s)}: won ${r.act.toFixed(1)}% when the probability averaged ${r.exp.toFixed(1)}% (${r.gap>=0?'+':'−'}${Math.abs(r.gap).toFixed(1)} pts).`+(t?` Biggest gap, ${t.b.lo}–${t.b.hi}%: ${t.g>=0?'+':'−'}${Math.abs(t.g).toFixed(1)} pts.`:'')}).join(' ');
+  document.getElementById('d-read').textContent=sent;
+  document.querySelector('#d-table thead').innerHTML='<tr><th>Series</th><th>States</th><th>Game-cells</th><th>Win probability said</th><th>Actually won</th><th>Gap (pts)</th></tr>';
+  document.querySelector('#d-table tbody').innerHTML=rows.map(r=>`<tr style="cursor:default"><td><span class="sw" style="background:${r.col}"></span>${describe(r.s)}</td><td>${r.N.toLocaleString()}</td><td>${r.G.toLocaleString()}</td><td>${r.exp==null?'—':r.exp.toFixed(1)+'%'}</td><td>${r.act==null?'—':r.act.toFixed(1)+'%'}</td><td class="${r.gap==null?'':r.gap>=0?'up':'dn'}">${r.gap==null?'—':(r.gap>=0?'+':'')+r.gap.toFixed(1)}</td></tr>`).join('');
+  document.getElementById('d-note').textContent=`${years.join(' and ')}: every moment between two plays, from each club's side, in ${D.bin}-point win probability bins; bins with fewer than ${MIN_STATES} states are left out. Innings ${D.i0===D.i1?D.i0:D.i0+'–'+(D.i1===10?'extras':D.i1)}, ${MON[D.m0]}–${MON[D.m1]}. The 95% range counts each game once per inning, side and month cell it appears in, so it is a guide, not a test. A few close games can shape a whole curve. Source: MLB Stats API win probability.`;
+}
+
+// ---------- who gave games away, who fought back ----------
+// Our own rule (no published MLB standard): thrown-away lead = reached the line (75% or 90%) and lost; comeback = fell to the mirror line (25% or 10%) and won.
+// "Expected" = what the win probabilities at that first crossing add up to; a few blown leads are normal even for a perfect model.
+const gfT=(t,k)=>{const g=k==='90'?t.grip90:t.grip75,f=k==='90'?t.fight10:t.fight25;return{ab:t.abbr,name:t.name,blown:g.opps-g.wins,blownExp:g.opps-g.expected,comeb:f.wins,comebExp:f.expected,gopps:g.opps,fopps:f.opps}};
+document.getElementById('gbsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...b.parentNode.children].forEach(x=>x.classList.toggle('on',x===b));drawGB(b.dataset.k)});
+function drawGB(k){
+  const t=S.teams.map(x=>({...gfT(x,k),W:x.wins,L:x.losses})).map(x=>({...x,net:x.comeb-x.blown})).sort((a,b)=>b.net-a.net),ys=t.map(x=>x.ab);
+  const hi=Math.ceil(Math.max(...t.map(x=>Math.max(x.blown,x.comeb,x.blownExp,x.comebExp)))/5)*5+2;
+  const lo=k==='90'?'10%':'25%',up=k==='90'?'90%':'75%';
+  const bl={type:'bar',orientation:'h',name:'Threw away a lead',y:ys,x:t.map(x=>-x.blown),marker:{color:C.blueText},text:t.map(x=>x.blown),textposition:'outside',cliponaxis:false,textfont:{color:C.blueText,size:11},
+    customdata:t.map(x=>[x.blown,x.blownExp,x.gopps]),hovertemplate:`<b>%{y}</b><br>Reached ${up} in %{customdata[2]} games and lost <b>%{customdata[0]}</b><br>Win probability expected %{customdata[1]:.1f}<extra></extra>`};
+  const co={type:'bar',orientation:'h',name:'Fought back',y:ys,x:t.map(x=>x.comeb),marker:{color:C.orange},text:t.map(x=>x.comeb),textposition:'outside',cliponaxis:false,textfont:{color:C.orangeText,size:11},
+    customdata:t.map(x=>[x.comeb,x.comebExp,x.fopps]),hovertemplate:`<b>%{y}</b><br>Fell to ${lo} or less in %{customdata[2]} games and won <b>%{customdata[0]}</b><br>Win probability expected %{customdata[1]:.1f}<extra></extra>`};
+  const tk=(xs,name)=>({type:'scatter',mode:'markers',name,x:xs,y:ys,marker:{symbol:'line-ns',size:14,color:C.ink,line:{color:C.ink,width:2}},hoverinfo:'skip',showlegend:false});
+  const tv=[];for(let v=-Math.floor(hi/10)*10;v<=hi;v+=10)tv.push(v);
+  Plotly.react('gb',[bl,co,tk(t.map(x=>-x.blownExp)),tk(t.map(x=>x.comebExp))],{barmode:'overlay',margin:{l:44,r:16,t:30,b:44},font:FONT,showlegend:true,legend:{orientation:'h',y:1.04,x:0},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    xaxis:{range:[-hi,hi],tickvals:tv,ticktext:tv.map(v=>Math.abs(v)),gridcolor:C.line,zerolinecolor:C.mute,zerolinewidth:1.5,fixedrange:true,title:{text:'Games'}},yaxis:{autorange:'reversed',fixedrange:true,automargin:true,tickfont:{size:11,family:FONT.family}}},cfg);
+  const el=document.getElementById('gb');el.removeAllListeners&&el.removeAllListeners('plotly_click');el.on('plotly_click',d=>{const ab=d.points[0].y;const s=document.getElementById('lad-team');if(s&&CAL.teams[ab]){s.value=ab;drawLadder(ab)}});
+  const totB=t.reduce((a,x)=>a+x.blown,0),totC=t.reduce((a,x)=>a+x.comeb,0);
+  document.getElementById('gb-note').textContent=`Sorted by net (comebacks minus thrown-away leads). Rule: threw away a lead = reached ${up} and lost; fought back = fell to ${lo} or less and won. Black tick: what the win probabilities at that first crossing add up to. Every thrown-away lead is somebody's comeback: ${totB} and ${totC} this season. This describes what happened; it is not a forecast. Click a club for its story below. Source: MLB Stats API win probability, ${SEASON} regular season.`;
+}
+
+// ---------- did the same clubs do it again? ----------
+async function drawChange(){
+  let A,B;try{[A,B]=await Promise.all([j('out/2025/team_season.json'),j('out/2026/team_season.json')])}catch(e){document.getElementById('ch-read').textContent='Needs both seasons: run metrics.py for 2025 and 2026.';return}
+  const a=Object.fromEntries(A.teams.map(t=>[t.abbr,gfT(t,'75')])),b=Object.fromEntries(B.teams.map(t=>[t.abbr,gfT(t,'75')])),abs=Object.keys(a).filter(k=>b[k]);
+  const corr=k=>{const x=abs.map(q=>a[q][k]),y=abs.map(q=>b[q][k]),mx=x.reduce((s,v)=>s+v,0)/x.length,my=y.reduce((s,v)=>s+v,0)/y.length;return x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0)/Math.sqrt(x.reduce((s,v)=>s+(v-mx)**2,0)*y.reduce((s,v)=>s+(v-my)**2,0))};
+  const topTied=k=>{const s=[...abs].sort((p,q)=>a[q][k]-a[p][k]),cut=a[s[5]][k];return s.filter(q=>a[q][k]>=cut)};
+  const bl=topTied('blown'),kg=topTied('comeb'),fb=bl.filter(q=>b[q].blown<a[q].blown).length,fc=kg.filter(q=>b[q].comeb<a[q].comeb).length;
+  const W=['none','one','two','three','four','five','six','seven','eight','nine','ten'],cap=s=>s[0].toUpperCase()+s.slice(1),lead=(n,t,r)=>n===t?`All ${W[t]} ${r}`:`${cap(W[n])} of the ${W[t]} ${r}`;
+  document.getElementById('ch-read').textContent=`${lead(fb,bl.length,'clubs that threw away the most leads in 2025 threw away fewer in 2026.')} ${lead(fc,kg.length,'clubs with the most comebacks in 2025 had fewer in 2026.')}`;
+  const draw=(id,list,key,col,txt)=>{
+    const ys=list,seg={type:'scatter',mode:'lines',x:list.flatMap(q=>[a[q][key],b[q][key],null]),y:list.flatMap(q=>[q,q,null]),line:{color:C.stone,width:4},hoverinfo:'skip',showlegend:false};
+    const y25={type:'scatter',mode:'markers+text',name:'2025',x:list.map(q=>a[q][key]),y:ys,text:list.map(q=>a[q][key]),textposition:'top center',textfont:{color:txt,size:12},marker:{size:12,color:col}};
+    const y26={type:'scatter',mode:'markers+text',name:'2026',x:list.map(q=>b[q][key]),y:ys,text:list.map(q=>b[q][key]),textposition:'top center',textfont:{color:C.mute,size:12},marker:{size:12,color:'#fff',line:{color:col,width:3}}};
+    Plotly.react(id,[seg,y25,y26],{margin:{l:44,r:16,t:8,b:40},font:FONT,showlegend:true,legend:{orientation:'h',y:-0.15},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',xaxis:{range:[0,Math.max(...list.flatMap(q=>[a[q][key],b[q][key]]))+5],gridcolor:C.line,zeroline:false,fixedrange:true,title:{text:'Games'}},yaxis:{autorange:'reversed',fixedrange:true,automargin:true,tickfont:{size:12,family:FONT.family}}},cfg)};
+  draw('ch-a',bl,'blown',C.blueText,C.blueText);draw('ch-b',kg,'comeb',C.orange,C.orangeText);
+  document.getElementById('ch-note').textContent=`Across all ${abs.length} clubs, 2025 and 2026 lined up at r = ${corr('blown').toFixed(2)} for leads thrown away and ${corr('comeb').toFixed(2)} for comebacks (1 would mean the same clubs both years, 0 means no link). A club's blown leads and comebacks describe one season, not a trait to count on.`;
+}
+
+// ---------- share graphics studio ----------
+const ST={card:'game',season:SEASON==='2026'?'2026':'2025',team:'',custom:null};
+function stFit(){const w=document.getElementById('st-wrap'),s=w.clientWidth/1600;document.getElementById('st-frame').style.transform=`scale(${s})`;w.style.height=(900*s)+'px'}
+window.addEventListener('resize',stFit);
+function stLoad(){
+  const f=document.getElementById('st-frame'),isTeam=ST.card==='team',slope=['slope','change'].includes(ST.card);
+  document.getElementById('st-team').style.display=document.getElementById('st-tl').style.display=isTeam?'':'none';
+  [...document.getElementById('st-season').children].forEach(b=>{b.classList.toggle('on',b.dataset.v===ST.season);b.style.display=slope||ST.card==='custom'?'none':''});
+  const q=`card=${ST.card}&season=${ST.season}&edit=1`+(isTeam?`&team=${ST.team}`:'');
+  f.onload=()=>{if(ST.card==='custom'&&ST.custom){const tryIt=()=>f.contentWindow.renderCustom?f.contentWindow.renderCustom(ST.custom):setTimeout(tryIt,100);tryIt()}};
+  f.src='cards.html?'+q;stFit();
+}
+function initStudio(){
+  const t=document.getElementById('st-team');t.innerHTML=S.teams.map(x=>`<option value="${x.abbr}">${x.name}</option>`).join('');ST.team=S.teams[0].abbr;
+  t.onchange=e=>{ST.team=e.target.value;stLoad()};
+  document.getElementById('st-card').onchange=e=>{ST.card=e.target.value;if(ST.card==='custom'&&!ST.custom){ST.card='game';e.target.value='game';alert('Build a chart in "Build your own" first, then press "Make a graphic from this".');}stLoad()};
+  document.getElementById('st-season').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.season=b.dataset.v;stLoad()};
+  document.getElementById('st-reset').onclick=stLoad;
+  document.getElementById('st-dl').onclick=async()=>{const f=document.getElementById('st-frame');try{const url=await f.contentWindow.exportPng();const a=document.createElement('a');a.href=url;a.download=`edge-${ST.card}${ST.card==='team'?'-'+ST.team:''}.png`;a.click()}catch(err){alert('Could not make the image: '+err.message)}};
+  document.getElementById('d-graphic').onclick=async()=>{
+    const sent=document.getElementById('d-read').textContent;
+    const img=await Plotly.toImage('d-chart',{format:'png',width:1504,height:560,scale:1});
+    ST.custom={kicker:'Win probability vs actual win rate',title:'Edit this headline',sub:sent,img,note:'Source: MLB Stats API win probability'};ST.card='custom';document.getElementById('st-card').value='custom';stLoad();
+    document.getElementById('st-frame').scrollIntoView({behavior:'smooth',block:'center'});
+  };
+  stLoad();
+  if(new URLSearchParams(location.search).get('autograph'))setTimeout(()=>document.getElementById('d-graphic').click(),4000);
+}
+
+// ---------- chart 1 ----------
+function drawLegend(){document.getElementById('leg1').innerHTML=BAND_LABELS.map((l,i)=>`<span><i style="background:${BAND_COLORS[i]}"></i>${l}</span>`).join('')}
+document.getElementById('sort1').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...b.parentNode.children].forEach(x=>x.classList.toggle('on',x===b));draw1(b.dataset.k)});
+function draw1(key){
+  const asc=key==='PT25'?false:true; // plot order: top of chart = first
+  const t=[...S.teams].sort((a,b)=>key==='PT25'?b[key]-a[key]:b[key]-a[key]); // best first by metric; PT25 high = most pressure first
+  const ys=t.map(x=>x.abbr);
+  const traces=BAND_LABELS.map((l,i)=>({type:'bar',orientation:'h',name:l,y:ys,x:t.map(x=>100*x.bands[i]),marker:{color:BAND_COLORS[i]},
+    customdata:t.map(x=>[x.wins,x.losses,100*x.bands[i]]),hovertemplate:'<b>%{y}</b> · %{customdata[0]}-%{customdata[1]}<br>'+l+': %{customdata[2]:.1f}% of game time<extra></extra>'}));
+  Plotly.react('c1',traces,{barmode:'stack',margin:{l:44,r:16,t:8,b:36},font:FONT,showlegend:false,paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    xaxis:{range:[0,100],ticksuffix:'%',gridcolor:C.line,zeroline:false,fixedrange:true},yaxis:{autorange:'reversed',fixedrange:true,automargin:true,tickfont:{size:11,family:FONT.family}},bargap:.18},cfg);
+  document.getElementById('c1').on&&document.getElementById('c1').removeAllListeners&&document.getElementById('c1').removeAllListeners('plotly_click');
+  document.getElementById('c1').on('plotly_click',d=>selectTeam(d.points[0].y));
+}
+
+// ---------- chart 2 ----------
+function quad(t){const hi=t.mean_control>=medianControl;return hi?(t.luck_vs_control>=0?'Dominant':'Fragile'):(t.luck_vs_control>=0?'Lucky':'Unlucky')}
+const QCOL={Dominant:C.orange,Fragile:C.blueText,Lucky:C.stone,Unlucky:C.blue};
+let medianControl=50;
+function draw2(hl){
+  const m=[...S.teams].map(t=>t.mean_control).sort((a,b)=>a-b);medianControl=(m[14]+m[15])/2;
+  const xs=S.teams.map(t=>t.mean_control),x0=Math.min(...xs)-.5,x1=Math.max(...xs)+.5;
+  const q=(hl||'').trim().toUpperCase();
+  const tr={type:'scatter',mode:'markers+text',x:xs,y:S.teams.map(t=>t.wins),text:S.teams.map(t=>t.abbr),textposition:'top center',textfont:{size:11,family:FONT.family,color:C.ink},
+    marker:{size:S.teams.map(t=>q&&t.abbr===q?20:11),color:S.teams.map(t=>QCOL[quad(t)]),line:{color:S.teams.map(t=>q&&t.abbr===q?C.ink:'#fff'),width:S.teams.map(t=>q&&t.abbr===q?3:1)}},
+    customdata:S.teams.map(t=>[t.abbr,t.wins,t.losses,t.luck_vs_control,quad(t),t.pyth_resid]),
+    hovertemplate:'<b>%{customdata[0]}</b> · %{customdata[4]}<br>Record %{customdata[1]}-%{customdata[2]}<br>Luck vs control: %{customdata[3]:+.1f} wins<br>Pythagorean residual: %{customdata[5]:+.1f}<extra></extra>'};
+  const fit={type:'scatter',mode:'lines',x:[x0,x1],y:[S.fit.intercept+S.fit.slope*x0,S.fit.intercept+S.fit.slope*x1],line:{color:C.mute,width:1.5,dash:'dash'},hoverinfo:'skip'};
+  Plotly.react('c2',[fit,tr],{margin:{l:56,r:16,t:8,b:48},font:FONT,showlegend:false,paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    xaxis:{title:{text:'Mean control (average win probability, % over game time)'},gridcolor:C.line,zeroline:false,fixedrange:true,range:[x0,x1]},yaxis:{title:{text:'Wins'},gridcolor:C.line,zeroline:false,fixedrange:true},
+    shapes:[{type:'line',x0:medianControl,x1:medianControl,yref:'paper',y0:0,y1:1,line:{color:C.line,width:1,dash:'dot'}}]},cfg);
+  const el=document.getElementById('c2');el.removeAllListeners&&el.removeAllListeners('plotly_click');
+  el.on('plotly_click',d=>{const p=d.points.find(p=>p.customdata);if(p)selectTeam(p.customdata[0])});
+  document.getElementById('fit2').textContent=`Dashed line: ordinary least squares, wins = ${S.fit.intercept.toFixed(1)} + ${S.fit.slope.toFixed(2)} × mean control, across 30 clubs. Dotted line: median control. Luck vs control is wins minus that line.`;
+}
+document.getElementById('find').addEventListener('input',e=>draw2(e.target.value));
+
+// ---------- chart 3 ----------
+const COLS=[
+  {k:'abbr',l:'Team',s:t=>t.abbr},{k:'edge_luck',l:'Edge luck',s:t=>t.edge_luck,f:t=>`<span class="${t.edge_luck>=0?'up':'dn'}">${sgn(t.edge_luck)}</span>`},
+  {k:'grip75',l:'Grip 75',s:t=>t.grip75.edge,f:t=>conv(t.grip75)},{k:'fight25',l:'Fightback 25',s:t=>t.fight25.edge,f:t=>conv(t.fight25)},
+  {k:'slip90',l:'Slip 90',s:t=>t.slip90,f:t=>t.grip90.opps<10?'<span class="na">—</span>':`${t.slip90}<small>of ${t.grip90.opps}</small>`},
+  {k:'flips_pg',l:'Flips/g',s:t=>t.flips_pg,f:t=>t.flips_pg.toFixed(2)},{k:'swing_pg',l:'Swing/g',s:t=>t.swing_pg,f:t=>t.swing_pg.toFixed(0)},
+  {k:'spark',l:'Edge luck by date',s:t=>t.edge_luck,f:t=>spark(t.abbr),ns:true}];
+function conv(c){if(c.opps<10)return '<span class="na">—</span>';const e=c.edge;return `${c.wins}/${c.opps} · ${(100*c.rate).toFixed(0)}%<small class="${e>=0?'up':'dn'}">${sgn(e)} vs exp ${c.expected.toFixed(1)}</small>`}
+let sort3={k:'edge_luck',dir:-1};
+function spark(ab){
+  const g=TGBY[ab];if(!g)return '';let c=0;const pts=g.map(r=>(c+=r.luck||0));
+  const w=110,h=28,mn=Math.min(0,...pts),mx=Math.max(0,...pts),sp=(mx-mn)||1;
+  const X=i=>(i/(pts.length-1))*w,Y=v=>h-2-((v-mn)/sp)*(h-4);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Cumulative edge luck, ends at ${sgn(c)} wins"><line x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}" stroke="#ECE8E0"/><polyline fill="none" stroke="${c>=0?'#1D9E75':'#D4533B'}" stroke-width="1.6" points="${pts.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/></svg>`;
+}
+let TGBY={};
+function draw3(){
+  TGBY={};TG.forEach(r=>(TGBY[r.team]=TGBY[r.team]||[]).push(r));
+  const col=COLS.find(c=>c.k===sort3.k);
+  document.querySelector('#t3 thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c.k}" class="${c.k===sort3.k?'on':''}">${c.l}${c.k===sort3.k?(sort3.dir<0?' ↓':' ↑'):''}</th>`).join('')+'</tr>';
+  const rows=[...S.teams].sort((a,b)=>{const x=col.s(a),y=col.s(b);return (typeof x==='string'?x.localeCompare(y):x-y)*sort3.dir});
+  document.querySelector('#t3 tbody').innerHTML=rows.map(t=>`<tr data-ab="${t.abbr}">`+COLS.map(c=>`<td>${c.f?c.f(t):t.abbr}${c.k==='abbr'?`<small>${t.wins}-${t.losses}</small>`:''}</td>`).join('')+'</tr>').join('');
+}
+document.getElementById('t3').addEventListener('click',e=>{
+  const th=e.target.closest('th');if(th){const k=th.dataset.k;if(k==='spark')return;sort3=sort3.k===k?{k,dir:-sort3.dir}:{k,dir:k==='abbr'?1:-1};draw3();return}
+  const tr=e.target.closest('tbody tr');if(tr)selectTeam(tr.dataset.ab);
+});
+
+// ---------- chart 4 ----------
+function initGames(){
+  const sel=document.getElementById('gsel');
+  const names={fightback:'Biggest fightback win',slip:'Worst slip',flips:'Most flips',swing:'Biggest single-play swing',dominant:'Most dominant win'};
+  sel.innerHTML=IDX.map(i=>`<option value="${i.key}">${names[i.kind]}: ${i.team} ${i.rs}-${i.ra} ${i.opp}, ${i.date}</option>`).join('');
+  sel.addEventListener('change',()=>showGame(sel.value));
+  showGame(IDX[0].key);
+}
+async function showGame(key){
+  const sel=document.getElementById('gsel');
+  if(![...sel.options].some(o=>o.value==String(key))){const o=document.createElement('option');o.value=key;o.textContent='Selected club: '+key.replace('_',' · ');o.dataset.dyn=1;sel.appendChild(o)}
+  sel.value=key;
+  if(!curves[key])curves[key]=await j(`out/${SEASON}/game_curves/${key}.json`);
+  cur=curves[key];drawGame(cur);
+}
+function selectTeam(ab){
+  const k=NOTABLE[ab];if(!k)return;{const s=document.getElementById('lad-team');if(s){s.value=ab;drawLadder(ab)}}
+  const c=IDX.find(i=>i.team===ab);showGame(c?c.key:k);document.getElementById('c4').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function drawGame(c){
+  const P=c.points,xs=P.map(p=>p.x),ys=P.map(p=>p.wp);
+  // crossings of 50%
+  const fx=[],fy=[];let prev=0;P.forEach((p,i)=>{const s=p.wp>50?1:p.wp<50?-1:0;if(s&&prev&&s!==prev){fx.push(p.x);fy.push(p.wp)}if(s)prev=s});
+  let iMin=0,iMax=0;P.forEach((p,i)=>{if(i<P.length-1||c.skipped){if(p.wp<P[iMin].wp)iMin=i;if(p.wp>P[iMax].wp)iMax=i}});
+  const ticks=[],tl=[];P.forEach((p,i)=>{if(i===0||p.half!==P[i-1].half||p.inn!==P[i-1].inn){if(i>0||true){ticks.push(p.x);tl.push((p.half==='top'?'T':'B')+p.inn)}}});
+  const line={type:'scatter',mode:'lines',x:xs,y:ys,line:{color:C.orange,width:2.5,shape:'linear'},customdata:P.map(p=>[p.inn,p.half,p.desc,p.rs,p.ra]),
+    hovertemplate:'<b>%{y:.1f}%</b> · %{customdata[1]} %{customdata[0]}<br>%{customdata[2]}<br>Score %{customdata[3]}-%{customdata[4]}<extra></extra>'};
+  const flip={type:'scatter',mode:'markers',x:fx,y:fy,marker:{size:9,color:C.yellow,line:{color:C.ink,width:1.5}},name:'Crossed 50%',hovertemplate:'Crossed 50%<extra></extra>'};
+  const ann=[{x:P[iMin].x,y:P[iMin].wp,text:`Low ${P[iMin].wp.toFixed(1)}%`,ay:28,ax:0,arrowcolor:C.blueText,font:{color:C.blueText,size:12}},
+             {x:P[iMax].x,y:P[iMax].wp,text:`High ${P[iMax].wp.toFixed(1)}%`,ay:-28,ax:0,arrowcolor:C.orangeText,font:{color:C.orangeText,size:12}}].map(a=>({...a,showarrow:true,arrowhead:2,arrowwidth:1.2,xref:'x',yref:'y'}));
+  const hl=[75,50,25].map(v=>({type:'line',xref:'paper',x0:0,x1:1,y0:v,y1:v,line:{color:v===50?C.mute:C.stone,width:1,dash:'dash'}}));
+  const bands=[{y0:75,y1:100,fillcolor:'rgba(255,87,34,.06)'},{y0:0,y1:25,fillcolor:'rgba(63,124,196,.07)'}].map(b=>({type:'rect',xref:'paper',x0:0,x1:1,...b,line:{width:0},layer:'below'}));
+  Plotly.react('c4',[line,flip],{margin:{l:48,r:16,t:16,b:56},font:FONT,showlegend:false,paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    xaxis:{title:{text:'Outs elapsed (half-innings marked T = top, B = bottom)'},tickvals:ticks,ticktext:tl,tickangle:-60,tickfont:{size:10},gridcolor:C.line,zeroline:false,fixedrange:true,range:[-0.5,Math.max(...xs)+1]},
+    yaxis:{title:{text:`${c.team} win probability`},range:[-2,102],ticksuffix:'%',gridcolor:C.line,zeroline:false,fixedrange:true},shapes:[...bands,...hl],annotations:ann},cfg);
+  document.getElementById('why4').innerHTML=`<span class="chip">${c.date}</span> &nbsp;<b style="color:var(--ink)">${c.team} ${c.rs}, ${c.opp} ${c.ra}</b> (${c.won?'win':'loss'}${c.home?', home':', away'}) · ${c.why||''}`;
+  document.getElementById('stat4').innerHTML=[['Lowest win probability',c.min.toFixed(1)+'%'],['Highest win probability',c.max.toFixed(1)+'%'],['Crossings of 50%',c.flips],['Biggest single play',c.maxswing.toFixed(1)+' pts<br><span>'+(c.maxswing_desc||'').slice(0,90)+'</span>']].map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+}
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ export default async function AbsChallengesPage() {
   ])
 
   return (
-    <main className="min-h-screen bg-[#FAF8F3]">
+    <main className="min-h-screen bg-white">
       <SiteHeader variant="page" />
       <MLBSubNav />
 

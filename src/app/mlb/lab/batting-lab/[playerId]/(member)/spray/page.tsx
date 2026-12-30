@@ -1,22 +1,27 @@
-// src/app/mlb/lab/batting-lab/[playerId]/spray/page.tsx — Batting Lab "Spray" tab.
-// Server page: reads the stored per-batter spray row (no Savant fetch in the render path). Sign-up gate only (../layout.tsx); signed out
-// sees the sample player's chart, labelled as an example.
-import { getLineupSpray } from '@/lib/batter-spray'
-import { getPlayerPageData } from '@/lib/player-page'
+// src/app/mlb/lab/batting-lab/[playerId]/(member)/spray/page.tsx
+//
+// Rebuilt Batting Lab Spray, Defense Hit Into, Gap Hitting, Infield Setup & 30-Park 3D Ballpark tab.
+// Migrated off legacy Supabase batter_spray onto Cloud SQL (mlb_batted_ball_field + savant_cache_gcp).
+
+import HitterDefenseAndParkBoard from '@/components/lab-profile/HitterDefenseAndParkBoard'
+import { getHitterBatted } from '@/lib/lab-profile/hitter-batted'
 import { labBatterId } from '@/lib/lab-player'
-import SprayView from '@/components/batting-lab/SprayView'
+import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
 
 export const dynamic = 'force-dynamic'
 
 export default async function BattingSprayPage({ params }: { params: Promise<{ playerId: string }> }) {
   const { playerId: requested } = await params
   const id = await labBatterId(Number(requested))
-  const [rows, page] = await Promise.all([getLineupSpray([id]), getPlayerPageData(id)])
-  const plays = rows[0]?.plays ?? []
+  const person = await getMlbPerson(id)
+  const name = person?.fullName ?? 'this hitter'
+  const data = await getHitterBatted(id, person?.teamId ?? null)
+
+  if (!data) {
+    return <p style={{ fontSize: 14, color: '#6E6E73' }}>No batted-ball defense or spray coordinates stored for {name} yet.</p>
+  }
+
   return (
-    <div style={{ paddingBottom: 64 }}>
-      <h1 style={{ margin: '14px 0 12px', fontWeight: 800, fontSize: 'clamp(26px,4vw,40px)', letterSpacing: '-.02em' }}>Spray chart</h1>
-      <SprayView plays={plays} bats={page?.identity.batSide ?? null} />
-    </div>
+    <HitterDefenseAndParkBoard data={data} name={name} />
   )
 }

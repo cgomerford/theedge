@@ -75,6 +75,32 @@ async function labPlayerRoute(request: NextRequest, m: RegExpExecArray) {
     return new NextResponse(null, { status: 404 });
   }
   const rest = m[3] ?? '';
+
+  // Pitching Lab promoted its rebuilt views to canonical paths (2026-12-27).
+  // Consolidate legacy /profile/* and retired tab URLs in a single 308 redirect for SEO.
+  if (kind === 'pitching') {
+    const retired = /^\/(?:stuff|overlay|levels|months|pitches)\/?$/i;
+    let cleanRest: string | null = null;
+    if (rest === '/profile' || rest === '/profile/') {
+      cleanRest = '';
+    } else if (rest.startsWith('/profile/')) {
+      const after = rest.slice('/profile'.length);
+      cleanRest = retired.test(after) ? '' : after;
+    } else if (retired.test(rest)) {
+      cleanRest = '';
+    }
+    if (cleanRest !== null) {
+      const url = request.nextUrl.clone();
+      let basePath = `/mlb/lab/pitching-lab/${m[2]}`;
+      if (parsed.slug === null && !isBotRequest(request)) {
+        const name = await lookupPlayerName(parsed.id);
+        if (name) basePath = labPath('pitching', parsed.id, name);
+      }
+      url.pathname = `${basePath}${cleanRest}`;
+      return NextResponse.redirect(url, 308);
+    }
+  }
+
   // Already has a named slug (/mlb/lab/pitching-lab/tarik-skubal-669373): rewrite directly without
   // blocking on an external MLB Stats API lookup on every cold edge/serverless isolate.
   if (parsed.slug !== null) {

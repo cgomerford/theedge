@@ -1,19 +1,11 @@
-import { useId } from 'react'
 import { pitchColor } from '@/lib/lab/pitch-meta'
+import SpinBall3DCanvas from './SpinBall3DCanvas'
 
-// Physically grounded, compositor-only spinning baseball for every MLB pitch type.
-// - Purpose (animate skill): Explanation — shows how each pitch spins (backspin, topspin,
-//   horizontal sweep, gyro/bullet tilt, low-spin tumble) using real movement vectors when
-//   supplied and MLB-average pitch presets otherwise.
-// - Performance: pure CSS @keyframes on `transform` only (zero rAF, zero CSS variables
-//   inside keyframes, zero layout/paint). Respects `prefers-reduced-motion: reduce` and
-//   supports `paused` without restarting the cycle.
+// Exact 1:1 3D spinning baseball for every MLB pitch type, backed by a single shared
+// offscreen Three.js WebGL renderer (SpinBall3DCanvas) so 20+ icons share 1 WebGL context.
+// Driven by real Statcast spin_axis when supplied, or movement-inferred axis from (ivb, hb).
 
-const SIZE = 40
-const CX = SIZE / 2
-const PERIOD = 20
-
-export type SpinInfo = { rpm: number | null; ivb: number | null; hb: number | null }
+export type SpinInfo = { rpm: number | null; ivb: number | null; hb: number | null; spinAxis?: number | null }
 
 export type PitchSpinMeta = {
   rpm: number
@@ -69,149 +61,61 @@ export default function SpinBall({
   paused?: boolean
   showAxis?: boolean
 }) {
-  const uid = useId().replace(/:/g, '')
   const color = pitchColor(code)
   const preset = getPitchSpinMeta(code)
 
   const ivb = spin?.ivb != null ? spin.ivb : preset.ivb
   const hb = spin?.hb != null ? spin.hb : preset.hb
   const rpm = spin?.rpm != null ? spin.rpm : preset.rpm
-  const mode = preset.mode
+  const isGyro = preset.mode === 'gyro'
 
-  // Movement direction on screen (SVG y points down, so +ivb maps to -y).
-  const angle = (Math.atan2(-ivb, hb) * 180) / Math.PI
-  // Real pitch spin is 20-45 revolutions/sec; slow ~45x so seam pattern and RPM differences are legible.
-  const secs = mode === 'gyro'
-    ? Math.min(3.6, Math.max(0.75, 2900 / Math.max(rpm, 600)))
-    : Math.min(4.6, Math.max(0.65, 2600 / Math.max(rpm, 550)))
-
-  const shadeId = `x9sh-${uid}`
-  const animStyle: React.CSSProperties = {
-    animationDuration: `${secs.toFixed(2)}s`,
-    animationPlayState: paused ? 'paused' : 'running',
-  }
+  // Real Statcast spin_axis if provided, otherwise movement-inferred Statcast axis (180 = 12:00 backspin).
+  const spinAxis =
+    spin?.spinAxis != null && Number.isFinite(spin.spinAxis)
+      ? spin.spinAxis
+      : (((Math.atan2(hb, -ivb) * 180) / Math.PI) % 360 + 360) % 360
 
   return (
     <span
-      aria-hidden="true"
       style={{
-        position: 'relative',
-        display: 'inline-block',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         width: size,
         height: size,
-        minWidth: size,
-        borderRadius: '50%',
-        overflow: 'hidden',
+        position: 'relative',
         flexShrink: 0,
-        background: '#FAF8F2',
-        boxShadow: `inset 0 0 0 ${size >= 40 ? 2.5 : 2}px ${color}, 0 2px 6px rgba(35, 31, 27, 0.12)`,
       }}
+      title={`${code} · ${Math.round(rpm)} rpm · ${Math.round(spinAxis)}° axis`}
     >
-      <svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        style={{ display: 'block', width: '100%', height: '100%' }}
-      >
-        <defs>
-          <radialGradient id={shadeId} cx="34%" cy="30%" r="72%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
-            <stop offset="56%" stopColor="#FAF8F2" stopOpacity="0" />
-            <stop offset="84%" stopColor="#231F1B" stopOpacity="0.10" />
-            <stop offset="100%" stopColor="#231F1B" stopOpacity="0.26" />
-          </radialGradient>
-        </defs>
-
-        {mode === 'gyro' ? (
-          <g className="x9-spin-gyro" style={animStyle}>
-            {/* Tight spiral gyro seams visible as a spinning red "dot" off-center */}
-            <circle cx={23} cy={18} r={7.5} fill="none" stroke="#C83B0E" strokeWidth={1.6} strokeDasharray="2.2 2" strokeLinecap="round" />
-            <path
-              d="M 8 10 C 14 14, 15 26, 9 32"
-              fill="none"
-              stroke="#C83B0E"
-              strokeWidth={1.7}
-              strokeDasharray="2.4 1.9"
-              strokeLinecap="round"
-            />
-            <path
-              d="M 33 7 C 28 15, 29 25, 34 33"
-              fill="none"
-              stroke="#C83B0E"
-              strokeWidth={1.7}
-              strokeDasharray="2.4 1.9"
-              strokeLinecap="round"
-            />
-          </g>
-        ) : (
-          <g transform={`rotate(${angle.toFixed(1)} ${CX} ${CX})`}>
-            <g className="x9-spin-roll" style={animStyle}>
-              {Array.from({ length: 5 }, (_, k) => {
-                const x = (k - 2) * PERIOD + CX
-                return (
-                  <g
-                    key={k}
-                    stroke="#C83B0E"
-                    strokeWidth={1.65}
-                    fill="none"
-                    strokeDasharray="2.3 1.8"
-                    strokeLinecap="round"
-                  >
-                    <path d={`M ${x - 4.5} ${CX - 22} C ${x - 10} ${CX - 7}, ${x - 10} ${CX + 7}, ${x - 4.5} ${CX + 22}`} />
-                    <path d={`M ${x + 4.5} ${CX - 22} C ${x + 10} ${CX - 7}, ${x + 10} ${CX + 7}, ${x + 4.5} ${CX + 22}`} />
-                  </g>
-                )
-              })}
-            </g>
-          </g>
-        )}
-
-        {/* Spherical 3D lighting overlay */}
-        <circle cx={CX} cy={CX} r={CX} fill={`url(#${shadeId})`} />
-
-        {/* Optional subtle directional axis cue (stays legible even under reduced motion) */}
-        {showAxis && (
-          <g transform={`rotate(${angle.toFixed(1)} ${CX} ${CX})`} opacity={0.42}>
-            <line x1={12} y1={CX} x2={27} y2={CX} stroke="#231F1B" strokeWidth={1.4} strokeLinecap="round" />
-            <path d="M 23.5 16.5 L 27.5 20 L 23.5 23.5" fill="none" stroke="#231F1B" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-        )}
-      </svg>
+      <SpinBall3DCanvas
+        code={code}
+        size={size}
+        rpm={rpm}
+        spinAxis={spinAxis}
+        ivb={ivb}
+        hb={hb}
+        isGyro={isGyro}
+        paused={paused}
+        label={`${code} ${preset.spinLabel}, ${Math.round(rpm)} rpm`}
+      />
+      {showAxis && (
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: '50%',
+            border: `1.5px solid ${color}`,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
     </span>
   )
 }
 
-/** Include once on any page or card rendering SpinBall. */
+/** Kept as a no-op export for callers that still mount <SpinBallStyles />. */
 export function SpinBallStyles() {
-  return (
-    <style>{`
-      @keyframes x9SpinRoll {
-        from { transform: translate3d(0, 0, 0); }
-        to { transform: translate3d(${PERIOD}px, 0, 0); }
-      }
-      @keyframes x9SpinGyro {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(-360deg); }
-      }
-      .x9-spin-roll {
-        animation-name: x9SpinRoll;
-        animation-timing-function: linear;
-        animation-iteration-count: infinite;
-        will-change: transform;
-      }
-      .x9-spin-gyro {
-        transform-origin: ${CX}px ${CX}px;
-        animation-name: x9SpinGyro;
-        animation-timing-function: linear;
-        animation-iteration-count: infinite;
-        will-change: transform;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .x9-spin-roll,
-        .x9-spin-gyro {
-          animation: none !important;
-        }
-      }
-    `}</style>
-  )
+  return null
 }

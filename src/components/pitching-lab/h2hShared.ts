@@ -9,7 +9,7 @@ import { merge, metric, type Agg } from '@/lib/zone-stats'
 import { MLB_TEAMS } from '@/lib/teams'
 
 /** One opponent's meetings in one game. */
-export type H2HGame = { d: string; agg: Agg; k: number; bb: number; hr: number; team: number | null; side: 'L' | 'R' | null }
+export type H2HGame = { g: number; d: string; agg: Agg; k: number; bb: number; hr: number; team: number | null; side: 'L' | 'R' | null }
 export type H2HOpp = { id: number; name: string; games: H2HGame[] }
 export type H2HMetric = 'xw' | 'k' | 'avg'
 export type Tone = 'good' | 'bad' | 'even' | 'thin'

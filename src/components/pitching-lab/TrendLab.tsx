@@ -114,6 +114,8 @@ const STORE = 'x9:pitching-lab-trends'
 const STORE_BATTER = 'x9:batting-lab-trends'
 
 const MAIN: { name: string; blurb: string; cfg: Cfg }[] = [
+  { name: 'ERA by month', blurb: 'Earned runs per nine innings, by month (5+ IP).', cfg: { ...DEFAULT, metric: 'era', period: 'month', split: false } },
+  { name: 'FIP by month', blurb: 'Fielding-independent pitching, by month (5+ IP).', cfg: { ...DEFAULT, metric: 'fip', period: 'month', split: false } },
   { name: 'Velocity by pitch', blurb: 'Is the speed holding up?', cfg: { ...DEFAULT, metric: 'velo', split: true } },
   { name: 'Pitch mix', blurb: 'How the pitch mix has moved.', cfg: { ...DEFAULT, metric: 'usage', roll: 3 } },
   { name: 'Whiff rate', blurb: 'Misses per swing, all pitches.', cfg: { ...DEFAULT, metric: 'whiff', roll: 3, split: false } },
@@ -437,6 +439,14 @@ export default function TrendLab({ id, role = 'pitcher' }: { id: number; role?: 
               {mainView === 'yoy' && <Pills items={[['layer', 'Seasons layered'], ['split', 'Seasons side by side']] as ['layer' | 'split', string][]} value={mainLayout} onChange={setMainLayout} />}
               {mainView === 'yoy' && <span style={{ fontSize: 12, color: C.mute }}>Year by year: the last three seasons, one line each.</span>}
             </div>
+            {role === 'pitcher' && (
+              <MonthlyResultsSection
+                season={season}
+                box={boxes[season]}
+                pitches={logs[season]?.pitches ?? []}
+                onOpenMetric={metric => open({ ...DEFAULT, metric, period: 'month', split: false }, 'build')}
+              />
+            )}
             {everyMeasure.length > 0 && <div style={{ ...kick, marginTop: 4 }}>Featured</div>}
             <div className="tr-tiles">{main.map(tileGroup)}</div>
             {[...new Set(everyMeasure.map(x => x.group))].map(g => (
@@ -516,5 +526,261 @@ export default function TrendLab({ id, role = 'pitcher' }: { id: number; role?: 
         )}
       </div>
     </div>
+  )
+}
+
+// ─── Month-on-Month Results Table (Pitching Lab → Trends) ───────────────────────────────────────────────────────────────
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function formatBaseballIp(ipDecimal: number): string {
+  const outs = Math.round(ipDecimal * 3)
+  return `${Math.floor(outs / 3)}.${outs % 3}`
+}
+
+type MonthAgg = {
+  key: string
+  label: string
+  g: number
+  gs: number
+  ip: number
+  r: number
+  er: number
+  h: number
+  bf: number
+  hr: number
+  bb: number
+  hbp: number
+  so: number
+  swings: number
+  whiffs: number
+  xwSum: number
+  xwDen: number
+}
+
+function MonthlyResultsSection({
+  season,
+  box,
+  pitches,
+  onOpenMetric,
+}: {
+  season: number
+  box: PitcherBox | null | undefined
+  pitches: RawPitch[]
+  onOpenMetric: (m: MKey) => void
+}) {
+  const rows = useMemo(() => {
+    if (!box || !box.games.length) return []
+    const by = new Map<string, MonthAgg>()
+    const ensure = (ym: string): MonthAgg => {
+      const existing = by.get(ym)
+      if (existing) return existing
+      const mIdx = Number(ym.slice(5, 7)) - 1
+      const fresh: MonthAgg = {
+        key: ym,
+        label: MONTH_NAMES[mIdx] ?? ym,
+        g: 0, gs: 0, ip: 0, r: 0, er: 0, h: 0, bf: 0, hr: 0, bb: 0, hbp: 0, so: 0,
+        swings: 0, whiffs: 0, xwSum: 0, xwDen: 0,
+      }
+      by.set(ym, fresh)
+      return fresh
+    }
+
+    for (const g of box.games) {
+      if (!g.date) continue
+      const ym = g.date.slice(0, 7)
+      const a = ensure(ym)
+      a.g += 1
+      a.gs += g.gs ?? 0
+      a.ip += g.ip
+      a.r += g.r ?? g.er
+      a.er += g.er
+      a.h += g.h ?? 0
+      a.bf += g.bf ?? 0
+      a.hr += g.hr
+      a.bb += g.bb
+      a.hbp += g.hbp
+      a.so += g.so
+    }
+
+    for (const p of pitches) {
+      if (!p.date) continue
+      const a = by.get(p.date.slice(0, 7))
+      if (!a) continue
+      const d = p.description ?? ''
+      if (SWING.has(d)) {
+        a.swings += 1
+        if (WHIFF.has(d)) a.whiffs += 1
+      }
+      if (p.wobaDen != null && p.wobaDen > 0) {
+        const x = p.description === 'hit_into_play' && p.xwoba != null ? p.xwoba : p.woba
+        if (x != null) {
+          a.xwSum += x
+          a.xwDen += p.wobaDen
+        }
+      }
+    }
+
+    return [...by.values()].sort((a, b) => a.key.localeCompare(b.key))
+  }, [box, pitches])
+
+  const total = useMemo(() => {
+    if (!rows.length) return null
+    return rows.reduce<MonthAgg>(
+      (acc, r) => ({
+        ...acc,
+        g: acc.g + r.g,
+        gs: acc.gs + r.gs,
+        ip: acc.ip + r.ip,
+        r: acc.r + r.r,
+        er: acc.er + r.er,
+        h: acc.h + r.h,
+        bf: acc.bf + r.bf,
+        hr: acc.hr + r.hr,
+        bb: acc.bb + r.bb,
+        hbp: acc.hbp + r.hbp,
+        so: acc.so + r.so,
+        swings: acc.swings + r.swings,
+        whiffs: acc.whiffs + r.whiffs,
+        xwSum: acc.xwSum + r.xwSum,
+        xwDen: acc.xwDen + r.xwDen,
+      }),
+      { key: 'total', label: `${season} Total`, g: 0, gs: 0, ip: 0, r: 0, er: 0, h: 0, bf: 0, hr: 0, bb: 0, hbp: 0, so: 0, swings: 0, whiffs: 0, xwSum: 0, xwDen: 0 },
+    )
+  }, [rows, season])
+
+  if (box === undefined) {
+    return (
+      <div style={tile}>
+        <div style={kick}>Month-by-month results</div>
+        <p style={{ margin: '6px 0 0', fontSize: 13, color: C.mute }}>Loading monthly box scores…</p>
+      </div>
+    )
+  }
+  if (!rows.length || !total) return null
+
+  const cFIP = box?.cFIP ?? null
+  const fmt2 = (v: number | null) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(2))
+  const fmtPct = (num: number, den: number) => (den > 0 ? `${((num / den) * 100).toFixed(1)}%` : '–')
+  const fmtWoba = (sum: number, den: number) => (den >= 10 ? (sum / den).toFixed(3).replace(/^0/, '') : '–')
+
+  const renderRow = (r: MonthAgg, isTotal = false) => {
+    const era = r.ip > 0 ? (r.er * 9) / r.ip : null
+    const fip = r.ip > 0 && cFIP != null ? (13 * r.hr + 3 * (r.bb + r.hbp) - 2 * r.so) / r.ip + cFIP : null
+    const gap = era != null && fip != null ? era - fip : null
+    const whip = r.ip > 0 && (r.h > 0 || r.bb > 0 || r.ip >= 1) ? (r.h + r.bb) / r.ip : null
+    const thin = !isTotal && r.ip < 5
+    const bg = isTotal ? C.sand : C.card
+    const cellBorder = `1px solid ${isTotal ? C.lineStrong : C.line}`
+    return (
+      <tr key={r.key} style={{ opacity: thin ? 0.58 : 1, background: bg, fontWeight: isTotal ? 800 : 500 }}>
+        <td style={{ position: 'sticky', left: 0, background: bg, padding: '9px 10px', borderTop: cellBorder, fontWeight: 800, color: C.ink, whiteSpace: 'nowrap' }}>
+          {r.label}
+        </td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right', whiteSpace: 'nowrap' }}>
+          {r.gs > 0 ? `${r.g} (${r.gs})` : r.g}
+        </td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{formatBaseballIp(r.ip)}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{r.h}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right', fontWeight: 700, color: C.ink }}>{r.r}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right', fontWeight: 700, color: C.ink }}>{r.er}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{r.hr}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{r.bb}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right', fontWeight: 700, color: C.ink }}>{r.so}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right', fontWeight: 800, color: C.ink }}>{fmt2(era)}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right', fontWeight: 700, color: C.ink }}>{fmt2(fip)}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right', fontWeight: 700, color: gap == null ? C.mute : gap >= 0.5 ? C.blueText : gap <= -0.5 ? C.orangeText : C.body }}>
+          {gap == null ? '–' : `${gap >= 0 ? '+' : '−'}${Math.abs(gap).toFixed(2)}`}
+        </td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{fmt2(whip)}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{fmtPct(r.so, r.bf)}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{fmtPct(r.bb, r.bf)}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{fmtWoba(r.xwSum, r.xwDen)}</td>
+        <td style={{ padding: '9px 8px', borderTop: cellBorder, textAlign: 'right' }}>{fmtPct(r.whiffs, r.swings)}</td>
+      </tr>
+    )
+  }
+
+  const totEra = total.ip > 0 ? (total.er * 9) / total.ip : null
+  const totFip = total.ip > 0 && cFIP != null ? (13 * total.hr + 3 * (total.bb + total.hbp) - 2 * total.so) / total.ip + cFIP : null
+  const totWhip = total.ip > 0 ? (total.h + total.bb) / total.ip : null
+  const unearned = Math.max(0, total.r - total.er)
+
+  return (
+    <section style={tile} aria-label="Month-by-month pitching results">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+        <div>
+          <div style={kick}>Month-by-month results · {season}</div>
+          <p style={{ margin: '2px 0 0', fontSize: 13, color: C.mute }}>
+            Runs allowed, earned runs, baserunners, and strikeout/walk totals paired with ERA, FIP, xwOBA, and whiffs.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => onOpenMetric('era')} style={{ fontFamily: SANS, fontSize: 12, fontWeight: 800, color: C.orangeText, background: 'none', border: 0, cursor: 'pointer', padding: 0 }}>
+            ERA in builder →
+          </button>
+          <button type="button" onClick={() => onOpenMetric('fip')} style={{ fontFamily: SANS, fontSize: 12, fontWeight: 800, color: C.orangeText, background: 'none', border: 0, cursor: 'pointer', padding: 0 }}>
+            FIP in builder →
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginBottom: 14, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ padding: '10px 12px', background: C.cream, border: `1px solid ${C.line}`, borderRadius: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.mute }}>Runs allowed</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: C.ink, marginTop: 2 }}>{total.r} R · {total.er} ER</div>
+          <div style={{ fontSize: 11, color: C.faint }}>{unearned} unearned · {total.hr} HR</div>
+        </div>
+        <div style={{ padding: '10px 12px', background: C.cream, border: `1px solid ${C.line}`, borderRadius: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.mute }}>ERA / FIP</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: C.ink, marginTop: 2 }}>{fmt2(totEra)} / {fmt2(totFip)}</div>
+          <div style={{ fontSize: 11, color: C.faint }}>{formatBaseballIp(total.ip)} IP across {total.g} G</div>
+        </div>
+        <div style={{ padding: '10px 12px', background: C.cream, border: `1px solid ${C.line}`, borderRadius: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.mute }}>Baserunners</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: C.ink, marginTop: 2 }}>{total.h} H · {total.bb} BB</div>
+          <div style={{ fontSize: 11, color: C.faint }}>{fmt2(totWhip)} WHIP · {total.hbp} HBP</div>
+        </div>
+        <div style={{ padding: '10px 12px', background: C.cream, border: `1px solid ${C.line}`, borderRadius: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.mute }}>Strikeouts</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: C.ink, marginTop: 2 }}>{total.so} SO</div>
+          <div style={{ fontSize: 11, color: C.faint }}>{fmtPct(total.so, total.bf)} K% · {fmtPct(total.bb, total.bf)} BB%</div>
+        </div>
+      </div>
+
+      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums', color: C.body, minWidth: 860 }}>
+          <thead>
+            <tr style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: C.mute, background: C.sand }}>
+              <th style={{ position: 'sticky', left: 0, background: C.sand, textAlign: 'left', padding: '8px 10px' }}>Month</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>G (GS)</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>IP</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>H</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>R</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>ER</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>HR</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>BB</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>SO</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>ERA</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>FIP</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>ERA−FIP</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>WHIP</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>K%</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>BB%</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>xwOBA</th>
+              <th style={{ textAlign: 'right', padding: '8px' }}>Whiff%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(r => renderRow(r, false))}
+            {renderRow(total, true)}
+          </tbody>
+        </table>
+      </div>
+
+      <p style={{ ...note, marginTop: 8 }}>
+        Official MLB game logs (ERA, FIP, WHIP, K%, BB%, HR) paired with Baseball Savant pitches (xwOBA against, Whiff%). Positive ERA−FIP (blue) signals higher ERA than peripherals; negative (orange) signals outperforming FIP. Months under 5.0 IP are faded as small samples.
+      </p>
+    </section>
   )
 }

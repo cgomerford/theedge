@@ -25,21 +25,21 @@ export type GroupedLabTab = {
 
 export const PITCHING_LAB_TABS: GroupedLabTab[] = [
   { seg: '', label: 'Overview', group: 'Profile' },
+  { seg: 'statcast', label: 'Statcast', group: 'Profile' },
   { seg: 'arsenal', label: 'Arsenal', group: 'Profile' },
   { seg: 'shape', label: 'Shape', group: 'Profile' },
-  { seg: 'stuff', label: 'Stuff', group: 'Profile' },
   { seg: 'career', label: 'Career', group: 'Profile' },
   { seg: 'location', label: 'Location Lab', group: 'Execution' },
+  { seg: 'setup', label: 'AB Setup', group: 'Execution' },
   { seg: 'sequencing', label: 'Sequencing', group: 'Execution' },
-  { seg: 'overlay', label: 'Hot Zone Overlay', group: 'Execution' },
   { seg: 'h2h', label: 'H2H', group: 'Context' },
   { seg: 'similar', label: 'Similar pitchers', group: 'Context' },
   { seg: 'trends', label: 'Trends', group: 'Context' },
-  { seg: 'levels', label: 'Levels', group: 'Context' },
 ]
 
 export const BATTING_LAB_TABS: GroupedLabTab[] = [
   { seg: '', label: 'Overview', group: 'Profile' },
+  { seg: 'statcast', label: 'Statcast', group: 'Profile' },
   { seg: 'arsenal', label: 'vs pitch type', group: 'Profile' },
   { seg: 'contact', label: 'Contact', group: 'Profile' },
   { seg: 'swing', label: 'Swing', group: 'Profile' },
@@ -53,6 +53,17 @@ export const BATTING_LAB_TABS: GroupedLabTab[] = [
   { seg: 'h2h', label: 'H2H', group: 'Matchups & Trends' },
   { seg: 'trends', label: 'Trends', group: 'Matchups & Trends' },
 ]
+
+// The new Profile layout: three tabs and Career. Every old Profile tab, the Overview dashboard and Statcast included, stays in a detail group: nothing is removed (George, 2026-12-22).
+const NEW_PROFILE = (third: GroupedLabTab): GroupedLabTab[] => [
+  { seg: 'profile', label: 'Snapshot', group: 'Profile' },
+  { seg: 'profile/months', label: 'Month by month', group: 'Profile' },
+  third,
+  { seg: 'career', label: 'Career', group: 'Profile' },
+]
+const regroup = (tabs: GroupedLabTab[], group: string) => tabs.filter(t => t.seg !== 'career').map(t => (t.group === 'Profile' ? { ...t, group, label: t.seg === '' ? 'Dashboard' : t.label } : t))
+export const PITCHING_LAB_TABS_NEW: GroupedLabTab[] = [...NEW_PROFILE({ seg: 'profile/pitches', label: 'Pitches', group: 'Profile' }), ...regroup(PITCHING_LAB_TABS, 'Pitch detail')]
+// The Batting Lab's new layout has its own list: src/lib/lab-profile/batting-tabs.ts.
 
 export default function LabGroupedTabs({
   label,

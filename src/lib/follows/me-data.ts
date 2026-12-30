@@ -7,7 +7,7 @@
 // Every function returns null / [] on failure and logs with its name.
 
 import { throttledMlbFetch } from '@/lib/mlb-fetch-limiter'
-import { withSavantCache } from '@/lib/savant-cache'
+import { withStaleWhileRevalidate } from '@/lib/savant-cache'
 import { MIN_SAMPLE } from '@/lib/min-sample'
 import { slugifyGame } from '@/lib/mlb'
 import { parseInningsPitched, scoreHitting, scorePitching, singlesFromHits } from '@/lib/fantasy-scoring'
@@ -21,7 +21,7 @@ const shift = (days: number) => new Date(Date.now() + days * 86400000)
 
 async function get<T>(path: string, name: string): Promise<T | null> {
   try {
-    const res = await throttledMlbFetch(`${MLB}${path}`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10000) })
+    const res = await throttledMlbFetch(`${MLB}${path}`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(3500) })
     if (!res.ok) { log.error(`${name}`, `MLB API HTTP`, [res.status, path].join(' ')); return null }
     return (await res.json()) as T
   } catch (err) {
@@ -36,10 +36,11 @@ export type GameRef = { slug: string; date: string; label: string; final: boolea
 type SchedGame = MLBGame & { status?: { abstractGameState?: string } }
 
 const ME_TTL_SEC = 15 * 60
+const ME_STALE_SEC = 24 * 60 * 60
 
 async function gamesAround(teamId: number): Promise<GameRef[]> {
   const key = `me:games-around:${iso(new Date())}:${teamId}`
-  return withSavantCache(key, ME_TTL_SEC, async () => {
+  return withStaleWhileRevalidate(key, ME_TTL_SEC, ME_STALE_SEC, async () => {
     const j = await get<{ dates?: { games?: SchedGame[] }[] }>(`/schedule?sportId=1&teamId=${teamId}&startDate=${iso(shift(-14))}&endDate=${iso(shift(21))}&gameType=R,F,D,L,W`, 'gamesAround')
     const out: GameRef[] = []
     for (const g of (j?.dates ?? []).flatMap(d => d.games ?? [])) {
@@ -59,7 +60,7 @@ const nextOf = (g: GameRef[]) => g.find(x => !x.final) ?? null
 // and is only asked when the 14-day window holds no finished game.
 async function seasonGames(teamId: number, year: number): Promise<GameRef[]> {
   const key = `me:season-games:${year}:${teamId}`
-  return withSavantCache(key, 60 * 60, async () => {
+  return withStaleWhileRevalidate(key, 60 * 60, ME_STALE_SEC, async () => {
     const j = await get<{ dates?: { games?: SchedGame[] }[] }>(`/schedule?sportId=1&teamId=${teamId}&startDate=${year}-02-15&endDate=${iso(new Date())}&gameType=R,F,D,L,W`, 'seasonGames')
     const out: GameRef[] = []
     for (const g of (j?.dates ?? []).flatMap(d => d.games ?? [])) {
@@ -82,9 +83,10 @@ export async function getFollowedTeams(slugs: string[]): Promise<FollowedTeam[]>
   const teams = slugs.map(s => MLB_TEAMS.find(t => t.slug === s)).filter((t): t is Team => !!t)
   if (teams.length === 0) return []
   const season = new Date().getFullYear()
-  const recEntries = await withSavantCache<[number, string][]>(
+  const recEntries = await withStaleWhileRevalidate<[number, string][]>(
     `me:standings:${season}`,
     ME_TTL_SEC,
+    ME_STALE_SEC,
     async () => {
       const st = await get<{ records?: { teamRecords?: { team: { id: number }; wins: number; losses: number }[] }[] }>(`/standings?leagueId=103,104&season=${season}`, 'getFollowedTeams')
       const entries: [number, string][] = []
@@ -106,6 +108,7 @@ export type ChangeRow = { label: string; last30: string; season: string }
 export type StatTile = { v: string; l: string }
 export type FollowedPlayer = {
   id: number; name: string; teamId: number | null; teamAbbrev: string | null; isPitcher: boolean; pos: string | null
+  level?: 'MLB' | 'AAA' | 'AA' | 'A+' | 'A'
   /** the season the tiles come from (the last season played when the new one has not started) */
   statsSeason: number
   /** eight stat tiles for the card (hitters G PA AVG OBP SLG OPS HR + one more; pitchers G IP ERA WHIP K BB K/9 + W or SV); empty when there is no season line */
@@ -165,28 +168,80 @@ function tilesOf(s: Stat | null, pitcher: boolean): { stats: StatTile[]; raw: Re
   }
 }
 
-async function onePlayer(id: number, name: string, statsSeason: number): Promise<FollowedPlayer> {
-  const season = new Date().getFullYear()
-  const person = await get<{ people?: { currentTeam?: { id?: number }; primaryPosition?: { abbreviation?: string } }[] }>(`/people/${id}?hydrate=currentTeam`, 'getFollowedPlayers')
-  const p = person?.people?.[0]
-  const pos = p?.primaryPosition?.abbreviation ?? null
+type PersonMeta = { teamId: number | null; pos: string | null }
+
+/** Resolve currentTeam + primaryPosition for all followed players in ONE MLB Stats API call. */
+async function batchPeopleMeta(ids: number[]): Promise<Map<number, PersonMeta>> {
+  const out = new Map<number, PersonMeta>()
+  if (ids.length === 0) return out
+  const unique = Array.from(new Set(ids)).slice(0, 60)
+  const key = `me:people-meta:${unique.slice().sort((a, b) => a - b).join(',')}`
+  const entries = await withStaleWhileRevalidate<[number, PersonMeta][]>(
+    key,
+    30 * 60,
+    24 * 60 * 60,
+    async () => {
+      const resp = await get<{ people?: { id: number; currentTeam?: { id?: number }; primaryPosition?: { abbreviation?: string } }[] }>(
+        `/people?personIds=${unique.join(',')}&hydrate=currentTeam`,
+        'batchPeopleMeta',
+      )
+      return (resp?.people ?? []).map(p => [
+        p.id,
+        { teamId: p.currentTeam?.id ?? null, pos: p.primaryPosition?.abbreviation ?? null },
+      ])
+    },
+  )
+  for (const [id, meta] of entries) out.set(id, meta)
+  return out
+}
+
+async function onePlayer(id: number, name: string, statsSeason: number, preloaded?: PersonMeta): Promise<FollowedPlayer> {
+  const now = new Date()
+  const season = now.getFullYear()
+  const checkPostseason = statsSeason < season || now.getUTCMonth() >= 9
+  let meta = preloaded
+  if (!meta) {
+    const person = await get<{ people?: { currentTeam?: { id?: number }; primaryPosition?: { abbreviation?: string } }[] }>(`/people/${id}?hydrate=currentTeam`, 'getFollowedPlayers')
+    const p = person?.people?.[0]
+    meta = { teamId: p?.currentTeam?.id ?? null, pos: p?.primaryPosition?.abbreviation ?? null }
+  }
+  const pos = meta.pos
   const pitcher = pos === 'P'
   const group = pitcher ? 'pitching' : 'hitting'
-  // MLB first; a player with no MLB season line is read at the minor-league level that has one (Triple-A 11, Double-A 12, High-A 13, Single-A 14). sid 1 = MLB.
-  let seasonR = await get<StatsResp>(`/people/${id}/stats?stats=season&group=${group}&season=${statsSeason}`, 'getFollowedPlayers')
+  const teamId = meta.teamId
+
+  // Fire MLB season, last-30, gameLog, optional postseason, and club schedule in ONE parallel wave
+  let [seasonR, last30R, logR, postR, games] = await Promise.all([
+    get<StatsResp>(`/people/${id}/stats?stats=season&group=${group}&season=${statsSeason}`, 'getFollowedPlayers'),
+    get<StatsResp>(`/people/${id}/stats?stats=byDateRange&group=${group}&startDate=${iso(shift(-30))}&endDate=${iso(now)}&season=${season}`, 'getFollowedPlayers'),
+    get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=R`, 'getFollowedPlayers'),
+    checkPostseason
+      ? get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=P`, 'getFollowedPlayers')
+      : Promise.resolve(null),
+    teamId ? gamesAround(teamId) : Promise.resolve([] as GameRef[]),
+  ])
+
+  // Minor league fallback: check AAA/AA/A+/A in parallel instead of 4 sequential round-trips
   let sid = 1
   if (!seasonR?.stats?.[0]?.splits?.[0]) {
-    for (const lv of [11, 12, 13, 14]) {
-      const r = await get<StatsResp>(`/people/${id}/stats?stats=season&group=${group}&season=${statsSeason}&sportId=${lv}`, 'getFollowedPlayers')
-      if (r?.stats?.[0]?.splits?.[0]) { seasonR = r; sid = lv; break }
+    const milbLevels = [11, 12, 13, 14] as const
+    const milbSeasons = await Promise.all(
+      milbLevels.map(lv =>
+        get<StatsResp>(`/people/${id}/stats?stats=season&group=${group}&season=${statsSeason}&sportId=${lv}`, 'getFollowedPlayers'),
+      ),
+    )
+    const foundIdx = milbSeasons.findIndex(r => Boolean(r?.stats?.[0]?.splits?.[0]))
+    if (foundIdx >= 0) {
+      sid = milbLevels[foundIdx]
+      seasonR = milbSeasons[foundIdx]
+      const sp = `&sportId=${sid}`
+      ;[last30R, logR] = await Promise.all([
+        get<StatsResp>(`/people/${id}/stats?stats=byDateRange&group=${group}&startDate=${iso(shift(-30))}&endDate=${iso(now)}&season=${season}${sp}`, 'getFollowedPlayers'),
+        get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=R${sp}`, 'getFollowedPlayers'),
+      ])
+      postR = null
     }
   }
-  const sp = sid === 1 ? '' : `&sportId=${sid}`
-  const [last30R, logR, postR] = await Promise.all([
-    get<StatsResp>(`/people/${id}/stats?stats=byDateRange&group=${group}&startDate=${iso(shift(-30))}&endDate=${iso(new Date())}&season=${season}${sp}`, 'getFollowedPlayers'),
-    get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=R${sp}`, 'getFollowedPlayers'),
-    get<StatsResp>(`/people/${id}/stats?stats=gameLog&group=${group}&season=${statsSeason}&gameType=P${sp}`, 'getFollowedPlayers'),
-  ])
   const sStat = seasonR?.stats?.[0]?.splits?.[0]?.stat ?? null
   const lStat = last30R?.stats?.[0]?.splits?.[0]?.stat ?? null
   const unit = pitcher ? 'batters faced' : 'plate appearances'
@@ -199,26 +254,31 @@ async function onePlayer(id: number, name: string, statsSeason: number): Promise
   const all = [...(logR?.stats?.[0]?.splits ?? []), ...(postR?.stats?.[0]?.splits ?? [])].filter(x => x.date && x.stat) as Split[]
   const lastSplit = all.sort((a, b) => String(a.date).localeCompare(String(b.date))).pop()
   const oppAbbr = MLB_TEAMS.find(t => t.id === lastSplit?.opponent?.id)?.abbrev ?? lastSplit?.opponent?.name ?? ''
-  const teamId = p?.currentTeam?.id ?? null
-  const games = teamId ? await gamesAround(teamId) : []
   // the page of that game (its post-game report): from the 14-day window, else from the club's season so far when he last played longer ago than that
-  const lastRef = lastSplit?.date && teamId ? (games.find(x => x.final && x.date === lastSplit.date) ?? (await seasonGames(teamId, statsSeason)).find(x => x.date === lastSplit.date)) : undefined
+  // teamId is the big-league club: a minor leaguer was not in that club's game, so no report and no next game are borrowed from it
+  const lastRef = lastSplit?.date && teamId && sid === 1 ? (games.find(x => x.final && x.date === lastSplit.date) ?? (await seasonGames(teamId, statsSeason)).find(x => x.date === lastSplit.date)) : undefined
   const { stats, raw } = tilesOf(sStat, pitcher)
+  const levelMap: Record<number, 'MLB' | 'AAA' | 'AA' | 'A+' | 'A'> = { 1: 'MLB', 11: 'AAA', 12: 'AA', 13: 'A+', 14: 'A' }
+  const level = levelMap[sid] ?? 'MLB'
   return {
-    id, name, teamId, teamAbbrev: MLB_TEAMS.find(t => t.id === teamId)?.abbrev ?? ({ 11: 'AAA', 12: 'AA', 13: 'A+', 14: 'A' } as Record<number, string>)[sid] ?? null, isPitcher: pitcher, pos, statsSeason, stats, raw, seasonN,
+    id, name, teamId, teamAbbrev: MLB_TEAMS.find(t => t.id === teamId)?.abbrev ?? ({ 11: 'AAA', 12: 'AA', 13: 'A+', 14: 'A' } as Record<number, string>)[sid] ?? null, isPitcher: pitcher, pos, level, statsSeason, stats, raw, seasonN,
     lastGame: lastSplit?.stat && lastSplit.date ? { slug: lastRef?.slug ?? null, date: lastSplit.date, line: gameLine(lastSplit.stat, pitcher, '').trim(), opp: oppAbbr, kind: lastSplit.gameType === 'R' ? 'Regular season' : 'Postseason', fantasy: lastSplit.stat ? fantasyOf(lastSplit.stat, pitcher) : null } : null,
     change: { n, seasonN, need, unit, rows: lStat && sStat && n >= need ? cols.map(([label, k]) => ({ label, last30: rate(lStat[k]), season: rate(sStat[k]) })) : null },
-    next: nextOf(games),
+    next: sid === 1 ? nextOf(games) : null,
   }
 }
 
 export async function getFollowedPlayers(follows: { player_id: number; player_name: string }[], statsSeason = new Date().getFullYear()): Promise<FollowedPlayer[]> {
+  if (follows.length === 0) return []
+  const metaById = await batchPeopleMeta(follows.map(f => f.player_id))
   return Promise.all(
     follows.map(f =>
-      withSavantCache(
-        `me:player:${f.player_id}:${statsSeason}`,
+      withStaleWhileRevalidate(
+        // bump the version when a stored row's meaning changes (v2: `level` added; v3: minor leaguers no longer carry the big-league club's games)
+        `me:player:v3:${f.player_id}:${statsSeason}`,
         ME_TTL_SEC,
-        () => onePlayer(f.player_id, f.player_name, statsSeason),
+        ME_STALE_SEC,
+        () => onePlayer(f.player_id, f.player_name, statsSeason, metaById.get(f.player_id)),
       ),
     ),
   )

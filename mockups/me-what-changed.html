@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<!-- MOCKUP ONLY. My x9Lab, restructured: "what changed" first. Not wired to the app.
+     Real data for the four followed players, read 27 Dec 2026:
+     - last outing vs season: xlab9.com/me (28 Oct, 86 pitches); season baseline: Cloud SQL pitch_shape_pitcher
+     - game logs, percentiles, club record, counts: the page's own props on localhost:3000/me -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My x9Lab mockup: what changed first</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..900&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FAF8F3;--card:#fff;--sand:#F5F2EB;--soft:#F4F1EA;--line:#ECE8E0;--line2:#E2DDD3;--ink:#231F1B;--body:#5B5347;--mute:#7B7266;--orange:#FF5722;--orangeText:#C83B0E;--orangeTint:#FFF4EF;--orangeBorder:#F2D8CC;--stone:#B5AC9D;--blue:#3F7CC4;--deep:#C83B0E;--navy:#245A99;--club:#E81828;
+--spring:linear(0,.1116,.3144,.5083,.663,.776,.8543,.9068,.9412,.9633,.9773,.986,.9915,.9948,.9969,.9981,1);--t:.55s}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:500 14px/1.5 'Red Hat Display',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a{color:inherit;text-decoration:none}svg{display:block}svg text{font-family:inherit}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.num,table,.stats{font-variant-numeric:tabular-nums}
+/* press feedback: on the press itself */
+.press{transition:transform .25s var(--spring),background-color .12s}
+.press:active{transform:scale(.97);transition-duration:.08s,.12s}
+
+.site{background:var(--cream);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.site div{max-width:1800px;margin:0 auto;padding:0 32px;height:60px;display:flex;align-items:center;gap:24px;font-weight:600;color:var(--body)}
+.site img{height:28px}.site b{font-weight:800;color:var(--ink);font-size:17px;margin-left:-16px}
+.site .note{margin-left:auto;font-size:12px;color:var(--mute)}
+.wrap{max-width:1800px;margin:0 auto;padding:24px 32px 96px}
+
+/* header: one band instead of four */
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto 240px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--club);border-radius:6px;margin-bottom:16px;overflow:hidden}
+.head .who{padding:20px 24px;min-width:0}
+.head h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.head .who p{color:var(--body);margin-top:4px;font-size:14px}
+.head .acts{display:flex;align-items:center;gap:8px;padding:0 24px}
+.head .park{background:url(../public/images/ballparks/phillies.jpg) center 40%/cover;min-height:96px}
+.ask{display:flex;align-items:center;gap:8px;height:44px;width:300px;border:1px solid var(--line2);border-radius:6px;padding:0 12px;background:var(--cream)}
+.ask svg{flex:none;color:var(--mute)}.ask input{border:0;background:none;outline:0;width:100%;min-width:0;font-weight:500}.ask:focus-within{border-color:var(--orange)}
+.ask input::placeholder{color:var(--mute)}
+.btn{height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:6px;background:var(--card);font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{background:var(--soft)}.btn.sq{width:44px;padding:0;justify-content:center}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:52px;width:232px;background:var(--card);border:1px solid var(--line2);border-radius:6px;padding:4px;z-index:30;transform-origin:calc(100% - 22px) -8px;transform:scale(.9);opacity:0;visibility:hidden;transition:transform .35s var(--spring),opacity .15s,visibility 0s .2s}
+.menu.on{transform:none;opacity:1;visibility:visible;transition:transform .45s var(--spring),opacity .12s,visibility 0s}
+.menu button{display:block;width:100%;min-height:44px;padding:0 12px;border-radius:4px;font-weight:600}.menu button:hover{background:var(--soft)}
+
+.scope{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+
+/* segmented control with a thumb that slides */
+.seg{position:relative;display:inline-flex;background:var(--sand);border:1px solid var(--line);border-radius:6px;padding:3px;max-width:100%}
+.seg .thumb{position:absolute;left:0;top:3px;bottom:3px;width:10px;transform-origin:0 50%;background:var(--card);border-radius:4px;outline:1px solid var(--line2);transition:transform var(--t) var(--spring),width var(--t) var(--spring)}
+.seg button{position:relative;z-index:1;min-height:38px;padding:0 14px;font-weight:700;font-size:13px;color:var(--mute);white-space:nowrap;transition:color .2s}
+.seg button[aria-pressed=true]{color:var(--ink)}.seg button i{font-style:normal;font-weight:600;color:var(--mute);margin-left:4px}
+
+.grid{display:grid;grid-template-columns:208px minmax(0,1fr);gap:16px;align-items:start;transition:grid-template-columns var(--t) var(--spring)}
+.grid.slim{grid-template-columns:62px minmax(0,1fr)}
+.rail{position:sticky;top:76px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;overflow:hidden}
+.rail h3{font-size:12px;font-weight:700;color:var(--mute);padding:16px 12px 4px;white-space:nowrap;transition:opacity .2s}
+.rail button{display:flex;align-items:center;gap:12px;width:100%;height:40px;padding:0 12px;border-radius:4px;font-weight:600;color:var(--body);white-space:nowrap}
+.rail button svg{flex:none}.rail button:hover{background:var(--soft)}
+.rail button[aria-current=page]{background:var(--orangeTint);color:var(--orangeText);font-weight:800}
+.rail button em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute);font-weight:600}
+.slim .rail h3,.slim .rail span,.slim .rail em{opacity:0}.rail span,.rail em{transition:opacity .2s}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;min-width:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 16px;margin-bottom:16px}
+.top.solo{grid-template-columns:minmax(0,1fr)}.solo .also{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:20px 12px 12px}.solo .also hr{display:none}.solo .also .back{margin:0}
+.h2{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+.sub{font-size:13px;color:var(--mute)}
+.chip{width:36px;height:36px;border-radius:50%;background:var(--soft);border:1px solid var(--line2);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+
+.lead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr)}
+.story{padding:24px;display:flex;flex-direction:column;min-width:0}
+.by{display:flex;align-items:center;gap:12px;margin-bottom:16px}.by b{font-weight:800;display:block;line-height:1.3}
+.story h2{font-size:clamp(26px,2.1vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.12;text-wrap:balance;max-width:26ch;min-height:2.24em}
+.story .say{font-size:15px;color:var(--body);margin:8px 0 16px;max-width:58ch;min-height:3em}.story .choose{margin-top:auto}.story .stats{margin-top:auto}.story .choose+.stats{border-top:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin-top:20px}
+.stats div{padding:16px 12px 0 0}.stats dt{font-size:12px;font-weight:600;color:var(--mute)}
+.stats dd.v{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.3}.stats dd.v small{font-size:13px;font-weight:700;letter-spacing:0;margin-left:2px}
+.stats dd.d{font-size:12px;color:var(--body)}.stats .flag dd.d b{color:var(--orangeText)}
+.foot{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin-top:auto;padding-top:16px}
+.link{min-height:44px;font-weight:700;color:var(--orangeText);display:inline-flex;align-items:center;gap:6px}.link:hover{text-decoration:underline;text-underline-offset:3px}
+.link svg{transition:transform .4s var(--spring)}.link[aria-expanded=true] svg{transform:rotate(180deg)}
+.plot{border-left:1px solid var(--line);padding:16px 16px 12px;display:flex;flex-direction:column}
+.plot .bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.plot svg{width:100%;flex:1;min-height:320px;max-height:460px;touch-action:manipulation}
+.plot g.p{cursor:pointer}
+/* open/close anything by animating rows, so it can be reversed midway */
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--t) var(--spring)}.fold>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .4s}
+.fold.on{grid-template-rows:1fr}.fold.on>div{visibility:visible;transition-delay:0s}
+.math{grid-column:1/-1}.math .in{margin-top:16px;padding:16px 24px 20px}
+.math table{border-collapse:collapse;font-size:13px;width:100%}.math th{text-align:right;color:var(--mute);font-weight:600;padding:6px 12px 6px 0}.math td{text-align:right;padding:6px 12px 6px 0;border-top:1px solid var(--line)}.math th:first-child,.math td:first-child{text-align:left}
+
+.also{display:flex;flex-direction:column;padding:20px 8px 8px}.also .h2{padding:0 12px 8px}
+.also button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;padding:9px 12px;border-radius:4px}
+.also button:hover{background:var(--soft)}.also b{font-weight:700;line-height:1.35}.also .sub{grid-column:1}.also button svg{grid-column:2;grid-row:1/3;color:var(--stone)}
+.also hr{border:0;border-top:1px solid var(--line);margin:8px 12px 16px;width:auto}
+.also .back{margin-top:auto}
+
+.players .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px 16px;flex-wrap:wrap}
+.row{border-top:1px solid var(--line)}
+.r,.cols{display:grid;grid-template-columns:minmax(180px,1fr) minmax(170px,.95fr) minmax(270px,1.25fr) minmax(320px,1.7fr) 24px;gap:24px;align-items:center;width:100%;padding:0 24px}
+.cols{font-size:12px;font-weight:600;color:var(--mute);padding-bottom:8px}
+.r{min-height:84px;padding-top:12px;padding-bottom:12px}.r:hover{background:var(--cream)}
+.nm{display:flex;gap:12px;align-items:center}.nm b{display:block;font-weight:800;font-size:15px;line-height:1.3}
+.r .chev{color:var(--stone);transition:transform .45s var(--spring)}.r[aria-expanded=true] .chev{transform:rotate(180deg)}
+.res{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}.res b{font-size:17px;font-weight:800}
+.strip{position:relative}.strip .ends{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--body);margin-top:4px}.strip .ends b{font-weight:800;color:var(--ink)}
+.det{padding:4px 24px 24px 72px}
+.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 32px}
+.bars div{display:grid;grid-template-columns:124px 1fr 28px;gap:12px;align-items:center;font-size:13px;height:28px}.bars i{height:6px;border-radius:3px;background:var(--soft);position:relative;display:block}.bars i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--c);border-radius:3px}.bars b{text-align:right;font-weight:800}
+.det .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.empty{padding:32px 24px;border-top:1px solid var(--line);color:var(--body)}.empty b{display:block;color:var(--ink);font-size:16px;font-weight:800;margin-bottom:4px}
+.src{font-size:12px;color:var(--mute);padding:12px 24px 16px;border-top:1px solid var(--line)}
+.other{padding:32px;min-height:420px}.other .h2{font-size:28px;letter-spacing:-.02em}.other li{padding:14px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:16px}.other ul{margin:16px 0;max-width:560px}
+.swap{animation:sw .4s var(--spring)}@keyframes sw{from{opacity:0;transform:translateY(8px)}}
+
+/* phone tab bar and sheet */
+.tabs,.scrim,.sheet{display:none}
+@media(max-width:1500px){.top{grid-template-columns:minmax(0,1fr) 300px}.lead{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}.story{padding:20px}.stats dd.v{font-size:22px}.stats dd.v small{font-size:12px}.pitchseg button{padding:0 9px}.plot .bar{flex-wrap:wrap}.head{grid-template-columns:minmax(0,1fr) auto}.head .park{display:none}.r,.cols{grid-template-columns:minmax(160px,1fr) minmax(150px,.9fr) minmax(230px,1.2fr) minmax(220px,1.3fr) 24px;gap:16px}}
+@media(max-width:1340px){.top{grid-template-columns:minmax(0,1fr)}.top .also{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:20px 12px 12px;margin-top:16px}.top.solo .also{margin:0}.also hr{display:none}.also .back{margin:0}}
+@media(max-width:1100px){.ask{width:200px}
+ .cols{display:none}.r{grid-template-columns:minmax(0,1fr) 24px;gap:12px}.r>*{grid-column:1}.r .chev{grid-column:2;grid-row:1}.det{padding-left:24px}}
+@media(max-width:899px){
+ .site div{padding:0 16px}.site .note{font-size:11px;text-align:right;line-height:1.3}.wrap{padding:16px 16px 112px}
+ .head{grid-template-columns:minmax(0,1fr)}.head .who{padding:16px 16px 12px}.head h1{font-size:28px}.head .acts{padding:0 16px 16px}.ask{flex:1;width:auto;min-width:0}.head .btn.follow{display:none}
+ .scope{margin:0 -16px 16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.scope::-webkit-scrollbar{display:none}.scope .sub{display:none}.scope .seg{flex:none;max-width:none}
+ .seg button{min-height:44px;padding:0 13px}
+ .grid,.grid.slim{grid-template-columns:minmax(0,1fr)}.rail{display:none}
+ .lead,.top .also,.top.solo .also{grid-template-columns:minmax(0,1fr)}.top .also .back{margin-top:20px}.plot{border-left:0;border-top:1px solid var(--line)}
+ .story{padding:20px 16px 12px}.stats{grid-template-columns:1fr 1fr}.story .seg{width:100%}.story .seg button{flex:1;padding:0 4px;text-align:center}.math .in{padding:12px 16px;overflow-x:auto}
+ .players .hd,.r,.src{padding-left:16px;padding-right:16px}.det{padding:0 16px 20px}
+ .menu{right:0}
+ .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line2);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:40}
+ .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mute);min-height:52px;justify-content:center}.tabs button[aria-current=page]{color:var(--orangeText)}
+ .scrim{display:block;position:fixed;inset:0;background:#231F1B;opacity:0;pointer-events:none;z-index:50}.scrim.on{pointer-events:auto}
+ .sheet{display:block;position:fixed;left:0;right:0;bottom:-40px;background:var(--card);border-radius:14px 14px 0 0;border-top:1px solid var(--line2);z-index:60;padding:0 8px calc(56px + env(safe-area-inset-bottom));transform:translateY(110%);touch-action:none;visibility:hidden}
+ .sheet .grab{height:28px;display:grid;place-items:center}.sheet .grab::after{content:"";width:36px;height:5px;border-radius:3px;background:var(--line2)}
+ .sheet button{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:0 16px;font-weight:700;font-size:16px;border-radius:6px}.sheet button em{margin-left:auto;font-style:normal;color:var(--mute);font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style></head><body>
+<header class="site"><div><img src="../public/brand/x9lab-mark-transparent.png" alt=""><b>x9Lab</b><span class="note">Mockup. Real numbers, read 27 Dec 2026. Nothing here is live.</span></div></header>
+<div class="wrap">
+ <section class="head">
+  <div class="who"><h1>My x9Lab</h1><p id="summary"></p></div>
+  <div class="acts">
+   <label class="ask"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input aria-label="Ask a stats question" placeholder="Harper against lefties in 2026"></label>
+   <button class="btn press follow">Manage follows</button>
+   <div class="menuwrap"><button class="btn sq press" id="more" aria-expanded="false" aria-label="More actions"><svg width="18" height="4" fill="currentColor"><circle cx="2" cy="2" r="2"/><circle cx="9" cy="2" r="2"/><circle cx="16" cy="2" r="2"/></svg></button>
+    <div class="menu" id="menu"><button>Manage follows</button><button>Write a note</button><button>Save squad image</button><button>Use the previous layout</button></div></div>
+  </div>
+  <div class="park" role="img" aria-label="Citizens Bank Park"></div>
+ </section>
+ <div class="scope"><div class="seg" id="scope" role="group" aria-label="Which players to show"></div><button class="link" style="flex:none">New list</button></div>
+ <div class="grid" id="grid">
+  <nav class="rail" aria-label="My x9Lab" id="rail"></nav>
+  <main id="main"></main>
+ </div>
+</div>
+<nav class="tabs" id="tabs" aria-label="My x9Lab"></nav>
+<div class="scrim" id="scrim"></div><div class="sheet" id="sheet" role="dialog" aria-label="More pages"><div class="grab"></div><div id="sheetlist"></div></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const PITCH=[
+ {k:'FF',n:'Four-seam',c:'#D55E00',g:57,s:1677,velo:[101.1,100.6],hb:[13.2,11.2],ivb:[16.3,15.3],use:[66.3,63.4],flag:'hb',h:'His four-seam ran 2 inches further to his arm side.',t:'It averaged 13.2 inches of run, against 11.2 for the season, on 57 thrown. Speed was up by half a mile an hour.'},
+ {k:'FC',n:'Cutter',c:'#7A4A1E',g:16,s:370,velo:[96.5,95.8],hb:[-0.8,-1.4],ivb:[8.7,7.2],use:[18.6,14.0],flag:'ivb',h:'His cutter rode 1.5 inches higher than it did all season.',t:'It averaged 8.7 inches of ride, against 7.2 for the season, on 16 thrown. He also threw it a little harder and more often.'},
+ {k:'SL',n:'Slider',c:'#0072B2',g:7,s:286,thin:1,velo:[91.5,91.9],hb:[-3.4,-3.4],ivb:[-1.3,1.8],use:[8.1,10.8],h:'He threw 7 sliders, too few to call it a change.',t:'With fewer than 12 in an outing, the numbers are shown but never flagged.'},
+ {k:'CU',n:'Curveball',c:'#1B2A49',g:6,s:283,thin:1,velo:[88.4,88.0],hb:[-4.3,-5.6],ivb:[-7.4,-7.8],use:[7.0,10.7],h:'He threw 6 curveballs, too few to call it a change.',t:'With fewer than 12 in an outing, the numbers are shown but never flagged.'}];
+const PL=[
+ {id:'jm',n:'Jacob Misiorowski',i:'JM',m:'Brewers, pitcher',lv:'mlb',p:1,d:'28 Oct vs Tampa Bay',l:'5.2 IP, 0 ER, 2 K, 1 BB',mt:'K−BB%',win:'Last 5 outings',v:'22.3%',se:'31.3%',sv:31.3,n2:'94 batters faced',r:[27,25.6,28.2,30.9,34.2,35.4,38.7,38.1,32.8,36.2,34.9,29.7,32.3,38.3,32.7,40.8,45.2,42.5,37.1,34.2,26.1,19.6,18.6,20.2,22.9,22.3],
+  pc:[['K%',100],['Fastball velo',100],['xERA',99],['xwOBA against',99],['xBA against',99],['xSLG against',99],['Whiff%',99],['Fastball spin',99],['Barrel% allowed',96],['Chase%',88],['Hard-hit% allowed',86],['Exit velo allowed',83],['BB%',81],['Curve spin',6]]},
+ {id:'bh',n:'Bryce Harper',i:'BH',m:'Phillies, first base',lv:'mlb',d:'1 Oct vs Atlanta',l:'1-for-4',mt:'OPS',win:'Last 15 games',v:'.740',se:'.865',sv:.865,n2:'67 PA',r:[.981,.984,.953,.791,.705,.949,.99,1.099,.899,.736,.816,.648,.791,.76,.74,.968,1.036,1.121,1.135,.774,.599,.593,.523,.725,.846,.953,1.014,1.045,.96,1.075,1.074,1.092,.926,.885,.68,.648,.74],
+  pc:[['xOBP',98],['xwOBA',97],['BB%',97],['Max exit velo',91],['xSLG',88],['xBA',82],['Bat speed',73],['Barrel%',69],['Exit velo',66],['Hard-hit%',62],['K%',50],['Sprint speed',44],['Chase%',32],['Whiff%',14],['Squared-up%',12]]},
+ {id:'ks',n:'Kyle Schwarber',i:'KS',m:'Phillies, DH',lv:'mlb',d:'1 Oct vs Atlanta',l:'2-for-3',mt:'OPS',win:'Last 15 games',v:'.612',se:'.857',sv:.857,n2:'69 PA',r:[.879,1.024,.979,.866,.816,.902,.892,.765,.917,1.198,1.216,1.043,1.204,1.129,.854,.806,.844,.794,.792,.854,.969,1.095,1.064,.979,.983,.833,.747,.792,.762,.816,.659,.614,.558,.911,.922,.895,.844,.938,.755,.655,.596,.935,.817,.686,.71,.877,.61,.612],
+  pc:[['Max exit velo',99],['Barrel%',97],['Bat speed',97],['BB%',96],['Exit velo',93],['xwOBA',91],['xSLG',90],['Hard-hit%',90],['xOBP',86],['Chase%',73],['xBA',28],['Sprint speed',11],['Whiff%',5],['K%',4],['Squared-up%',2]]},
+ {id:'tk',n:'Tate Kuehner',i:'TK',m:'Brewers, Triple-A pitcher',lv:'min',p:1,d:'17 Sept vs Memphis',l:'4.0 IP, 1 ER, 1 K, 3 BB',mt:'K−BB%',win:'Last 5 outings',v:'6.7%',se:'10.0%',sv:10,n2:'89 batters faced',r:[14.2,11.6,13.6,11.4,8.1,8,12.5,9,11.7,15,6.7],pc:[]}];
+const I={home:'M3 8.5L9 3l6 5.5V15H3z',gm:'M2 6h12l-3-3M16 12H4l3 3',map:'M9 16s5-4.6 5-8.5A5 5 0 0 0 4 7.5C4 11.400 9 16 9 16zM9 9.200a1.700 1.700 0 1 0 0-3.400 1.700 1.700 0 0 0 0 3.400z',cards:'M3 5h8v10H3zM7 5V3h8v10h-4',res:'M4 2h7l3 3v11H4zM7 8h4M7 11h4',all:'M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z',fan:'M4 3h10v3a5 5 0 0 1-10 0zM9 11v4M6 15h6',tr:'M2 13l4-5 3 3 6-7',cmp:'M4 15V7M9 15V3M14 15v-5',gr:'M3 3v12h12M6 11h.01M9 7h.01M13 9h.01M11 12h.01',eye:'M2 9s2.700-5 7-5 7 5 7 5-2.700 5-7 5-7-5-7-5zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',set:'M3 5h7M13 5h2M3 13h2M8 13h7M11.500 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6.500 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',col:'M11 4L6 9l5 5',dots:'M4 9h.01M9 9h.01M14 9h.01'};
+const ic=(k,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+const chev='<svg class="chev" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l5 5 5-5"/></svg>',go='<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l5 5-5 5"/></svg>';
+const NAV=[['home','Overview','home'],['gm','GM and trades','gm',,['GM franchise board','Trade simulator','Squad image export']],['pitch','Pitch maps','map',,['Pitcher hot zones and pitch shape','Roster map']],['cards','Cards and farm','cards',0,['Card collection','Call-up ladder','Fantasy desk']],['research','Research','res',,['Tool shortcuts','Rolling trend curves','Alerts and roster moves','Analysis notebook']],['all','All boards','all',,['Every board above, on one page']]];
+const TOOLS=[['fan','Fantasy HQ','fan'],['tr','Player trends','tr'],['cmp','Compare follows','cmp'],['gr','League graphs','gr'],['rules','Watch rules','eye',7],['set','Settings','set']];
+let view='home',scope='all',role='all',pit=0,phase=1,open=null;
+
+/* small interruptible spring: retargets from the live number and keeps its speed */
+function spring(x0,cb,resp=.4){let x=x0,v=0,to=x0,raf=0,last=0;const w=2*Math.PI/resp;
+ const step=t=>{const dt=Math.min(.032,(t-last)/1000||.016);last=t;for(let i=0;i<4;i++){const h=dt/4;v+=(-w*w*(x-to)-2*w*v)*h;x+=v*h}
+  if(Math.abs(x-to)<.001&&Math.abs(v)<.01){x=to;v=0;raf=0;cb(x);return}cb(x);raf=requestAnimationFrame(step)};
+ return{to(n,vel){to=n;if(vel!=null)v=vel;if(still.matches){cancelAnimationFrame(raf);raf=0;x=n;v=0;cb(x);return}if(!raf){last=performance.now();raf=requestAnimationFrame(step)}},set(n){cancelAnimationFrame(raf);raf=0;x=n;v=0;to=n;cb(n)},get x(){return x}}}
+
+function seg(el,items,cur,fn){el.innerHTML='<span class="thumb"></span>'+items.map(([k,l,c])=>`<button aria-pressed="${k===cur}" data-k="${k}">${l}${c!=null?`<i class="num">${c}</i>`:''}</button>`).join('');
+ const place=()=>{const b=$('[aria-pressed=true]',el),t=$('.thumb',el);t.style.width=b.offsetWidth+'px';t.style.transform=`translateX(${b.offsetLeft}px)`};
+ const t=$('.thumb',el);t.style.transition='none';place();t.offsetWidth;t.style.transition='';
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('button',el).forEach(x=>x.setAttribute('aria-pressed',x===b));place();fn(b.dataset.k)};el._place=()=>{t.style.transition='none';place();t.offsetWidth;t.style.transition=''};return el}
+
+const inScope=p=>scope==='all'||scope===p.lv;
+const tone=v=>v<10?'var(--navy)':v<34?'var(--blue)':v<67?'var(--stone)':v<90?'var(--orange)':'var(--deep)';
+const sg=(a,b,d=1)=>{const x=+(a-b).toFixed(d);return x===0?'same':(x>0?'+':'−')+Math.abs(x).toFixed(d)};
+
+function spark(p){const W=112,H=40,a=Math.min(...p.r,p.sv),b=Math.max(...p.r,p.sv),X=i=>3+i*(W-10)/(p.r.length-1),Y=v=>H-5-(v-a)/(b-a)*(H-10);
+ return `<svg width="${W}" height="${H}" role="img" aria-label="${p.mt} through the season, ending at ${p.v}, season ${p.se}"><path d="M0 ${Y(p.sv)}H${W}" stroke="#B5AC9D" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M${p.r.map((v,i)=>X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('L')}" fill="none" stroke="#5B5347" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(p.r.length-1)}" cy="${Y(p.r.at(-1))}" r="4" fill="#FF5722" stroke="#fff" stroke-width="2"/></svg>`}
+function strip(p){if(!p.pc.length)return '<div class="sub">No MLB percentiles. He pitched in Triple-A in 2026.</div>';
+ const s=[...p.pc].sort((a,b)=>a[1]-b[1]),used=[];let c='';for(const[n,v]of s){let lane=0;while(used.some(u=>u.l===lane&&Math.abs(u.v-v)<2.7))lane++;used.push({l:lane,v});const y=24+(lane%2?-1:1)*Math.ceil(lane/2)*5;c+=`<circle cx="${1.5+v*.97}%" cy="${y}" r="4" fill="${tone(v)}" stroke="#fff" stroke-width="1"><title>${n}: ${v}</title></circle>`}
+ const lo=s[0],hi=s.at(-1);
+ return `<div class="strip"><svg width="100%" height="48" role="img" aria-label="${s.length} MLB percentiles, lowest ${lo[0]} ${lo[1]}, highest ${hi[0]} ${hi[1]}"><path d="M0 24H4000" stroke="#ECE8E0"/><line x1="50%" x2="50%" y1="14" y2="34" stroke="#B5AC9D" stroke-width="1.500"/>${c}</svg><div class="ends"><span>${lo[0]} <b class="num">${lo[1]}</b></span><span>${hi[0]} <b class="num">${hi[1]}</b></span></div></div>`}
+
+function home(){const lead=scope!=='min'&&scope!=='cards';
+ $('#main').innerHTML=`<div class="top swap ${lead?'':'solo'}">${lead?`<section class="card lead" aria-label="What changed">
+  <div class="story"><div class="by"><span class="chip">JM</span><div><b>Jacob Misiorowski</b><span class="sub">28 Oct vs Tampa Bay, 86 pitches, against his 2026 season</span></div></div>
+   <h2 id="h" aria-live="polite"></h2><p class="say" id="say"></p><div class="choose"><div class="seg pitchseg" id="pseg" role="group" aria-label="Pitch"></div></div>
+   <dl class="stats" id="stats"></dl>
+   <div class="foot"><button class="link" id="mb" aria-expanded="false" aria-controls="math">Show the math <svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 5-5"/></svg></button><button class="link">Open his Pitching Lab ${go}</button></div></div>
+  <div class="plot"><div class="bar"><b class="h2">Where his pitches moved</b><div class="seg" id="when" role="group" aria-label="Season or last outing"></div></div><svg id="mv" viewBox="0 0 460 400" role="group" aria-label="Movement by pitch, season average and last outing"></svg><p class="sub">Inches of movement, seen from the mound. Rings mark his season average. Pale pitches were thrown fewer than 12 times.</p></div>
+</section>`:''}
+  <aside class="card also"><div><h2 class="h2">${lead?'Also on your desk':'On your desk'}</h2>
+   ${lead?`<button class="press" data-p="1"><b>Misiorowski’s cutter rode 1.5 inches more</b><span class="sub">28 Oct, 16 thrown</span>${go}</button><button class="press"><b>His release point held</b><span class="sub">Extension 7.5 ft, same as the season</span>${go}</button>`:scope==='min'?`<button class="press"><b>No last-outing check for Kuehner</b><span class="sub">He was in Triple-A, so there is no MLB season to compare with</span>${go}</button>`:`<button class="press"><b>No cards logged yet</b><span class="sub">Log one and the player shows up here</span>${go}</button>`}
+   <button class="press"><b>Phillies finished 88–74</b><span class="sub">Last game 1 Oct, lost 2–6 in Atlanta</span>${go}</button>
+   <button class="press"><b>No watch rules fired in 14 days</b><span class="sub">7 rules on, daily email</span>${go}</button>
+   </div><div class="back"><hr><h2 class="h2">Back to where you were</h2>
+   <button class="press"><b>Andrew Alvarez</b><span class="sub">Pitching Lab</span>${go}</button><button class="press"><b>Bryson Stott</b><span class="sub">Batting Lab</span>${go}</button><button class="press"><b>Pitch Shape Lab</b><span class="sub">League view</span>${go}</button></div></aside>${lead?'<div class="fold math" id="math"><div><div class="card in" id="mathin"></div></div></div>':''}</div>
+  <section class="card players swap"><div class="hd"><div><h2 class="h2">Your players</h2><p class="sub">Tap a player for every percentile, his lab and his last game.</p></div><div class="seg" id="role" role="group" aria-label="Filter players"></div></div><div class="cols"><span>Player</span><span>Last game</span><span>Recent results against season</span><span>MLB percentiles, low to high</span><span></span></div><div id="rows"></div><p class="src">Dashed line: season average. Recent results use regular-season games only and are small samples. Percentiles: 2026 Statcast, higher is always better. Middle mark: league average.</p></section>`;
+ seg($('#role'),[['all','All'],['hit','Hitters'],['pit','Pitchers']],role,k=>{role=k;rows()});rows();
+ if(lead){seg($('#pseg'),PITCH.map((p,i)=>[String(i),p.n,p.g]),String(pit),k=>choose(+k));seg($('#when'),[['0','Season'],['1','Last outing']],String(phase),k=>{phase=+k;move.to(phase)});plot();choose(pit,true);
+  $('#mb').onclick=e=>{const on=$('#math').classList.toggle('on');e.currentTarget.setAttribute('aria-expanded',on)}}
+ $$('[data-p]').forEach(b=>b.onclick=()=>choose(+b.dataset.p))}
+
+function rows(){const L=PL.filter(p=>inScope(p)&&(role==='all'||(role==='pit')===!!p.p));
+ $('#rows').innerHTML=L.length?L.map(p=>`<div class="row"><button class="r" data-id="${p.id}" aria-expanded="${open===p.id}"><span class="nm"><span class="chip">${p.i}</span><span><b>${p.n}</b><span class="sub">${p.m}</span></span></span><span><b class="num" style="font-weight:700">${p.l}</b><br><span class="sub">${p.d}</span></span><span class="res">${spark(p)}<span><b class="num">${p.v}</b> <span class="sub">${p.mt}</span><br><span class="sub num">${p.win}, ${p.n2}. Season ${p.se}</span></span></span>${strip(p)}${chev}</button>
+ <div class="fold ${open===p.id?'on':''}"><div><div class="det">${p.pc.length?`<div class="bars num">${p.pc.map(([n,v])=>`<div><span>${n}</span><i style="--w:${v}%;--c:${tone(v)}"></i><b>${v}</b></div>`).join('')}</div>`:'<p class="sub">Percentiles fill in once he has enough MLB innings.</p>'}<div class="acts"><button class="btn press">${p.p?'Pitching':'Batting'} Lab</button><button class="btn press">Post-game report</button><button class="btn press">Compare</button><button class="btn press">Write a note</button></div></div></div></div></div>`).join(''):'<div class="empty"><b>No players in this list</b>Choose who belongs here from Manage follows.</div>';
+ $$('#rows .r').forEach(b=>b.onclick=()=>{const on=open!==b.dataset.id;$$('#rows .r').forEach(x=>{const y=on&&x===b;x.setAttribute('aria-expanded',y);x.nextElementSibling.classList.toggle('on',y)});open=on?b.dataset.id:null})}
+
+const X=v=>30+(v+12)/32*400,Y=v=>370-(v+12)/33*345;
+function plot(){const box=$('#mv').getBoundingClientRect(),k=Math.min(1,box.width/460,box.height/400)||1,lab={FF:[-6,-18,'end'],FC:[16,-8,'start'],SL:[-14,14,'end'],CU:[-34,8,'end']};
+ $('#mv').innerHTML=`<path d="M${X(-12)} ${Y(0)}H${X(20)}M${X(0)} ${Y(-12)}V${Y(21)}" stroke="#E2DDD3"/><g font-size="${12/k}" font-weight="600" fill="#7B7266"><text x="${X(20)}" y="${Y(0)-8}" text-anchor="end">Arm side</text><text x="${X(-12)}" y="${Y(0)-8}">Glove side</text><text x="${X(0)+8}" y="${Y(21)+10}">Rides</text><text x="${X(0)+8}" y="${Y(-12)-2}">Drops</text></g>`+
+ PITCH.map((p,i)=>`<g class="p" data-i="${i}"><g ${p.thin?'opacity=".4"':''}><circle cx="${X(p.hb[1])}" cy="${Y(p.ivb[1])}" r="13" fill="#fff" stroke="${p.c}" stroke-width="2"/><line stroke="${p.c}" stroke-width="2" stroke-linecap="round"/><circle class="dot" r="9" fill="${p.c}" stroke="#fff" stroke-width="2"/></g><circle class="hit" r="30" fill="transparent"/><text font-size="${Math.max(14,13/k)}" font-weight="800" fill="#231F1B" text-anchor="${lab[p.k][2]}">${p.n}</text></g>`).join('');
+ $$('#mv .p').forEach(g=>g.onclick=()=>choose(+g.dataset.i));
+ plot.lab=lab;draw(move.x)}
+function draw(t){$$('#mv .p').forEach((g,i)=>{const p=PITCH[i],x0=X(p.hb[1]),y0=Y(p.ivb[1]),x=x0+(X(p.hb[0])-x0)*t,y=y0+(Y(p.ivb[0])-y0)*t,[dx,dy]=plot.lab[p.k];
+ $('.dot',g).setAttribute('cx',x);$('.dot',g).setAttribute('cy',y);$('.hit',g).setAttribute('cx',x);$('.hit',g).setAttribute('cy',y);const l=$('line',g);l.setAttribute('x1',x0);l.setAttribute('y1',y0);l.setAttribute('x2',x);l.setAttribute('y2',y);const tx=$('text',g);tx.setAttribute('x',x+dx+(dx<0?-4:4));tx.setAttribute('y',y+dy)})}
+const move=spring(1,draw,.5);
+function choose(i,first){pit=i;const p=PITCH[i];if(!$('#h'))return;
+ $('#h').textContent=p.h;$('#say').textContent=p.t;if(!first&&!still.matches)[$('#h'),$('#say')].forEach(e=>e.animate([{opacity:.0},{opacity:1}],{duration:180,easing:'ease-out'}));
+ $$('#pseg button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const b=$$('#pseg button')[i],t=$('#pseg .thumb');t.style.width=b.offsetWidth+'px';t.style.transform=`translateX(${b.offsetLeft}px)`;
+ $$('#mv .p').forEach((g,j)=>{const x=$('text',g);x.setAttribute('fill',j===i?'#231F1B':'#7B7266');x.setAttribute('font-weight',j===i?800:600);$('.dot',g).setAttribute('r',j===i?11:8)});
+ const S=[['velo','Speed','mph',1],['hb','Side movement','in',1],['ivb','Ride','in',1],['use','Share thrown','%',1]];
+ $('#stats').innerHTML=S.map(([k,l,u])=>`<div class="${p.flag===k?'flag':''}"><dt>${l}</dt><dd class="v">${String(p[k][0].toFixed(1)).replace('-','−')}<small>${u}</small></dd><dd class="d"><b>${sg(...p[k])}</b> on ${String(p[k][1].toFixed(1)).replace('-','−')}</dd></div>`).join('');
+ $('#mathin').innerHTML=`<table><tr><th>${p.n}</th><th>28 Oct</th><th>2026 season</th><th>Difference</th><th>Flagged at</th></tr><tr><td>Pitches</td><td>${p.g}</td><td>${p.s.toLocaleString()}</td><td></td><td>12 or more</td></tr>${[['velo','Speed, mph','1.0'],['hb','Side movement, in','1.5'],['ivb','Ride, in','1.5'],['use','Share thrown, %','8.0']].map(([k,l,f])=>`<tr><td>${l}</td><td>${p[k][0].toFixed(1).replace('-','−')}</td><td>${p[k][1].toFixed(1).replace('-','−')}</td><td>${sg(...p[k])}</td><td>${f}</td></tr>`).join('')}</table><p class="sub" style="margin-top:12px">Average of every ${p.n.toLowerCase()} he threw on 28 Oct, minus his regular-season average. Positive side movement is toward his arm side. Source: Statcast pitch data.</p>`}
+
+function nav(){const b=a=>a.map(([k,l,i,c])=>`<button data-v="${k}" ${k===view?'aria-current="page"':''} title="${l}">${ic(i)}<span>${l}</span>${c!=null?`<em class="num">${c}</em>`:''}</button>`).join('');
+ $('#rail').innerHTML=b(NAV)+'<h3>Tools</h3>'+b(TOOLS)+`<button id="slim" style="margin-top:8px" title="Collapse menu">${ic('col')}<span>Collapse</span></button>`;
+ $('#tabs').innerHTML=[['home','Overview','home'],['gm','GM','gm'],['pitch','Pitches','map'],['cards','Cards','cards'],['more','More','dots']].map(([k,l,i])=>`<button class="press" data-v="${k}" ${k===view?'aria-current="page"':''}>${ic(i,22)}${l}</button>`).join('');
+ $('#sheetlist').innerHTML=[NAV[4],NAV[5],...TOOLS].map(([k,l,i,c])=>`<button data-v="${k}">${ic(i,20)}${l}${c!=null?`<em class="num">${c}</em>`:''}</button>`).join('');
+ $('#slim').onclick=()=>$('#grid').classList.toggle('slim')}
+function show(k){const n=NAV.find(x=>x[0]===k);if(!n)return;view=k;nav();if(k==='home')home();else $('#main').innerHTML=`<section class="card other swap"><h2 class="h2">${n[1]}</h2><p class="sub">Everything here today stays. These boards get the same treatment once the Overview is approved.</p><ul>${n[4].map(x=>`<li>${x}</li>`).join('')}</ul></section>`;scrollTo(0,0)}
+document.addEventListener('click',e=>{const v=e.target.closest('[data-v]');if(v){if(v.dataset.v==='more')sheetTo(1);else{show(v.dataset.v);sheetTo(0)}}
+ const m=e.target.closest('#more');const on=m?!$('#menu').classList.contains('on'):false;$('#menu').classList.toggle('on',on);$('#more').setAttribute('aria-expanded',on)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#menu').classList.remove('on');sheetTo(0)}});
+
+/* phone sheet: follows the finger, then carries the flick on */
+const sh=$('#sheet'),hgt=()=>sh.offsetHeight||500;
+const ss=spring(0,o=>{sh.style.visibility=o<.004?'hidden':'visible';sh.style.transform=`translateY(${(1-o)*hgt()}px)`;$('#scrim').style.opacity=Math.max(0,Math.min(.35,o*.35))},.35);
+function sheetTo(n,v){$('#scrim').classList.toggle('on',!!n);ss.to(n,v)}
+$('#scrim').onclick=()=>sheetTo(0);let dr=null;
+sh.addEventListener('pointerdown',e=>{dr={y:e.clientY,o:ss.x,h:[[e.timeStamp,e.clientY]],on:false}});
+addEventListener('pointermove',e=>{if(!dr)return;const d=e.clientY-dr.y;if(!dr.on&&Math.abs(d)<8)return;if(!dr.on){dr.on=true;sh.setPointerCapture(e.pointerId)}dr.h.push([e.timeStamp,e.clientY]);dr.h=dr.h.slice(-5);const H=hgt();ss.set(d<0?dr.o+(-d*30*.55/(30+.55*-d))/H:dr.o-d/H)});
+addEventListener('pointerup',()=>{if(!dr)return;if(dr.on){const a=dr.h[0],b=dr.h.at(-1),v=(b[1]-a[1])/Math.max(1,b[0]-a[0])*1000,H=hgt(),end=ss.x-(v/1000*.998/.002)/H;sheetTo(end>.5?1:0,-v/H);const stop=e=>{e.stopPropagation();e.preventDefault()};sh.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>sh.removeEventListener('click',stop,true),50)}dr=null});
+
+function sum(){const n=PL.filter(inScope).length;$('#summary').textContent=scope==='all'?'4 players and the Phillies. No games until Opening Day.':n===1?'1 player in this list.':n+' players in this list.'}
+seg($('#scope'),[['all','All',4],['mlb','MLB',3],['min','Minors',1],['cards','Card collection',0]],'all',k=>{scope=k;open=null;sum();view='home';nav();home()});
+sum();nav();home();
+const re=()=>{$$('.seg').forEach(s=>s._place&&s._place());if($('#mv')){plot();choose(pit,true)}};document.fonts.ready.then(re);addEventListener('resize',re);
+</script></body></html>

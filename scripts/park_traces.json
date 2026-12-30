@@ -1,0 +1,143 @@
+{
+ "_about": "Fence corners traced by eye on USGS NAIP aerial photos (US public domain), 0.2 m per pixel, 1150 px square. centre = [lat, lon] of the photo's middle. home, poles and corners are pixels [x, y], corners in order from the left-field pole to the right-field pole, along the outer edge of the warning track.",
+ "NYM": {
+  "year": 2019,
+  "centre": [
+   40.7572022,
+   -73.8455382
+  ],
+  "home": [
+   370,
+   916
+  ],
+  "corners": [
+   [
+    103,
+    487
+   ],
+   [
+    168,
+    404
+   ],
+   [
+    262,
+    377
+   ],
+   [
+    450,
+    303
+   ],
+   [
+    478,
+    300
+   ],
+   [
+    545,
+    325
+   ],
+   [
+    600,
+    368
+   ],
+   [
+    645,
+    412
+   ],
+   [
+    702,
+    466
+   ],
+   [
+    725,
+    478
+   ],
+   [
+    736,
+    505
+   ],
+   [
+    766,
+    592
+   ],
+   [
+    793,
+    658
+   ]
+  ]
+ },
+ "BOS": {
+  "year": 2023,
+  "centre": [
+   42.3465831,
+   -71.0972691
+  ],
+  "home": [
+   370,
+   767
+  ],
+  "corners": [
+   [
+    372,
+    298
+   ],
+   [
+    718,
+    300
+   ],
+   [
+    738,
+    308
+   ],
+   [
+    895,
+    405
+   ],
+   [
+    878,
+    440
+   ],
+   [
+    945,
+    662
+   ],
+   [
+    938,
+    695
+   ],
+   [
+    900,
+    722
+   ],
+   [
+    832,
+    764
+   ]
+  ],
+  "labels": [
+   [
+    -45,
+    310
+   ],
+   [
+    -8,
+    379
+   ],
+   [
+    0,
+    390
+   ],
+   [
+    10,
+    420
+   ],
+   [
+    34,
+    380
+   ],
+   [
+    45,
+    302
+   ]
+  ]
+ }
+}

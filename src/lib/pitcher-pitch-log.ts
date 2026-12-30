@@ -41,6 +41,7 @@
 // written). One raw per-pitch fetch, four consumers.
 
 import { withSavantCache } from '@/lib/savant-cache'
+import { pitchLogTtlSeconds } from '@/lib/pitch-log-ttl'
 import { getMilbGames } from '@/lib/milb-shape/game-log'
 import { isMilb, type Level } from '@/lib/milb-shape/levels'
 
@@ -162,7 +163,7 @@ export async function getPitcherPitchLog(pitcherId: number, season = SEASON_FALL
   // Single-A log under their name would show the wrong league, so they answer nothing.
   if (level === 'afl' || level === 'st') return null
   const isPastSeason = range === 'season' && season < new Date().getFullYear()
-  const ttlSeconds = isPastSeason ? 7 * 86400 : 18 * 3600
+  const ttlSeconds = pitchLogTtlSeconds(season, isPastSeason ? 7 * 86400 : 18 * 3600)
   const cacheKey = `pitch-log:v2:${level}:${range}:${season}:${pitcherId}`
   return withSavantCache<PitcherPitchLog | null>(cacheKey, ttlSeconds, () => fetchPitcherPitchLogLive(pitcherId, season, range, level))
 }

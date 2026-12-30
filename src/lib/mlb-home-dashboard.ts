@@ -5,7 +5,7 @@
 // Every loader returns null / [] on failure with a prefixed log, never a made-up value.
 
 import { createAdminClient } from '@/lib/supabase'
-import { withSavantCache } from '@/lib/savant-cache'
+import { withStaleWhileRevalidate } from '@/lib/savant-cache'
 import { getPitcherZoneArsenal } from '@/lib/pitcher-arsenal'
 import { getBattersFaced, getSpinByPitch } from '@/lib/mlb-homepage'
 import { slugifyGame, type MLBGame } from '@/lib/mlb'
@@ -45,9 +45,10 @@ export type SeasonState = {
 }
 
 export async function getSeasonState(date = etDate()): Promise<SeasonState> {
-  return withSavantCache(
+  return withStaleWhileRevalidate(
     `mlb:season-state:${date}`,
     30 * 60,
+    24 * 60 * 60,
     () => fetchSeasonState(date),
   )
 }

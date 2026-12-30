@@ -6,8 +6,8 @@
 
 import type { RawPitch } from '@/lib/pitcher-pitch-log'
 
-const WHIFF = new Set(['swinging_strike', 'swinging_strike_blocked', 'missed_bunt'])
-const SWING = new Set(['swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'foul_bunt', 'missed_bunt', 'hit_into_play'])
+const WHIFF = new Set(['swinging_strike', 'swinging_strike_blocked', 'foul_tip', 'missed_bunt', 'bunt_foul_tip'])
+const SWING = new Set(['swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'foul_bunt', 'missed_bunt', 'bunt_foul_tip', 'hit_into_play'])
 const HIT: Record<string, number> = { single: 1, double: 2, triple: 3, home_run: 4 }
 const NOT_AB = new Set(['walk', 'intent_walk', 'hit_by_pitch', 'sac_bunt', 'sac_fly', 'sac_bunt_double_play', 'sac_fly_double_play', 'catcher_interf', 'truncated_pa'])
 const STRIKEOUT = new Set(['strikeout', 'strikeout_double_play'])

@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Citizens Bank Park · 3D Ballpark &amp; Google Earth 3D Tiles — x9Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.122/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #FAF8F3;
+      --card: rgba(255, 255, 255, 0.95);
+      --ink: #231F1B;
+      --mute: #6E655A;
+      --line: #E6E0D6;
+      --orange: #FF5722;
+      --orange-tint: #FFF3EE;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1624;
+      font-family: 'Red Hat Display', system-ui, sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    #canvas-wrap, #cesium-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #cesium-wrap { display: none; z-index: 2; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .hud-title {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+      max-width: 350px;
+    }
+    .hud-eyebrow {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--orange);
+    }
+    .hud-h1 {
+      margin: 2px 0 2px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .hud-sub {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--mute);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-top-right {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 520px;
+    }
+    .btn {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .btn:hover { border-color: var(--ink); }
+    .btn.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+    .btn.accent { background: var(--orange); color: #FFFFFF; border-color: var(--orange); }
+    .btn.accent:hover { background: #e64a19; }
+
+    .hud-cams {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      display: grid;
+      gap: 6px;
+      max-width: calc(100vw - 32px);
+    }
+    .hud-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--mute);
+    }
+    .cam-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .cam-btn {
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--cream);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cam-btn.active { background: var(--orange-tint); border-color: var(--orange); color: var(--orange); }
+
+    .hud-hr {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px 14px;
+      backdrop-filter: blur(8px);
+      width: 280px;
+      display: grid;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-row { display: grid; gap: 2px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--mute); }
+    .slider-head b { color: var(--ink); }
+    input[type="range"] { width: 100%; accent-color: var(--orange); cursor: pointer; margin: 0; }
+    .hr-readout {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 9px;
+      border-radius: 5px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .hr-readout.hr { background: var(--orange-tint); border-color: var(--orange); color: var(--orange); }
+
+    /* Google Earth 3D Key Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      place-items: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      max-width: 460px;
+      width: 100%;
+      display: grid;
+      gap: 12px;
+    }
+    .modal h2 { margin: 0; font-size: 18px; font-weight: 900; }
+    .modal p { margin: 0; font-size: 13px; color: var(--mute); line-height: 1.45; }
+    .modal input[type="text"] {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+    @media (max-width: 760px) {
+      .hud-hr { display: none; }
+      .hud-title { max-width: 220px; padding: 8px 10px; }
+      .hud-h1 { font-size: 16px; }
+      .hud-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="cesium-wrap"></div>
+
+  <div class="hud-title">
+    <div class="hud-eyebrow" id="mode-eyebrow">x9Lab 3D Architectural Model · Philadelphia, PA</div>
+    <h1 class="hud-h1">Citizens Bank Park</h1>
+    <p class="hud-sub">39.9061° N, 75.1665° W · LF 329 · LCF 374 · 409 · CF 401 · RCF 369 · RF 330</p>
+  </div>
+
+  <div class="hud-top-right">
+    <button class="btn active" id="engine-cad" type="button">3D Architectural</button>
+    <button class="btn accent" id="engine-earth" type="button">Google Earth 3D</button>
+    <button class="btn" id="mode-day" type="button">Day</button>
+    <button class="btn active" id="mode-sunset" type="button">Sunset</button>
+    <button class="btn" id="mode-night" type="button">Night</button>
+    <button class="btn" id="btn-bell" type="button">Ring Bell</button>
+  </div>
+
+  <div class="hud-cams">
+    <div class="hud-label">Camera angle · drag to orbit, scroll to zoom</div>
+    <div class="cam-row">
+      <button class="cam-btn active" data-cam="broadcast" type="button">Broadcast</button>
+      <button class="cam-btn" data-cam="blimp" type="button">Aerial Blimp</button>
+      <button class="cam-btn" data-cam="batter" type="button">Batter's Box</button>
+      <button class="cam-btn" data-cam="rotunda" type="button">Home Plate Rotunda</button>
+      <button class="cam-btn" data-cam="bell" type="button">Liberty Bell &amp; Pens</button>
+      <button class="cam-btn" data-cam="board" type="button">PhanaVision</button>
+    </div>
+  </div>
+
+  <div class="hud-hr" id="hud-hr">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="hud-label">Batted-ball tester</span>
+      <button class="btn accent" id="btn-launch" style="min-height:30px;padding:4px 10px;font-size:11px;" type="button">Launch Ball</button>
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>Exit velocity</span><b id="val-ev">108 mph</b></div>
+      <input type="range" id="inp-ev" min="92" max="118" value="108" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>Launch angle</span><b id="val-la">28°</b></div>
+      <input type="range" id="inp-la" min="16" max="44" value="28" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>Spray angle</span><b id="val-sa">+18° RCF</b></div>
+      <input type="range" id="inp-sa" min="-44" max="44" value="18" />
+    </div>
+    <div class="hr-readout" id="hr-readout">
+      <span>Ready to test wall clearance</span>
+      <span></span>
+    </div>
+  </div>
+
+  <!-- Modal for Google Maps Photorealistic 3D Tiles API Key -->
+  <div class="modal-backdrop" id="earth-modal">
+    <div class="modal">
+      <div class="hud-eyebrow">Google Photorealistic 3D Tiles (Exact Google Earth Mesh)</div>
+      <h2>Connect Google Earth 3D</h2>
+      <p>
+        To stream the exact photorealistic Google Earth 3D rendering of Citizens Bank Park (with your 3D home run arc overlaid inside it), paste a Google Maps API key with <b>Map Tiles API</b> enabled in your <code>x9lab-prod</code> GCP project. Saved locally in your browser only.
+      </p>
+      <input type="text" id="gmaps-key-input" placeholder="AIzaSy..." />
+      <div class="modal-actions">
+        <button class="btn" id="modal-cancel" type="button">Cancel</button>
+        <button class="btn accent" id="modal-save" type="button">Load Google Earth 3D</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.122/Build/Cesium/Cesium.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. THREE.JS ARCHITECTURAL MODEL OF CITIZENS BANK PARK
+    //    Rebuilt from real Google Earth overhead footprint:
+    //    - Angular chamfered horseshoe (straight 3B wing, curved Home Plate + Brick Rotunda, straight 1B wing)
+    //    - Exposed white steel roof trusses + dark forest-green roof canopy with roof-mounted light banks
+    //    - Left Field 2-deck brick pavilion + towering 152x86 PhanaVision right above LF
+    //    - Open Ashburn Alley behind CF evergreens, stacked 2-tier RCF bullpens, open neon Liberty Bell frame
+    //    - Low intimate 2-tier Right Field brick arcade + OOT green scoreboard
+    //    - South Philly red-brick plaza, roads, trees & Center City Philly skyline on horizon
+    // =========================================================================
+    const container = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 2, 4200);
+    camera.position.set(175, 215, 265);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 45;
+    controls.maxDistance = 1400;
+    controls.target.set(0, 20, -180);
+    controls.update();
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    // Exact Citizens Bank Park outfield polygon (1 unit = 1 foot, Home = (0,0,0), CF = -Z)
+    const WALL_SPEC = [
+      { deg: -45, dist: 329, h: 9.25, label: '329' },
+      { deg: -29, dist: 374, h: 10.5, label: '374' },
+      { deg: -12, dist: 409, h: 12.7, label: '409' },
+      { deg:   0, dist: 401, h:  6.0, label: '401' },
+      { deg:  14, dist: 398, h: 13.0, label: ''    },
+      { deg:  29, dist: 369, h: 13.3, label: '369' },
+      { deg:  45, dist: 330, h: 13.3, label: '330' },
+    ];
+    const polarToXZ = (deg, dist) => {
+      const r = THREE.MathUtils.degToRad(deg);
+      return new THREE.Vector2(Math.sin(r) * dist, -Math.cos(r) * dist);
+    };
+    const wallPts = WALL_SPEC.map(w => ({ ...w, pt: polarToXZ(w.deg, w.dist) }));
+
+    function wallAtAngle(deg) {
+      const c = Math.max(-45, Math.min(45, deg));
+      for (let i = 0; i < wallPts.length - 1; i++) {
+        const a = wallPts[i], b = wallPts[i + 1];
+        if (c >= a.deg && c <= b.deg) {
+          const f = (c - a.deg) / (b.deg - a.deg);
+          return { dist: a.dist + (b.dist - a.dist) * f, h: a.h + (b.h - a.h) * f };
+        }
+      }
+      return { dist: 401, h: 10 };
+    }
+
+    // Procedural Textures
+    function makeGrassTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 1024;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#2d6d31';
+      ctx.fillRect(0, 0, 1024, 1024);
+      const sw = 32;
+      for (let i = -1024; i < 2048; i += sw * 2) {
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath();
+        ctx.moveTo(i, 0); ctx.lineTo(i + sw, 0); ctx.lineTo(i + sw - 1024, 1024); ctx.lineTo(i - 1024, 1024);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.045)';
+        ctx.beginPath();
+        ctx.moveTo(i, 0); ctx.lineTo(i + sw, 0); ctx.lineTo(i + sw + 1024, 1024); ctx.lineTo(i + 1024, 1024);
+        ctx.closePath(); ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeBrickTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#8b3a2e';
+      ctx.fillRect(0, 0, 512, 512);
+      const bh = 16, bw = 38;
+      for (let r = 0; r < 32; r++) {
+        const off = (r % 2) * 19;
+        for (let col = -1; col < 15; col++) {
+          const v = (Math.random() - 0.5) * 24;
+          ctx.fillStyle = `rgb(${152 + v}, ${62 + v * 0.5}, ${48 + v * 0.4})`;
+          ctx.fillRect(col * bw + off + 1, r * bh + 1, bw - 2, bh - 2);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(5, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeScoreboardTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 576;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 576);
+      g.addColorStop(0, '#0a1628'); g.addColorStop(1, '#162946');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 576);
+      ctx.fillStyle = '#E81828'; ctx.fillRect(0, 0, 1024, 96);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 48px "Red Hat Display", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('CITIZENS BANK PARK', 512, 65);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(48, 128, 928, 170);
+      ctx.fillStyle = '#FAF8F3'; ctx.font = '800 32px "Red Hat Display", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('NYM   0  0  1   0  1  0   0  0  0    |   2    6   0', 80, 195);
+      ctx.fillStyle = '#FF5722';
+      ctx.fillText('PHI   1  0  2   0  0  1   2  0  X    |   6   11   0', 80, 260);
+      ctx.fillStyle = '#0e1b30'; ctx.fillRect(48, 330, 928, 195);
+      ctx.strokeStyle = '#FF5722'; ctx.lineWidth = 4; ctx.strokeRect(48, 330, 928, 195);
+      ctx.fillStyle = '#FF5722'; ctx.font = '800 24px "Red Hat Display", sans-serif';
+      ctx.fillText('PHANAVISION · STATCAST LIVE', 82, 376);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 54px "Red Hat Display", sans-serif';
+      ctx.fillText('BRYCE HARPER  #3', 82, 444);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '700 28px "Red Hat Display", sans-serif';
+      ctx.fillText('EXIT VELO 109.4 MPH  ·  LAUNCH 28°  ·  422 FT', 82, 496);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeDistanceSign(text) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0d3b26'; ctx.fillRect(0, 0, 128, 64);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 44px "Red Hat Display", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 64, 34);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const grassMat = new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.88 });
+    const brickMat = new THREE.MeshStandardMaterial({ map: makeBrickTexture(), roughness: 0.85 });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: 0.86 });
+    const seatBlueMat = new THREE.MeshStandardMaterial({ color: 0x1a3f66, roughness: 0.78 });
+    const roofGreenMat = new THREE.MeshStandardMaterial({ color: 0x1a3d2e, roughness: 0.62, metalness: 0.25 });
+    const trussWhiteMat = new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.5, metalness: 0.45 });
+    const darkGreenSteel = new THREE.MeshStandardMaterial({ color: 0x102c20, roughness: 0.55, metalness: 0.35 });
+    const dirtMat = new THREE.MeshStandardMaterial({ color: 0xb78054, roughness: 0.94 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4, emissive: 0x3b2f00 });
+    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe81828, emissive: 0xb8101c, emissiveIntensity: 0.7 });
+
+    // =========================================================================
+    // 2. SITE CONTEXT: SOUTH PHILLY ASPHALT, BRICK PLAZA, GRASS BERMS & SKYLINE
+    // =========================================================================
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(3600, 3600).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x383b40, roughness: 0.95 }),
+    );
+    ground.position.set(0, -1.6, -200);
+    ground.receiveShadow = true;
+    worldGroup.add(ground);
+
+    // Citizens Bank Park red-brick pedestrian plaza around Home Plate & LF Gate
+    const plaza = new THREE.Mesh(
+      new THREE.CylinderGeometry(420, 425, 0.8, 48),
+      new THREE.MeshStandardMaterial({ color: 0x9c6d5c, roughness: 0.9 }),
+    );
+    plaza.position.set(-10, -1.1, -135);
+    plaza.receiveShadow = true;
+    worldGroup.add(plaza);
+
+    // Center City Philadelphia Skyline silhouette on the northern horizon (behind CF)
+    const skylineMat = new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.7 });
+    const skylineTowers = [
+      [-320, 145, -1420, 42, 42],
+      [-210, 210, -1480, 46, 46],
+      [-120, 285, -1500, 48, 48], // Comcast Technology Center
+      [ -40, 250, -1470, 50, 44], // Comcast Center
+      [  65, 225, -1510, 38, 38], // One Liberty Place
+      [ 140, 195, -1490, 36, 36], // Two Liberty Place
+      [ 240, 155, -1460, 44, 42],
+      [ 350, 125, -1430, 42, 42],
+    ];
+    for (const [sx, sh, sz, sw, sd] of skylineTowers) {
+      const bld = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, sd), skylineMat);
+      bld.position.set(sx, sh / 2 - 2, sz);
+      worldGroup.add(bld);
+    }
+
+    // =========================================================================
+    // 3. PLAYING FIELD, INFIELD DIRT, MOUND, BASES & OUTFIELD WALL
+    // =========================================================================
+    const fieldShape = new THREE.Shape();
+    fieldShape.moveTo(0, -64);
+    fieldShape.quadraticCurveTo(-78, -50, -95, 18);
+    for (const w of wallPts) fieldShape.lineTo(w.pt.x, -w.pt.y);
+    fieldShape.lineTo(95, 18);
+    fieldShape.quadraticCurveTo(78, -50, 0, -64);
+
+    const trackMesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(fieldShape).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x8b4c39, roughness: 0.95 }),
+    );
+    trackMesh.position.y = -0.15;
+    trackMesh.receiveShadow = true;
+    worldGroup.add(trackMesh);
+
+    const grassShape = new THREE.Shape();
+    grassShape.moveTo(0, -48);
+    grassShape.quadraticCurveTo(-65, -36, -80, 18);
+    for (const w of wallPts) {
+      const inner = polarToXZ(w.deg, w.dist - 15);
+      grassShape.lineTo(inner.x, -inner.y);
+    }
+    grassShape.lineTo(80, 18);
+    grassShape.quadraticCurveTo(65, -36, 0, -48);
+
+    const grassGeo = new THREE.ShapeGeometry(grassShape).rotateX(-Math.PI / 2);
+    const gPos = grassGeo.attributes.position;
+    const gUv = new Float32Array(gPos.count * 2);
+    for (let i = 0; i < gPos.count; i++) {
+      gUv[i * 2] = (gPos.getX(i) + 300) / 180;
+      gUv[i * 2 + 1] = (gPos.getZ(i) + 420) / 180;
+    }
+    grassGeo.setAttribute('uv', new THREE.BufferAttribute(gUv, 2));
+    const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+    grassMesh.receiveShadow = true;
+    worldGroup.add(grassMesh);
+
+    const infieldDirt = new THREE.Mesh(
+      new THREE.CircleGeometry(95, 48, Math.PI * 0.12, Math.PI * 0.76).rotateX(-Math.PI / 2),
+      dirtMat,
+    );
+    infieldDirt.position.set(0, 0.08, -60.5);
+    infieldDirt.receiveShadow = true;
+    worldGroup.add(infieldDirt);
+
+    const baseDirtShape = new THREE.Shape();
+    baseDirtShape.moveTo(0, -14); baseDirtShape.lineTo(-76, 63.64); baseDirtShape.lineTo(0, 138); baseDirtShape.lineTo(76, 63.64);
+    const baseDirtMesh = new THREE.Mesh(new THREE.ShapeGeometry(baseDirtShape).rotateX(-Math.PI / 2), dirtMat);
+    baseDirtMesh.position.y = 0.07;
+    worldGroup.add(baseDirtMesh);
+
+    const innerGrassShape = new THREE.Shape();
+    innerGrassShape.moveTo(0, 14); innerGrassShape.lineTo(-54, 63.64); innerGrassShape.lineTo(0, 114); innerGrassShape.lineTo(54, 63.64);
+    const innerGrass = new THREE.Mesh(
+      new THREE.ShapeGeometry(innerGrassShape).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x2f7233, roughness: 0.88 }),
+    );
+    innerGrass.position.y = 0.14;
+    worldGroup.add(innerGrass);
+
+    const hpCircle = new THREE.Mesh(new THREE.CircleGeometry(13, 32).rotateX(-Math.PI / 2), dirtMat);
+    hpCircle.position.set(0, 0.16, 0);
+    worldGroup.add(hpCircle);
+
+    const mound = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 9, 0.85, 32), dirtMat);
+    mound.position.set(0, 0.45, -60.5);
+    worldGroup.add(mound);
+
+    const rubber = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.15, 0.5), whiteMat);
+    rubber.position.set(0, 0.92, -60.5);
+    worldGroup.add(rubber);
+
+    for (const [bx, bz] of [[63.64, -63.64], [0, -127.28], [-63.64, -63.64], [0, 0]]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.22, 1.8), whiteMat);
+      b.rotation.y = Math.PI / 4;
+      b.position.set(bx, 0.22, bz);
+      worldGroup.add(b);
+    }
+
+    function addChalkLine(x1, z1, x2, z2) {
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.45, len).rotateX(-Math.PI / 2), whiteMat);
+      m.position.set((x1 + x2) / 2, 0.19, (z1 + z2) / 2);
+      m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+      worldGroup.add(m);
+    }
+    const lfPolePt = wallPts[0].pt;
+    const rfPolePt = wallPts[wallPts.length - 1].pt;
+    addChalkLine(0, 0, lfPolePt.x, lfPolePt.y);
+    addChalkLine(0, 0, rfPolePt.x, rfPolePt.y);
+
+    // Outfield Wall + Yellow Rail + Distance Signs + RF OOT Scoreboard
+    const wallGreenMat = new THREE.MeshStandardMaterial({ color: 0x0d3b26, roughness: 0.72 });
+    for (let i = 0; i < wallPts.length - 1; i++) {
+      const a = wallPts[i], b = wallPts[i + 1];
+      const dx = b.pt.x - a.pt.x, dz = b.pt.y - a.pt.y;
+      const len = Math.hypot(dx, dz);
+      const avgH = (a.h + b.h) / 2;
+      const angle = Math.atan2(dx, dz);
+      const wMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, avgH, len), wallGreenMat);
+      wMesh.position.set((a.pt.x + b.pt.x) / 2, avgH / 2, (a.pt.y + b.pt.y) / 2);
+      wMesh.rotation.y = angle;
+      wMesh.castShadow = true; wMesh.receiveShadow = true;
+      worldGroup.add(wMesh);
+
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.75, len), yellowMat);
+      rail.position.set((a.pt.x + b.pt.x) / 2, avgH + 0.35, (a.pt.y + b.pt.y) / 2);
+      rail.rotation.y = angle;
+      worldGroup.add(rail);
+
+      if (i === wallPts.length - 2) {
+        const oot = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 6.4, len * 0.74),
+          new THREE.MeshStandardMaterial({ color: 0x082417, emissive: 0x0f4728, emissiveIntensity: 0.6 }),
+        );
+        oot.position.set((a.pt.x + b.pt.x) / 2 - Math.cos(angle) * 1.4, 6.4, (a.pt.y + b.pt.y) / 2 + Math.sin(angle) * 1.4);
+        oot.rotation.y = angle;
+        worldGroup.add(oot);
+      }
+    }
+
+    for (const w of wallPts) {
+      if (!w.label) continue;
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 7),
+        new THREE.MeshBasicMaterial({ map: makeDistanceSign(w.label), side: THREE.DoubleSide }),
+      );
+      const inset = polarToXZ(w.deg, w.dist - 2.2);
+      sign.position.set(inset.x, Math.min(w.h - 2.2, 5.5), inset.y);
+      sign.lookAt(0, 5.5, 0);
+      worldGroup.add(sign);
+    }
+
+    for (const pt of [lfPolePt, rfPolePt]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 62, 12), yellowMat);
+      pole.position.set(pt.x, 31, pt.y);
+      pole.castShadow = true;
+      worldGroup.add(pole);
+    }
+
+    // Dugouts
+    const dugoutMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.8 });
+    for (const s of [-1, 1]) {
+      const dg = new THREE.Mesh(new THREE.BoxGeometry(10, 4.2, 62), dugoutMat);
+      dg.position.set(s * 66, 2.1, -48);
+      dg.rotation.y = s * Math.PI * 0.25;
+      worldGroup.add(dg);
+    }
+
+    // =========================================================================
+    // 4. REAL CITIZENS BANK PARK ANGULAR / CHAMFERED SEATING BOWL & ROOF CANOPY
+    //    Built along straight-line foul-line segments (matching Google Earth footprint!)
+    // =========================================================================
+    function buildStraightStand({
+      p1, p2, depth, yBase, yTop, tiers,
+      addRibbon = false, addBrickBack = true, addCanopy = false, addTrusses = false,
+    }) {
+      const g = new THREE.Group();
+      const dx = p2[0] - p1[0], dz = p2[1] - p1[1];
+      const len = Math.hypot(dx, dz);
+      // Outward normal (away from field interior ~(0, -140))
+      let nx = dz / len, nz = -dx / len;
+      const mx = (p1[0] + p2[0]) / 2, mz = (p1[1] + p2[1]) / 2;
+      if (nx * (0 - mx) + nz * (-140 - mz) > 0) { nx = -nx; nz = -nz; }
+      const yaw = Math.atan2(nx, nz);
+
+      for (let t = 0; t < tiers; t++) {
+        const f0 = t / tiers, f1 = (t + 1) / tiers;
+        const dMid = ((f0 + f1) / 2) * depth;
+        const tDepth = depth / tiers + 0.8;
+        const y0 = yBase + (yTop - yBase) * f0;
+        const y1 = yBase + (yTop - yBase) * f1;
+        const step = new THREE.Mesh(
+          new THREE.BoxGeometry(len + 4, y1 - y0 + 1.2, tDepth),
+          t % 2 === 0 ? seatBlueMat : concreteMat,
+        );
+        step.position.set(mx + nx * dMid, (y0 + y1) / 2, mz + nz * dMid);
+        step.rotation.y = yaw;
+        step.castShadow = true; step.receiveShadow = true;
+        g.add(step);
+      }
+
+      if (addRibbon) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(len + 3, 3.8, 1.8), ribbonMat);
+        rib.position.set(mx + nx * 1.5, yBase - 1.2, mz + nz * 1.5);
+        rib.rotation.y = yaw;
+        g.add(rib);
+      }
+
+      if (addBrickBack) {
+        const backH = yTop + 6;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(len + 6, backH, 5), brickMat);
+        back.position.set(mx + nx * (depth + 2.5), backH / 2, mz + nz * (depth + 2.5));
+        back.rotation.y = yaw;
+        back.castShadow = true;
+        g.add(back);
+      }
+
+      if (addCanopy) {
+        const canopyDepth = depth * 0.72;
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(len + 8, 2.2, canopyDepth), roofGreenMat);
+        canopy.position.set(mx + nx * (depth * 0.62), yTop + 16, mz + nz * (depth * 0.62));
+        canopy.rotation.y = yaw;
+        canopy.castShadow = true;
+        g.add(canopy);
+
+        if (addTrusses) {
+          const trussCount = Math.max(3, Math.floor(len / 34));
+          for (let i = 0; i <= trussCount; i++) {
+            const u = i / trussCount - 0.5;
+            const tx = mx + dx * u + nx * (depth * 0.56);
+            const tz = mz + dz * u + nz * (depth * 0.56);
+            const truss = new THREE.Mesh(new THREE.BoxGeometry(1.8, 5.2, canopyDepth + 12), trussWhiteMat);
+            truss.position.set(tx, yTop + 14.5, tz);
+            truss.rotation.y = yaw;
+            g.add(truss);
+          }
+        }
+      }
+      worldGroup.add(g);
+    }
+
+    // Chamfered 7-segment horseshoe matching Google Earth CBP footprint:
+    // LF Line (-232,-232) → 3B Side → Home Plate Curve → 1B Side → RF Line (+233,-233)
+    const LOWER_RING = [
+      [-234, -225],
+      [-152, -135],
+      [ -92,  -46],
+      [ -48,   48],
+      [  48,   48],
+      [  92,  -46],
+      [ 152, -135],
+      [ 234, -225],
+    ];
+    for (let i = 0; i < LOWER_RING.length - 1; i++) {
+      buildStraightStand({
+        p1: LOWER_RING[i],
+        p2: LOWER_RING[i + 1],
+        depth: 78,
+        yBase: 2,
+        yTop: 32,
+        tiers: 7,
+        addBrickBack: true,
+      });
+    }
+
+    // Hall of Fame Club Level (2nd Deck) — wraps from shallow LF around Home Plate to shallow RF
+    const CLUB_RING = [
+      [-200, -172],
+      [-126,  -72],
+      [ -68,   66],
+      [  68,   66],
+      [ 126,  -72],
+      [ 200, -172],
+    ];
+    for (let i = 0; i < CLUB_RING.length - 1; i++) {
+      buildStraightStand({
+        p1: CLUB_RING[i],
+        p2: CLUB_RING[i + 1],
+        depth: 56,
+        yBase: 38,
+        yTop: 58,
+        tiers: 4,
+        addRibbon: true,
+        addBrickBack: true,
+      });
+    }
+
+    // Upper Deck (3rd/4th Level) with iconic cantilevered white-truss + dark-green roof canopy
+    const UPPER_RING = [
+      [-218, -150],
+      [-148,  -55],
+      [ -80,   88],
+      [  80,   88],
+      [ 148,  -55],
+      [ 218, -150],
+    ];
+    for (let i = 0; i < UPPER_RING.length - 1; i++) {
+      buildStraightStand({
+        p1: UPPER_RING[i],
+        p2: UPPER_RING[i + 1],
+        depth: 74,
+        yBase: 64,
+        yTop: 106,
+        tiers: 6,
+        addRibbon: true,
+        addBrickBack: true,
+        addCanopy: true,
+        addTrusses: true,
+      });
+    }
+
+    // =========================================================================
+    // 5. ICONIC HOME PLATE BRICK ROTUNDA (Southwest Main Entrance)
+    // =========================================================================
+    const rotunda = new THREE.Group();
+    rotunda.position.set(0, 0, 178);
+    const rotBody = new THREE.Mesh(new THREE.CylinderGeometry(50, 52, 92, 24), brickMat);
+    rotBody.position.y = 46;
+    rotBody.castShadow = true;
+    rotunda.add(rotBody);
+
+    const rotRoof = new THREE.Mesh(new THREE.ConeGeometry(54, 18, 24), roofGreenMat);
+    rotRoof.position.y = 101;
+    rotunda.add(rotRoof);
+
+    // Classic CBP white steel entrance cornice ring
+    const rotCornice = new THREE.Mesh(new THREE.TorusGeometry(51, 2.2, 8, 32).rotateX(Math.PI / 2), trussWhiteMat);
+    rotCornice.position.y = 92;
+    rotunda.add(rotCornice);
+    worldGroup.add(rotunda);
+
+    // =========================================================================
+    // 6. LEFT FIELD 2-DECK PAVILION & GIANT 2023 PHANAVISION (152 x 86 FT)
+    // =========================================================================
+    buildStraightStand({
+      p1: [-234, -236],
+      p2: [-184, -330],
+      depth: 58,
+      yBase: 11,
+      yTop: 34,
+      tiers: 5,
+      addBrickBack: true,
+    });
+
+    // Giant PhanaVision towering directly above Left Field (angled toward Home Plate)
+    const boardGroup = new THREE.Group();
+    boardGroup.position.set(-204, 0, -346);
+    boardGroup.rotation.y = THREE.MathUtils.degToRad(31);
+
+    for (const sx of [-58, -20, 20, 58]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(5, 118, 5), darkGreenSteel);
+      col.position.set(sx, 59, -6);
+      col.castShadow = true;
+      boardGroup.add(col);
+    }
+    const boardCabinet = new THREE.Mesh(new THREE.BoxGeometry(156, 90, 9), darkGreenSteel);
+    boardCabinet.position.set(0, 94, 0);
+    boardCabinet.castShadow = true;
+    boardGroup.add(boardCabinet);
+
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(152, 86), new THREE.MeshBasicMaterial({ map: makeScoreboardTexture() }));
+    screenMesh.position.set(0, 94, 4.8);
+    boardGroup.add(screenMesh);
+
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(160, 6, 10), ribbonMat);
+    crown.position.set(0, 141, 0);
+    boardGroup.add(crown);
+    worldGroup.add(boardGroup);
+
+    // =========================================================================
+    // 7. RIGHT FIELD INTIMATE 2-TIER ARCADE & STACKED DOUBLE-DECKER BULLPENS
+    // =========================================================================
+    // Low Right Field Arcade (RF Power Alley to RF Foul Pole)
+    buildStraightStand({
+      p1: [182, -326],
+      p2: [236, -236],
+      depth: 38,
+      yBase: 14,
+      yTop: 28,
+      tiers: 3,
+      addBrickBack: true,
+      addCanopy: true,
+    });
+
+    // Stacked Double-Decker Bullpens tucked right behind RCF wall
+    const bullpenGroup = new THREE.Group();
+    bullpenGroup.position.set(138, 0, -366);
+    bullpenGroup.rotation.y = THREE.MathUtils.degToRad(-24);
+
+    for (const [tierIdx, yOff] of [[0, 1.5], [1, 15.5]]) {
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(88, 2.2, 24), concreteMat);
+      deck.position.set(0, yOff, -tierIdx * 9);
+      deck.castShadow = true;
+      bullpenGroup.add(deck);
+      const turf = new THREE.Mesh(new THREE.BoxGeometry(82, 0.3, 18), new THREE.MeshStandardMaterial({ color: 0x2d6e32 }));
+      turf.position.set(0, yOff + 1.25, -tierIdx * 9);
+      bullpenGroup.add(turf);
+      for (const mx of [-22, 22]) {
+        const bm = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 4.0, 0.6, 16), dirtMat);
+        bm.position.set(mx, yOff + 1.5, -tierIdx * 9);
+        bullpenGroup.add(bm);
+      }
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(88, 3.2, 0.6), darkGreenSteel);
+      rail.position.set(0, yOff + 2.6, 11.6 - tierIdx * 9);
+      bullpenGroup.add(rail);
+    }
+    // Ashburn Alley brick pavilion behind bullpens
+    const alleyBrick = new THREE.Mesh(new THREE.BoxGeometry(102, 34, 16), brickMat);
+    alleyBrick.position.set(0, 17, -26);
+    alleyBrick.castShadow = true;
+    bullpenGroup.add(alleyBrick);
+    worldGroup.add(bullpenGroup);
+
+    // Center Field Batter's Eye (Evergreen Hedgerow + Open Ashburn Alley Concourse)
+    const battersEye = new THREE.Mesh(
+      new THREE.BoxGeometry(88, 24, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0f341f, roughness: 0.94 }),
+    );
+    battersEye.position.set(0, 12, -418);
+    worldGroup.add(battersEye);
+    const bushMat = new THREE.MeshStandardMaterial({ color: 0x1b4d2e, roughness: 0.95 });
+    for (let bx = -38; bx <= 38; bx += 9.5) {
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(6.0, 1), bushMat);
+      bush.position.set(bx, 24.5, -417);
+      worldGroup.add(bush);
+    }
+
+    // =========================================================================
+    // 8. REAL OPEN NEON-FRAME LIBERTY BELL TOWER (Right-Center Ashburn Alley)
+    // =========================================================================
+    const bellTower = new THREE.Group();
+    bellTower.position.set(148, 0, -400);
+    bellTower.rotation.y = THREE.MathUtils.degToRad(-24);
+
+    for (const lx of [-18, 18]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(3.8, 108, 3.8), darkGreenSteel);
+      leg.position.set(lx, 54, 0);
+      bellTower.add(leg);
+    }
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(44, 4.5, 5), darkGreenSteel);
+    crossBeam.position.set(0, 108, 0);
+    bellTower.add(crossBeam);
+
+    const bellPivot = new THREE.Group();
+    bellPivot.position.set(0, 105, 0);
+    bellTower.add(bellPivot);
+
+    // Open-frame neon-tube Liberty Bell silhouette (true to real CBP!)
+    const neonWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const neonRedMat = new THREE.MeshBasicMaterial({ color: 0xff2a3c });
+    const neonBlueMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    // Create 6 radial neon outline ribs around the bell profile
+    const ribCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(6, -2, 0),
+      new THREE.Vector3(10, -10, 0),
+      new THREE.Vector3(13, -24, 0),
+      new THREE.Vector3(19, -37, 0),
+      new THREE.Vector3(23, -44, 0),
+    ]);
+    for (let r = 0; r < 6; r++) {
+      const rib = new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 20, 0.65, 8, false), r % 2 === 0 ? neonRedMat : neonWhiteMat);
+      rib.rotation.y = (r / 6) * Math.PI * 2;
+      bellPivot.add(rib);
+    }
+    for (const [ry, rr, mat] of [[-4, 6.2, neonBlueMat], [-14, 11.2, neonWhiteMat], [-28, 15.2, neonRedMat], [-43, 22.8, neonWhiteMat]]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.7, 8, 36).rotateX(Math.PI / 2), mat);
+      ring.position.y = ry;
+      bellPivot.add(ring);
+    }
+    const clapper = new THREE.Mesh(new THREE.SphereGeometry(4.0, 16, 16), neonRedMat);
+    clapper.position.set(0, -45, 0);
+    bellPivot.add(clapper);
+
+    const bellLight = new THREE.PointLight(0xff2a3c, 160, 240, 1.4);
+    bellLight.position.set(0, -24, 16);
+    bellPivot.add(bellLight);
+    worldGroup.add(bellTower);
+
+    // =========================================================================
+    // 9. ROOF-MOUNTED STADIUM LIGHT BANKS (True to CBP Canopy Lights)
+    // =========================================================================
+    const floodLights = [];
+    const lightBanks = [
+      [-215, 134, -155,  0.65],
+      [-140, 136,   20,  1.25],
+      [ -55, 138,  135,  2.80],
+      [  55, 138,  135, -2.80],
+      [ 140, 136,   20, -1.25],
+      [ 215, 134, -155, -0.65],
+    ];
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff8e7 });
+    for (const [lx, ly, lz, rotY] of lightBanks) {
+      const g = new THREE.Group();
+      g.position.set(lx, ly, lz);
+      g.rotation.y = rotY;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(34, 14, 3.5), darkGreenSteel);
+      g.add(frame);
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), bulbMat);
+      panel.position.z = 2.0;
+      g.add(panel);
+      worldGroup.add(g);
+
+      const spot = new THREE.PointLight(0xfff4dd, 0, 950, 1.2);
+      spot.position.set(lx * 0.85, ly + 8, lz * 0.85);
+      scene.add(spot);
+      floodLights.push(spot);
+    }
+
+    // =========================================================================
+    // 10. LIGHTING MODES (Day / Sunset / Night)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xffedd5, 0x1e3a24, 0.85);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xffe1b8, 2.2);
+    sunLight.position.set(-280, 260, 190);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 50; sunLight.shadow.camera.far = 1200;
+    sunLight.shadow.camera.left = -450; sunLight.shadow.camera.right = 450;
+    sunLight.shadow.camera.top = 450; sunLight.shadow.camera.bottom = -450;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    function setLighting(mode) {
+      document.querySelectorAll('#mode-day, #mode-sunset, #mode-night').forEach(b => b.classList.remove('active'));
+      document.getElementById(`mode-${mode}`).classList.add('active');
+      if (mode === 'day') {
+        scene.background = new THREE.Color(0x8ec5ea);
+        scene.fog = new THREE.Fog(0x8ec5ea, 1000, 2600);
+        hemiLight.color.setHex(0xdbeafe); hemiLight.intensity = 1.05;
+        sunLight.color.setHex(0xfffaf0); sunLight.intensity = 2.4;
+        sunLight.position.set(-220, 420, 220);
+        floodLights.forEach(l => (l.intensity = 0));
+      } else if (mode === 'sunset') {
+        scene.background = new THREE.Color(0x2a2438);
+        scene.fog = new THREE.Fog(0x2a2438, 950, 2500);
+        hemiLight.color.setHex(0xfdba74); hemiLight.intensity = 0.85;
+        sunLight.color.setHex(0xffb36b); sunLight.intensity = 2.35;
+        sunLight.position.set(-340, 185, 160);
+        floodLights.forEach(l => (l.intensity = 120));
+      } else {
+        scene.background = new THREE.Color(0x090f1a);
+        scene.fog = new THREE.Fog(0x090f1a, 900, 2400);
+        hemiLight.color.setHex(0x334155); hemiLight.intensity = 0.55;
+        sunLight.color.setHex(0xcbd5e1); sunLight.intensity = 0.65;
+        sunLight.position.set(160, 320, -120);
+        floodLights.forEach(l => (l.intensity = 340));
+      }
+    }
+    setLighting('sunset');
+    document.getElementById('mode-day').addEventListener('click', () => setLighting('day'));
+    document.getElementById('mode-sunset').addEventListener('click', () => setLighting('sunset'));
+    document.getElementById('mode-night').addEventListener('click', () => setLighting('night'));
+
+    // =========================================================================
+    // 11. CAMERA PRESETS
+    // =========================================================================
+    const CAM_PRESETS = {
+      broadcast: { pos: [175, 215, 265],  target: [0, 20, -180] },
+      blimp:     { pos: [0, 620, 210],    target: [0, 0, -180] },
+      batter:    { pos: [0, 9, 26],       target: [0, 22, -320] },
+      rotunda:   { pos: [-165, 110, 340], target: [0, 48, 120] },
+      bell:      { pos: [35, 95, -210],   target: [148, 52, -385] },
+      board:     { pos: [55, 95, -185],   target: [-200, 82, -345] },
+    };
+    let camAnim = null;
+    function moveCamera(key) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+      camAnim = {
+        t: 0,
+        fromPos: camera.position.clone(),
+        toPos: new THREE.Vector3(...p.pos),
+        fromTarget: controls.target.clone(),
+        toTarget: new THREE.Vector3(...p.target),
+      };
+    }
+    document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => moveCamera(b.dataset.cam)));
+
+    // =========================================================================
+    // 12. LIBERTY BELL ANIMATION & BATTED-BALL SIMULATOR
+    // =========================================================================
+    let bellRingTimer = 0;
+    const ringBell = (dur = 5.5) => { bellRingTimer = dur; };
+    document.getElementById('btn-bell').addEventListener('click', () => { moveCamera('bell'); ringBell(6.0); });
+
+    const hrGroup = new THREE.Group();
+    worldGroup.add(hrGroup);
+    const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    ballMesh.visible = false;
+    hrGroup.add(ballMesh);
+
+    let trailLine = null;
+    let activeFlight = null;
+
+    const inpEv = document.getElementById('inp-ev');
+    const inpLa = document.getElementById('inp-la');
+    const inpSa = document.getElementById('inp-sa');
+    const valEv = document.getElementById('val-ev');
+    const valLa = document.getElementById('val-la');
+    const valSa = document.getElementById('val-sa');
+    const hrReadout = document.getElementById('hr-readout');
+
+    function updateSliderLabels() {
+      valEv.textContent = `${inpEv.value} mph`;
+      valLa.textContent = `${inpLa.value}°`;
+      const sa = Number(inpSa.value);
+      valSa.textContent = `${sa > 0 ? '+' : ''}${sa}° ${sa < -12 ? 'LF' : sa > 12 ? 'RF' : 'CF'}`;
+    }
+    [inpEv, inpLa, inpSa].forEach(el => el.addEventListener('input', updateSliderLabels));
+    updateSliderLabels();
+
+    function launchBattedBall() {
+      const evMph = Number(inpEv.value), laDeg = Number(inpLa.value), saDeg = Number(inpSa.value);
+      const v0 = evMph * 1.46667;
+      const laRad = THREE.MathUtils.degToRad(laDeg), saRad = THREE.MathUtils.degToRad(saDeg);
+      let vx = v0 * Math.cos(laRad) * Math.sin(saRad);
+      let vy = v0 * Math.sin(laRad);
+      let vz = -v0 * Math.cos(laRad) * Math.cos(saRad);
+      let x = 0, y = 3.0, z = 0;
+      const pts = [new THREE.Vector3(x, y, z)];
+      const dt = 0.025, g = 32.174, drag = 0.00215;
+      const wall = wallAtAngle(saDeg);
+      let heightAtWall = null, isHR = false;
+
+      for (let step = 0; step < 320; step++) {
+        const sp = Math.hypot(vx, vy, vz);
+        vx -= drag * sp * vx * dt;
+        vy -= (g + drag * sp * vy) * dt;
+        vz -= drag * sp * vz * dt;
+        x += vx * dt; y += vy * dt; z += vz * dt;
+        const hd = Math.hypot(x, z);
+        if (heightAtWall === null && hd >= wall.dist) { heightAtWall = y; isHR = y >= wall.h; }
+        pts.push(new THREE.Vector3(x, Math.max(0.5, y), z));
+        if (y <= 0.5 || hd > 520) break;
+      }
+
+      const totalDist = Math.round(Math.hypot(x, z));
+      if (trailLine) { hrGroup.remove(trailLine); trailLine.geometry.dispose(); }
+      trailLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: isHR ? 0xff5722 : 0x60a5fa }),
+      );
+      hrGroup.add(trailLine);
+      ballMesh.visible = true;
+      activeFlight = { pts, idx: 0 };
+
+      if (isHR) {
+        hrReadout.className = 'hr-readout hr';
+        hrReadout.innerHTML = `<span>HOME RUN! (${totalDist} ft)</span><span>Cleared ${wall.dist}ft / ${wall.h.toFixed(0)}ft wall</span>`;
+        ringBell(5.5);
+      } else {
+        hrReadout.className = 'hr-readout';
+        hrReadout.innerHTML = `<span>${totalDist} ft · In play</span><span>Wall: ${wall.dist}ft (${wall.h.toFixed(0)}ft high)</span>`;
+      }
+    }
+    document.getElementById('btn-launch').addEventListener('click', launchBattedBall);
+
+    // =========================================================================
+    // 13. GOOGLE EARTH PHOTOREALISTIC 3D TILES ENGINE (CesiumJS)
+    //     Streams the exact Google Earth 3D mesh of Citizens Bank Park
+    //     at 39.9061° N, -75.1665° W when a Google Maps Map Tiles API key is set!
+    // =========================================================================
+    const cesiumWrap = document.getElementById('cesium-wrap');
+    const earthModal = document.getElementById('earth-modal');
+    const keyInput = document.getElementById('gmaps-key-input');
+    const btnCad = document.getElementById('engine-cad');
+    const btnEarth = document.getElementById('engine-earth');
+    const modeEyebrow = document.getElementById('mode-eyebrow');
+    let cesiumViewer = null;
+
+    async function openGoogleEarth(apiKey) {
+      cesiumWrap.style.display = 'block';
+      btnEarth.classList.add('active');
+      btnCad.classList.remove('active');
+      modeEyebrow.textContent = 'Google Earth Photorealistic 3D Tiles · Citizens Bank Park';
+
+      if (!cesiumViewer) {
+        cesiumViewer = new Cesium.Viewer('cesium-wrap', {
+          globe: false,
+          geocoder: false,
+          homeButton: false,
+          sceneModePicker: false,
+          baseLayerPicker: false,
+          navigationHelpButton: false,
+          animation: false,
+          timeline: false,
+          fullscreenButton: false,
+          infoBox: false,
+          selectionIndicator: false,
+          requestRenderMode: false,
+        });
+        try {
+          const tileset = await Cesium.Cesium3DTileset.fromUrl(
+            `https://tile.googleapis.com/v1/3dtiles/root.json?key=${encodeURIComponent(apiKey)}`,
+          );
+          cesiumViewer.scene.primitives.add(tileset);
+        } catch (err) {
+          alert('Could not load Google Photorealistic 3D Tiles. Check that Map Tiles API is enabled on this key.');
+          console.error(err);
+          return;
+        }
+        // Fly directly to Citizens Bank Park Home Plate looking out toward CF/RCF
+        cesiumViewer.camera.setView({
+          destination: Cesium.Cartesian3.fromDegrees(-75.16745, 39.90465, 165),
+          orientation: {
+            heading: Cesium.Math.toRadians(22),
+            pitch: Cesium.Math.toRadians(-32),
+            roll: 0,
+          },
+        });
+      }
+    }
+
+    btnCad.addEventListener('click', () => {
+      cesiumWrap.style.display = 'none';
+      btnCad.classList.add('active');
+      btnEarth.classList.remove('active');
+      modeEyebrow.textContent = 'x9Lab 3D Architectural Model · Philadelphia, PA';
+    });
+
+    btnEarth.addEventListener('click', () => {
+      const saved = localStorage.getItem('x9lab_gmaps_3dtiles_key') || '';
+      if (saved) {
+        openGoogleEarth(saved);
+      } else {
+        keyInput.value = '';
+        earthModal.classList.add('open');
+      }
+    });
+
+    document.getElementById('modal-cancel').addEventListener('click', () => earthModal.classList.remove('open'));
+    document.getElementById('modal-save').addEventListener('click', () => {
+      const k = keyInput.value.trim();
+      if (!k) return;
+      localStorage.setItem('x9lab_gmaps_3dtiles_key', k);
+      earthModal.classList.remove('open');
+      openGoogleEarth(k);
+    });
+
+    // =========================================================================
+    // 14. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + dt * 1.8);
+        const e = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, e);
+        controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, e);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      if (bellRingTimer > 0) {
+        bellRingTimer = Math.max(0, bellRingTimer - dt);
+        const amp = Math.min(1, bellRingTimer / 1.5) * 0.42;
+        bellPivot.rotation.z = Math.sin(performance.now() * 0.0085) * amp;
+        bellLight.intensity = 180 + Math.abs(Math.sin(performance.now() * 0.014)) * 220;
+      } else {
+        bellPivot.rotation.z *= 0.92;
+      }
+
+      if (activeFlight) {
+        activeFlight.idx += dt * 55;
+        const i = Math.min(activeFlight.pts.length - 1, Math.floor(activeFlight.idx));
+        ballMesh.position.copy(activeFlight.pts[i]);
+        if (i >= activeFlight.pts.length - 1) activeFlight = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

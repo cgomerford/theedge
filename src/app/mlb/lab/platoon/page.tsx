@@ -35,11 +35,11 @@ export default async function PlatoonLabPage() {
   }
   const [league, leaders] = await Promise.all([getPlatoonLeague(), getContactLeaders()])
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Platoon Lab', path: '/mlb/lab/platoon' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '22px 32px 100px' }}>
         {!league || league.single.length === 0
           ? <Empty>Platoon data isn’t built yet.</Empty>
           : <PlatoonLeague league={league} picker={(leaders?.rows ?? []).map(r => ({ id: r.id, name: r.name, team: r.team, n: r.n }))} />}

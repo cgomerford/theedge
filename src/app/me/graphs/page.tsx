@@ -1,16 +1,19 @@
 // src/app/me/graphs/page.tsx
 //
-// League & graphs: the customisable Statcast board under My x9Lab (PA/IP/Team slicers, league leaders,
-// Top-5 bars, SLG vs OBP & wOBA vs xwOBA scatter plots highlighting followed players, and saved widgets).
+// League & Graphs Deep Lab inside the unified Pitching-Lab-style My x9Lab Nerve Centre shell:
+// PA/IP/Team slicers, league leaders, Top-5 bars, SLG vs OBP & wOBA vs xwOBA scatter charts
+// highlighting followed players in orange, plus saved widgets.
+import { Suspense } from 'react'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import SiteHeader from '@/components/SiteHeader'
 import Dashboard from '@/components/me/dashboard/Dashboard'
-import { MeSubpageShell } from '@/components/me/v2/MeSidebar'
+import MeDeepLabShell from '@/components/me/nerve/MeDeepLabShell'
+import type { NerveHeaderKpi } from '@/components/me/nerve/MeNerveHeader'
 import { C, SANS, dateShort } from '@/components/me/ui'
-import { getCurrentSubscriber } from '@/lib/auth'
-import { getPlayerFollows } from '@/lib/follows'
-import { getFollowedPlayers, getFollowedTeams } from '@/lib/follows/me-data'
-import { getSeasonState } from '@/lib/mlb-home-dashboard'
+import { getCurrentSubscriber, type AuthSubscriber } from '@/lib/auth'
+import { loadMeBundle } from '@/lib/follows/me-bundle'
+import { resolvePrimaryClub } from '@/lib/me-primary-club'
 import { isProViewer } from '@/lib/require-pro'
 import { noindex } from '@/lib/seo'
 import { signupHref } from '@/lib/site'
@@ -19,41 +22,73 @@ export const metadata = { title: 'League & graphs · My x9Lab', ...noindex() }
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-export default async function MeGraphsPage() {
-  const sub = await getCurrentSubscriber()
-  if (!sub) redirect(signupHref('me'))
+async function GraphsBody({ sub }: { sub: AuthSubscriber }) {
+  const isPro = await isProViewer()
+  const bundle = await loadMeBundle(sub, isPro)
+  const { inSeason, statsSeason, players, teams } = bundle
 
-  const [seasonState, follows, isPro] = await Promise.all([
-    getSeasonState(),
-    getPlayerFollows(sub.id),
-    isProViewer(),
-  ])
-  const inSeason = seasonState.state === 'regular' || seasonState.state === 'postseason'
-  const statsSeason = !inSeason && seasonState.nextStart && seasonState.nextStart.slice(0, 4) === String(seasonState.year)
-    ? seasonState.year - 1
-    : seasonState.year
+  const primaryClub = resolvePrimaryClub(sub)
+  const pitchers = players.filter(p => p.isPitcher).length
 
-  const [players, teams] = await Promise.all([
-    getFollowedPlayers(follows, statsSeason),
-    getFollowedTeams(sub.teams),
-  ])
+  const kpis: NerveHeaderKpi[] = [
+    {
+      key: 'highlighted',
+      group: 0,
+      label: 'Highlighted follows',
+      value: String(players.length),
+      sub: `${pitchers} P · ${Math.max(0, players.length - pitchers)} H`,
+      tone: players.length > 0 ? 'orange' : 'ink',
+      what: 'Followed players automatically pinned in orange across league scatter plots and leaderboards.',
+    },
+    {
+      key: 'clubs',
+      group: 0,
+      label: 'Clubs tracked',
+      value: String(teams.length),
+      sub: teams.length > 0 ? teams.slice(0, 3).map(t => t.abbrev).join(', ') : 'All 30 MLB clubs',
+      what: 'Your followed clubs available for one-tap filtering across custom scatter charts.',
+    },
+    {
+      key: 'season',
+      group: 1,
+      label: 'Active dataset',
+      value: String(statsSeason),
+      sub: inSeason ? 'Live MLB season' : 'Completed season',
+      what: 'MLB Statcast and play-by-play season feeding the custom scatter axes and Top-5 bars.',
+    },
+    {
+      key: 'custom',
+      group: 1,
+      label: 'Custom axes',
+      value: isPro ? 'Unlocked' : 'Starter',
+      sub: isPro ? 'Full widget builder' : 'Core scatter views',
+      tone: isPro ? 'good' : 'ink',
+      what: 'Use Edit dashboard below to change x/y axes, minimum PA/IP thresholds, and save custom views.',
+    },
+  ]
 
   return (
-    <main style={{ minHeight: '100vh', background: C.cream, color: C.ink, fontFamily: SANS }}>
-      <SiteHeader variant="page" />
-      <MeSubpageShell active="graphs" isPro={isPro}>
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.13em', textTransform: 'uppercase', color: '#8a8275' }}>
-            My x9Lab · {statsSeason}{inSeason ? '' : ' (last season)'}
-          </div>
-          <h1 style={{ margin: '4px 0 6px', fontSize: 'clamp(28px, 3.6vw, 40px)', fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.05 }}>
-            League &amp; graphs
-          </h1>
-          <p style={{ margin: 0, fontSize: 14.5, color: '#5b5347', maxWidth: 680 }}>
-            Filter league leaderboards, Top-5 bars, and Statcast scatter charts — orange dots mark players you follow. Use Edit dashboard to customise widgets and axes.
-          </p>
-        </div>
-
+    <MeDeepLabShell
+      active="graphs"
+      kicker={`My x9Lab · Deep Lab · ${statsSeason}`}
+      title="League and graphs"
+      subtitle="Slice MLB leaderboards, Top-5 bars, and Statcast scatter charts with your followed players marked in orange."
+      isPro={isPro}
+      primaryClub={primaryClub}
+      groupLabels={['Your highlights', 'Graph controls']}
+      kpis={kpis}
+      actions={
+        <>
+          <Link href="/mlb/lab/pitch-shape" className="mn-btn">
+            Pitch Shape Lab
+          </Link>
+          <Link href="/mlb/stats" className="mn-btn">
+            MLB Leaderboards
+          </Link>
+        </>
+      }
+    >
+      <section className="mn-card" aria-label="Custom Statcast dashboard">
         <Dashboard
           isPro={isPro}
           players={players.map(p => ({
@@ -75,7 +110,33 @@ export default async function MeGraphsPage() {
             next: t.next ? `${dateShort(t.next.date)} ${t.next.label}` : null,
           }))}
         />
-      </MeSubpageShell>
+      </section>
+    </MeDeepLabShell>
+  )
+}
+
+function GraphsFallback() {
+  return (
+    <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '24px 16px 80px', fontFamily: SANS }}>
+      <div style={{ background: C.card, border: `1px solid ${C.line}`, borderTop: `5px solid ${C.orange}`, borderRadius: 6, padding: '20px 24px' }}>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: C.orangeText }}>My x9Lab · Deep Lab</div>
+        <h1 style={{ margin: '4px 0 0', fontSize: 28, fontWeight: 800, color: C.ink }}>League and graphs</h1>
+        <div style={{ fontSize: 13, color: C.mute, marginTop: 4 }}>Loading Statcast leaderboards and scatter plots…</div>
+      </div>
+    </div>
+  )
+}
+
+export default async function MeGraphsPage() {
+  const sub = await getCurrentSubscriber()
+  if (!sub) redirect(signupHref('me'))
+
+  return (
+    <main style={{ minHeight: '100vh', background: C.cream, color: C.ink, fontFamily: SANS }}>
+      <SiteHeader variant="page" />
+      <Suspense fallback={<GraphsFallback />}>
+        <GraphsBody sub={sub} />
+      </Suspense>
     </main>
   )
 }

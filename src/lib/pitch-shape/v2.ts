@@ -10,7 +10,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase'
 import { logOnce } from '@/lib/log'
 
-const MIN_OUTING = 15, MIN_OUTINGS = 10, MIN_BIN = 30, MIN_COUNT = 80, MIN_LINK = 150
+const MIN_OUTING = 15, MIN_OUTINGS = 8, MIN_BIN = 30, MIN_COUNT = 80, MIN_LINK = 150
 
 type Row = {
   game_pk: number; game_date: string; at_bat_number: number; pitch_number: number; pitch_type: string | null; release_speed: number | null; description: string | null; events: string | null
@@ -42,15 +42,23 @@ const sd = (a: number[]) => { const m = mean(a); return Math.sqrt(a.reduce((s, x
 const r1 = (x: number) => Math.round(x * 10) / 10
 const r2 = (x: number) => Math.round(x * 100) / 100
 
+/** An outing is flagged beyond FLAG_Z; anything that sends a notification waits for ALERT_Z (the GM Desk rule). */
+export const FLAG_Z = 2, ALERT_Z = 2.5
+
+/**
+ * Each outing against the spread of his own outing averages (not pitch-to-pitch spread over root n, which ignores park, weather and tracking and so flagged far too many).
+ * z = (this outing's average - the average of his outings) / the standard deviation of his outing averages. Needs MIN_OUTINGS outings of MIN_OUTING pitches.
+ */
 function strip(rows: Row[], pick: (r: Row) => number | null): { cells: StripCell[]; mean: number; sd: number } | null {
   const vals = rows.map(pick).filter((v): v is number => v != null)
   if (vals.length < MIN_OUTING) return null
-  const m = mean(vals), s = sd(vals)
   const by = new Map<string, number[]>()
   for (const r of rows) { const v = pick(r); if (v != null) { const a = by.get(r.game_date) ?? []; a.push(v); by.set(r.game_date, a) } }
-  const cells = [...by.entries()].filter(([, a]) => a.length >= MIN_OUTING).sort(([x], [y]) => (x < y ? -1 : 1))
-    .map(([d, a]) => ({ d, n: a.length, m: r2(mean(a)), z: r1((mean(a) - m) / (s / Math.sqrt(a.length))) }))
-  return cells.length >= MIN_OUTINGS ? { cells, mean: r2(m), sd: r2(s) } : null
+  const outs = [...by.entries()].filter(([, a]) => a.length >= MIN_OUTING).sort(([x], [y]) => (x < y ? -1 : 1)).map(([d, a]) => ({ d, n: a.length, m: mean(a) }))
+  if (outs.length < MIN_OUTINGS) return null
+  const m = mean(outs.map(o => o.m)), s = sd(outs.map(o => o.m))
+  if (!(s > 0)) return null
+  return { cells: outs.map(o => ({ d: o.d, n: o.n, m: r2(o.m), z: r1((o.m - m) / s) })), mean: r2(m), sd: r2(s) }
 }
 
 export async function getPitcherV2(pitcherId: number, season: number): Promise<PitcherV2 | null> {

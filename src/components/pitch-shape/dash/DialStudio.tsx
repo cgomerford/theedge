@@ -119,9 +119,9 @@ export default function DialStudio({ pack, rows, ars, type, lc, hand, centre, in
   }
   const ticks = (a: number, b: number, step: number) => { const t: number[] = []; for (let v = Math.ceil(a / step) * step; v <= b; v += step) t.push(v); return t }
 
-  // ---- the arm figure: the shoulder stays put, the hand swings with the angle ----
+  // ---- the arm figure: shoulder centered on the rubber, hand swings to 3B side (RHP) or 1B side (LHP) ----
   const g = hand === 'R' ? 1 : -1
-  const hand0 = (arm: number) => { const a = (arm * Math.PI) / 180; return { x: g * 1.1 - g * 2.1 * Math.cos(a), z: 5.2 + 2.1 * Math.sin(a) } }
+  const hand0 = (arm: number) => { const a = (arm * Math.PI) / 180; return { x: -g * 2.1 * Math.cos(a), z: 4.5 + 2.1 * Math.sin(a) } }
   const spots: ReleaseSpot[] = [
     { code: type, n: 1, x: hand0(cur.arm).x, z: hand0(cur.arm).z, arm: cur.arm, ext: null, pts: [] },
     ...(him ? [{ code: 'cur', n: 1, x: hand0(home.arm).x, z: hand0(home.arm).z, arm: home.arm, ext: null, pts: [] as [number, number][] }] : []),

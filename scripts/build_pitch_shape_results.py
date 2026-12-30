@@ -37,8 +37,8 @@ COORD_ERA = '2026'
 FIRST_SEASON = 2024
 CONCURRENCY = 4
 PITCH_TYPES = {'FF', 'SI', 'FC', 'SL', 'ST', 'CU', 'KC', 'CH', 'FS', 'SV'}
-SWING = {'swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'hit_into_play', 'foul_bunt', 'missed_bunt'}
-WHIFF = {'swinging_strike', 'swinging_strike_blocked', 'missed_bunt'}
+SWING = {'swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'hit_into_play', 'foul_bunt', 'missed_bunt', 'bunt_foul_tip'}
+WHIFF = {'swinging_strike', 'swinging_strike_blocked', 'foul_tip', 'missed_bunt', 'bunt_foul_tip'}
 HIT_BASES = {'single': 1, 'double': 2, 'triple': 3, 'home_run': 4}
 AB_EVENTS = set(HIT_BASES) | {'field_out', 'strikeout', 'strikeout_double_play', 'double_play', 'grounded_into_double_play', 'force_out',
                               'fielders_choice', 'fielders_choice_out', 'field_error', 'triple_play', 'other_out'}

@@ -28,6 +28,7 @@ export type PitchSummary = {
   ivb: number | null     // induced vertical break, inches
   hb: number | null      // horizontal break, inches, his arm side positive
   spin: number | null
+  spinAxis: number | null // circular mean of Savant spin_axis (degrees, catcher's view)
   sdIvb: number | null   // 1 SD of his own rise on this pitch, inches (how consistent the shape is)
   sdHb: number | null
   pts: [number, number][] // single pitches [sweep, rise] in inches, arm side positive, up to CLOUD_MAX
@@ -57,6 +58,18 @@ const avg = (xs: (number | null | undefined)[]): number | null => {
   let s = 0, n = 0
   for (const x of xs) if (x != null && Number.isFinite(x)) { s += x; n++ }
   return n ? s / n : null
+}
+const avgDeg = (xs: (number | null | undefined)[]): number | null => {
+  let s = 0, c = 0, n = 0
+  for (const x of xs) {
+    if (x == null || !Number.isFinite(x)) continue
+    const r = (x * Math.PI) / 180
+    s += Math.sin(r)
+    c += Math.cos(r)
+    n++
+  }
+  if (!n) return null
+  return (((Math.atan2(s / n, c / n) * 180) / Math.PI) % 360 + 360) % 360
 }
 const r1 = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10)
 const sd = (xs: number[]): number | null => {
@@ -93,6 +106,7 @@ export function summarizeLog(log: PitcherPitchLog): LogSummary {
       ivb: mv.length ? r1(avg(mv.map(m => m[1]))! * 12) : null,
       hb: mv.length ? r1(armSign * avg(mv.map(m => m[0]))! * 12) : null,
       spin: avg(ps.map(p => p.spinRate)) == null ? null : Math.round(avg(ps.map(p => p.spinRate))!),
+      spinAxis: avgDeg(ps.map(p => p.spinAxis)),
       sdIvb: r1(sd(inch.map(m => m[1]))), sdHb: r1(sd(inch.map(m => m[0]))),
       pts: inch.filter((_, i) => i % step === 0).map(([a, b]) => [Math.round(a * 10) / 10, Math.round(b * 10) / 10] as [number, number]),
       swings: sw, whiff: sw ? wh / sw : null, csw: ps.length ? (wh + cs) / ps.length : 0,

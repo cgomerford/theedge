@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase'
 import type { AuthSubscriber } from '@/lib/auth'
 import { FREE_LIMITS } from '@/lib/follows/config'
 import { getDevView } from '@/lib/dev-view'
+import { invalidateSavantCachePrefix } from '@/lib/savant-cache'
 import { log } from '@/lib/log'
 
 export const FOLLOW_LIMITS = FREE_LIMITS
@@ -32,7 +33,18 @@ const DEV_MEMBER_DEMO_FOLLOWS: PlayerFollow[] = [
   { player_id: 694973, player_name: 'Paul Skenes' },
 ]
 
+// In-process follows cache (5 min, persisted on globalThis, invalidated on toggleFollow)
+// so /me -> /me/fantasy -> /me/compare navigation skips redundant remote DB round-trips.
+const FOLLOWS_CACHE_MS = 5 * 60_000
+const gFollows = globalThis as typeof globalThis & {
+  __x9FollowsCache?: Map<string, { rows: PlayerFollow[]; until: number }>
+}
+const FOLLOWS_CACHE = (gFollows.__x9FollowsCache ??= new Map<string, { rows: PlayerFollow[]; until: number }>())
+
 export async function getPlayerFollows(subscriberId: string): Promise<PlayerFollow[]> {
+  const hit = FOLLOWS_CACHE.get(subscriberId)
+  if (hit && Date.now() < hit.until) return hit.rows
+
   const { data, error } = await createAdminClient()
     .from('player_follows')
     .select('player_id, player_name')
@@ -52,6 +64,11 @@ export async function getPlayerFollows(subscriberId: string): Promise<PlayerFoll
     if (view === 'pro') return DEV_PRO_DEMO_FOLLOWS
     if (view === 'member') return DEV_MEMBER_DEMO_FOLLOWS
   }
+  if (FOLLOWS_CACHE.size > 200) {
+    const oldest = FOLLOWS_CACHE.keys().next().value
+    if (oldest) FOLLOWS_CACHE.delete(oldest)
+  }
+  FOLLOWS_CACHE.set(subscriberId, { rows, until: Date.now() + FOLLOWS_CACHE_MS })
   return rows
 }
 
@@ -70,6 +87,8 @@ export async function getFollowState(sub: AuthSubscriber, kind: FollowKind, ref:
 export type ToggleResult = { ok: true; following: boolean } | { ok: false; error: 'limit' | 'unavailable' | 'invalid' }
 
 export async function toggleFollow(sub: AuthSubscriber, kind: FollowKind, ref: string, name: string): Promise<ToggleResult> {
+  FOLLOWS_CACHE.delete(sub.id)
+  invalidateSavantCachePrefix(`me:bundle:v5:${sub.id}:`)
   const supa = createAdminClient()
 
   if (kind === 'team') {

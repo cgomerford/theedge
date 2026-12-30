@@ -8,12 +8,13 @@
 // the column does not exist yet the query is retried without it and playId is null, so the page never breaks before the migration.
 import { createAdminClient } from '@/lib/supabase'
 import { getGcpSqlPool } from '@/lib/gcp-sql'
-import { withSavantCache } from '@/lib/savant-cache'
+import { withStaleWhileRevalidate } from '@/lib/savant-cache'
 import { log } from '@/lib/log'
 import { PITCH_NAMES } from '@/lib/pitch-shape/model'
+import { FLAG, MIN_GAME } from './shape-story'
 
-const MIN_GAME = 12
-const FLAG = { velo: 1.0, ivb: 1.5, hb: 1.5, slot: 3, usage: 8 } as const
+/** One slow pitcher must never cost the others their result, so each has his own limit. His query keeps running and fills the cache for the next load. */
+const EACH_MS = 4000
 
 export type Pair = { game: number | null; season: number | null; delta: number | null; flagged: boolean }
 export type ShapeRow = { pitchType: string; name: string; nGame: number; nSeason: number; thin: boolean; usage: Pair; velo: Pair; ivb: Pair; hb: Pair; slot: Pair }
@@ -33,17 +34,20 @@ type EventRow = { play_id?: string | null; pitch_type: string | null; release_sp
 type SeasonRow = { pitch_type: string; n_pitches: unknown; velo: unknown; ivb: unknown; hb: unknown; slot: unknown }
 
 async function one(pitcherId: number, name: string, season: number): Promise<LastGameShape | null> {
-  return withSavantCache(
-    `me:last-shape:${pitcherId}:${season}`,
+  // "No pitches on file" is an answer worth remembering (that lookup is the slow one: 21s for a Triple-A pitcher), so it is stored as { shape: null }. A database error throws and is never stored.
+  const hit = await withStaleWhileRevalidate(
+    `me:last-shape:v2:${pitcherId}:${season}`,
     30 * 60,
-    () => oneUncached(pitcherId, name, season),
+    24 * 60 * 60,
+    async () => ({ shape: await oneUncached(pitcherId, name, season) }),
   )
+  return hit.shape
 }
 
 async function oneUncached(pitcherId: number, name: string, season: number): Promise<LastGameShape | null> {
   const supa = createAdminClient()
   const latest = await supa.from('pitch_events').select('game_pk, game_date').eq('pitcher_id', pitcherId).gte('game_date', `${season}-01-01`).order('game_date', { ascending: false }).limit(1)
-  if (latest.error) { log.error('getLastGameShape', 'Supabase error', latest.error.message); return null }
+  if (latest.error) throw new Error(`pitch_events: ${latest.error.message}`)
   const g = (latest.data ?? [])[0] as { game_pk: number; game_date: string } | undefined
   if (!g) return null
   const evCols = 'pitch_type, release_speed, pfx_x, pfx_z, arm_angle, release_extension, inning, p_throws'
@@ -61,7 +65,7 @@ async function oneUncached(pitcherId: number, name: string, season: number): Pro
   ])
   // play_id exists only after the watch migration: on a missing column, read the same rows without it
   if (ev.error && /play_id/i.test(ev.error.message)) ev = await evQuery(evCols)
-  for (const r of [ev, ss, mo]) if (r.error) { log.error('getLastGameShape', 'DB error', r.error.message); return null }
+  for (const r of [ev, ss, mo]) if (r.error) throw new Error(r.error.message)
   const rows = ((ev.data ?? []) as unknown as EventRow[]).filter(r => r.pitch_type && num(r.release_speed) != null)
   const base = new Map(((ss.data ?? []) as unknown as SeasonRow[]).map(r => [r.pitch_type, r]))
   if (rows.length === 0 || base.size === 0) return null
@@ -96,6 +100,10 @@ async function oneUncached(pitcherId: number, name: string, season: number): Pro
 }
 
 export async function getLastGameShape(pitchers: { id: number; name: string }[], season: number): Promise<LastGameShape[]> {
-  const res = await Promise.all(pitchers.slice(0, 6).map(p => one(p.id, p.name, season).catch(e => { log.error('getLastGameShape', 'failed', String(e)); return null })))
+  const res = await Promise.all(pitchers.slice(0, 6).map(p => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<null>(done => { timer = setTimeout(() => { log.error('getLastGameShape', `no answer in ${EACH_MS}ms for pitcher ${p.id}`); done(null) }, EACH_MS) })
+    return Promise.race([one(p.id, p.name, season).catch(e => { log.error('getLastGameShape', 'failed', String(e)); return null }), late]).finally(() => clearTimeout(timer))
+  }))
   return res.filter((x): x is LastGameShape => x != null)
 }

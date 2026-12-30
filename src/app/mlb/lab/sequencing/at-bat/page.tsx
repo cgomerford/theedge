@@ -32,10 +32,10 @@ export default async function AtBatPage() {
   }
   const season = new Date().getFullYear()
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '22px 32px 100px' }}>
         <SeqSectionNav />
         <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: '#FF5722' }}>Sequencing Lab</div>
         <h1 style={{ margin: '4px 0 6px', fontSize: 'clamp(30px, 5vw, 46px)', fontWeight: 800, letterSpacing: '-0.02em' }}>Play an at-bat</h1>

@@ -77,7 +77,7 @@ export type HomeSaasProps = {
 type HeroTab = 'shape' | 'pitching' | 'batting' | 'dashboard'
 type TourKey = 'results' | 'talent' | 'story' | 'levels'
 type DeepLabKey = 'pitching' | 'batting'
-type MePreviewPane = 'overview' | 'trends' | 'rules' | 'compare' | 'graphs'
+type MePreviewPane = 'desk' | 'map' | 'shape' | 'notebook' | 'rules'
 
 const LEVEL_LINKS = [
   { label: 'MLB', href: '/mlb/lab/pitch-shape' },
@@ -234,12 +234,12 @@ const BATTING_QUICK_TABS = [
   { label: 'Platoon', seg: 'platoon' },
 ] as const
 
-const ME_SIDEBAR_ITEMS: { id: MePreviewPane; label: string; pro?: boolean }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'trends', label: 'Player trends' },
-  { id: 'rules', label: 'Watchlist rules' },
-  { id: 'compare', label: 'Compare follows', pro: true },
-  { id: 'graphs', label: 'League & graphs' },
+const ME_SIDEBAR_ITEMS: { id: MePreviewPane; label: string; group: 'Desk' | 'Workspace'; pro?: boolean }[] = [
+  { id: 'desk', label: 'Trading desk', group: 'Desk' },
+  { id: 'map', label: 'Roster map', group: 'Desk' },
+  { id: 'shape', label: 'Pitch shape', group: 'Desk' },
+  { id: 'notebook', label: 'Analysis notebook', group: 'Workspace' },
+  { id: 'rules', label: 'Watchlist rules', group: 'Workspace', pro: true },
 ]
 
 const WATCH_PREVIEW_ROWS = [
@@ -378,7 +378,7 @@ export default function HomeSaasClient({
   const [pinnedIds, setPinnedIds] = useState<number[]>([])
   const [tourKey, setTourKey] = useState<TourKey>('results')
   const [deepLab, setDeepLab] = useState<DeepLabKey>('pitching')
-  const [mePane, setMePane] = useState<MePreviewPane>('overview')
+  const [mePane, setMePane] = useState<MePreviewPane>('desk')
 
   const togglePin = (id: number) => {
     setPinnedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
@@ -389,17 +389,33 @@ export default function HomeSaasClient({
       <div
         style={{
           minHeight: '72vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          padding: '32px 16px',
           background: CREAM,
-          color: MUTE,
           fontFamily: FONT,
-          fontSize: 15,
-          fontWeight: 700,
         }}
       >
-        Opening My x9Lab…
+        <div
+          style={{
+            width: '100%', boxSizing: 'border-box',
+            margin: '0 auto',
+            background: SURFACE,
+            border: `1px solid ${LINE}`,
+            borderTop: `5px solid ${ORANGE}`,
+            borderRadius: 6,
+            padding: '20px 24px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <span style={{ width: 44, height: 44, borderRadius: 6, background: ORANGE, color: '#FFFFFF', fontWeight: 800, fontSize: 16, display: 'grid', placeItems: 'center' }}>
+            x9
+          </span>
+          <div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: INK, letterSpacing: '-0.02em' }}>My x9Lab</div>
+            <div style={{ fontSize: 13, color: MUTE }}>Opening your nerve centre…</div>
+          </div>
+        </div>
       </div>
     )
   }
@@ -429,7 +445,7 @@ export default function HomeSaasClient({
           font-variant-numeric: tabular-nums;
         }
         .x9s-wrap {
-          max-width: 1600px;
+          width: 100%; box-sizing: border-box;
           margin: 0 auto;
           padding: 0 20px;
         }
@@ -988,13 +1004,14 @@ export default function HomeSaasClient({
           gap: 14px;
         }
 
-        /* My x9Lab Dashboard Showcase (replicas of /me) */
+        /* My x9Lab Dashboard Showcase (replicas of /me Nerve Centre) */
         .x9s-me-window {
           margin-top: 32px;
           background: ${CREAM};
           border: 1px solid ${LINE_STRONG};
-          border-radius: 14px;
-          box-shadow: 0 18px 48px rgba(92, 68, 42, 0.07);
+          border-top: 5px solid ${ORANGE};
+          border-radius: 6px;
+          box-shadow: 0 14px 36px rgba(92, 68, 42, 0.06);
           overflow: hidden;
         }
         .x9s-me-chrome {
@@ -2625,13 +2642,13 @@ export default function HomeSaasClient({
         </div>
       </section>
 
-      {/* SCREEN 4 — MY X9LAB DASHBOARD PREVIEW */}
-      <section className="x9s-section x9s-section-white" id="my-x9lab" aria-label="My x9Lab personal dashboard preview">
+      {/* SCREEN 4 — MY X9LAB NERVE CENTRE PREVIEW */}
+      <section className="x9s-section x9s-section-white" id="my-x9lab" aria-label="My x9Lab personal nerve centre preview">
         <div className="x9s-wrap">
-          <p className="x9s-kicker">Your My x9Lab dashboard</p>
-          <h2 className="x9s-h2">The front-office board waiting when you sign in.</h2>
+          <p className="x9s-kicker">Your My x9Lab nerve centre</p>
+          <h2 className="x9s-h2">Your trading desk, roster map, pitch shape, and scouting notebook in one place.</h2>
           <p className="x9s-sub">
-            Every free account opens straight into My x9Lab: follow up to {FREE_FOLLOW_LIMITS.players} players and {FREE_FOLLOW_LIMITS.teams} clubs, read what changed since your last visit, inspect player trends, and set automated Watch Rules.
+            Built on the new Pitching Lab layout: track who is heating up or cooling off across MLB and minor leagues, map your followed players geographically, monitor outing-by-outing pitch shape, and write saved analysis quoting x9Lab tools.
           </p>
 
           <div className="x9s-me-window">
@@ -2641,7 +2658,7 @@ export default function HomeSaasClient({
                   x9
                 </span>
                 <span style={{ fontWeight: 800, fontSize: 16, color: INK }}>My x9Lab</span>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: MUTE }}>· Signed-in home screen</span>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: MUTE }}>· Signed-in nerve centre</span>
               </div>
               <Link href={signupHref('home_me_chrome')} className="x9s-text-link" style={{ minHeight: 34, fontSize: 14 }}>
                 Create free account to build yours
@@ -2649,33 +2666,85 @@ export default function HomeSaasClient({
               </Link>
             </div>
 
+            {/* Two-group Command KPI strip matching /me */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+                background: SURFACE,
+                borderBottom: `1px solid ${LINE}`,
+                padding: '10px 18px',
+                gap: 10,
+              }}
+            >
+              {[
+                { l: 'Followed players', v: '34', sub: '22 MLB · 12 MiLB', col: INK },
+                { l: 'Heating up', v: '7', sub: 'Form signals', col: GOOD },
+                { l: 'Cooling off', v: '3', sub: 'Watch closely', col: COOL_BLUE },
+                { l: 'Active alerts', v: '5', sub: 'Last 14 days', col: ORANGE_TEXT },
+                { l: 'Saved work', v: '11', sub: 'Charts and memos', col: INK },
+              ].map(k => (
+                <div key={k.l} style={{ padding: '4px 6px' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: MUTE }}>{k.l}</div>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: k.col, lineHeight: 1.1 }}>{k.v}</div>
+                  <div style={{ fontSize: 10.5, color: MUTE }}>{k.sub}</div>
+                </div>
+              ))}
+            </div>
+
             <div className="x9s-me-shell">
-              {/* Left sidebar matching MeSidebar */}
+              {/* Left grouped rail matching LabRail / MeNerveShell */}
               <aside>
-                <div className="x9s-me-side" role="tablist" aria-label="My x9Lab workspace sections">
-                  {ME_SIDEBAR_ITEMS.map(item => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={mePane === item.id}
-                      className="x9s-me-nav-btn"
-                      onClick={() => setMePane(item.id)}
-                    >
-                      <span>{item.label}</span>
-                      {item.pro && (
-                        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', padding: '2px 6px', borderRadius: 4, background: ORANGE_TINT, color: ORANGE_TEXT }}>
-                          PRO
-                        </span>
-                      )}
-                    </button>
+                <div
+                  style={{
+                    background: SURFACE,
+                    border: `1px solid ${LINE}`,
+                    borderRadius: 6,
+                    padding: 8,
+                  }}
+                >
+                  {(['Desk', 'Workspace'] as const).map(grp => (
+                    <div key={grp} style={{ marginBottom: grp === 'Desk' ? 8 : 0 }}>
+                      <div
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 800,
+                          letterSpacing: '0.14em',
+                          textTransform: 'uppercase',
+                          color: ORANGE_TEXT,
+                          padding: '6px 8px 4px',
+                        }}
+                      >
+                        {grp}
+                      </div>
+                      <div className="x9s-me-side" role="tablist" aria-label={`My x9Lab ${grp} sections`}>
+                        {ME_SIDEBAR_ITEMS.filter(item => item.group === grp).map(item => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={mePane === item.id}
+                            className="x9s-me-nav-btn"
+                            style={{ width: '100%' }}
+                            onClick={() => setMePane(item.id)}
+                          >
+                            <span>{item.label}</span>
+                            {item.pro && (
+                              <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.06em', color: ORANGE_TEXT }}>
+                                PRO
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
 
                 <div className="x9s-me-sidecard">
-                  <div style={{ fontSize: 14, fontWeight: 800, color: INK }}>Built around your roster</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: INK }}>Built for desktop and mobile</div>
                   <p style={{ margin: '5px 0 12px', fontSize: 13, lineHeight: 1.45, color: BODY }}>
-                    Follow {FREE_FOLLOW_LIMITS.players} players and {FREE_FOLLOW_LIMITS.teams} clubs free, or go unlimited on Founding Pro.
+                    Follow {FREE_FOLLOW_LIMITS.players} players and {FREE_FOLLOW_LIMITS.teams} clubs free, or track 30+ across majors and minors on Founding Pro.
                   </p>
                   <Link href={signupHref('home_me_sidebar')} className="x9s-btn-primary" style={{ width: '100%', minHeight: 40, fontSize: 13.5, padding: '0 14px' }}>
                     Create free account
@@ -2683,235 +2752,190 @@ export default function HomeSaasClient({
                 </div>
               </aside>
 
-              {/* Right dashboard content */}
-              <div role="tabpanel" style={{ display: 'grid', gap: 16, minWidth: 0 }}>
-                {mePane === 'overview' && (
-                  <>
-                    <div className="x9s-me-panel">
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-                        <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: INK }}>Since you were last here</h3>
-                        <span style={{ fontSize: 12.5, fontWeight: 700, color: MUTE }}>Watch Rules &amp; followed club activity</span>
+              {/* Right Nerve Centre preview panel */}
+              <div role="tabpanel" style={{ display: 'grid', gap: 14, minWidth: 0 }}>
+                {mePane === 'desk' && (
+                  <div className="x9s-me-panel">
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+                      <div>
+                        <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: ORANGE_TEXT }}>Trading desk</div>
+                        <h3 style={{ margin: '2px 0 0', fontSize: 18, fontWeight: 800, color: INK }}>Who is heating up and cooling off across MLB and MiLB</h3>
                       </div>
-                      <div style={{ display: 'grid', gap: 8 }}>
-                        {WATCH_PREVIEW_ROWS.slice(0, 3).map(row => (
-                          <div
-                            key={row.label}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 12,
-                              background: CREAM,
-                              border: `1px solid ${LINE}`,
-                              borderRadius: 8,
-                              padding: '10px 12px',
-                            }}
-                          >
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: 14, fontWeight: 800, color: INK }}>{row.label}</div>
-                              <div style={{ fontSize: 13, color: BODY }}>{row.detail}</div>
-                            </div>
-                            <span style={{ flexShrink: 0, fontSize: 11.5, fontWeight: 800, padding: '3px 8px', borderRadius: 5, background: SURFACE, border: `1px solid ${LINE}`, color: ORANGE_TEXT }}>
-                              {row.plan}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: MUTE }}>Sample sizes shown beside every rate</span>
                     </div>
 
-                    <div className="x9s-me-panel">
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                        <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: INK }}>Your follows</h3>
-                        <span style={{ fontSize: 12.5, fontWeight: 700, color: MUTE }}>
-                          Season lines, percentiles &amp; last outing vs. baseline
-                        </span>
-                      </div>
-                      <div className="x9s-me-follows">
-                        {pitcherPreview && (
-                          <div style={{ background: CREAM, border: `1px solid ${LINE}`, borderRadius: 10, padding: 15 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <Headshot id={pitcherPreview.id} name={pitcherPreview.name} size={42} />
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontWeight: 800, fontSize: 15.5, color: INK }}>{pitcherPreview.name}</div>
-                                <div style={{ fontSize: 12.5, color: MUTE }}>{pitcherPreview.team ?? 'MLB'} · Pitcher</div>
-                              </div>
-                              <span style={{ fontSize: 10.5, fontWeight: 800, color: GOOD, border: `1px solid ${GOOD}`, borderRadius: 4, padding: '2px 6px' }}>
-                                WATCHED
-                              </span>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 12 }}>
-                              <div style={{ background: SURFACE, borderRadius: 6, padding: '8px 6px', textAlign: 'center' }}>
-                                <div style={{ fontSize: 15, fontWeight: 800, color: INK }}>{shapeSpotlight ? `${shapeSpotlight.velo.toFixed(1)}` : '—'}</div>
-                                <div style={{ fontSize: 11, color: MUTE }}>Fastball</div>
-                              </div>
-                              <div style={{ background: SURFACE, borderRadius: 6, padding: '8px 6px', textAlign: 'center' }}>
-                                <div style={{ fontSize: 15, fontWeight: 800, color: INK }}>{shapeSpotlight ? `${shapeSpotlight.ivb.toFixed(1)} in` : '—'}</div>
-                                <div style={{ fontSize: 11, color: MUTE }}>Ride</div>
-                              </div>
-                              <div style={{ background: SURFACE, borderRadius: 6, padding: '8px 6px', textAlign: 'center' }}>
-                                <div style={{ fontSize: 15, fontWeight: 800, color: INK }}>{pitcherPreview.totalPitches.toLocaleString('en-US')}</div>
-                                <div style={{ fontSize: 11, color: MUTE }}>Pitches</div>
-                              </div>
-                            </div>
-                            <div style={{ marginTop: 12, display: 'grid', gap: 6 }}>
-                              {[
-                                { label: 'Velocity', pct: shapeSpotlight?.veloPctile ?? 96 },
-                                { label: 'Ride', pct: shapeSpotlight?.ridePctile ?? 84 },
-                              ].map(bar => (
-                                <div key={bar.label} style={{ display: 'grid', gridTemplateColumns: '64px 1fr 28px', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
-                                  <span style={{ color: MUTE }}>{bar.label}</span>
-                                  <span style={{ height: 7, borderRadius: 4, background: SURFACE, overflow: 'hidden' }}>
-                                    <span style={{ display: 'block', height: '100%', width: `${bar.pct}%`, background: ORANGE, borderRadius: 4 }} />
-                                  </span>
-                                  <b style={{ textAlign: 'right', color: INK }}>{bar.pct}</b>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {batterPreview && (
-                          <div style={{ background: CREAM, border: `1px solid ${LINE}`, borderRadius: 10, padding: 15 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <Headshot id={batterPreview.id} name={batterPreview.name} size={42} />
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontWeight: 800, fontSize: 15.5, color: INK }}>{batterPreview.name}</div>
-                                <div style={{ fontSize: 12.5, color: MUTE }}>{batterPreview.team ?? 'MLB'} · Hitter</div>
-                              </div>
-                              <span style={{ fontSize: 10.5, fontWeight: 800, color: ORANGE_TEXT, border: `1px solid ${ORANGE_BORDER}`, background: ORANGE_TINT, borderRadius: 4, padding: '2px 6px' }}>
-                                FOLLOWED
-                              </span>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 12 }}>
-                              <div style={{ background: SURFACE, borderRadius: 6, padding: '8px 6px', textAlign: 'center' }}>
-                                <div style={{ fontSize: 15, fontWeight: 800, color: ORANGE_TEXT }}>{fmtXwoba(batterPreview.spotXwoba)}</div>
-                                <div style={{ fontSize: 11, color: MUTE }}>Hot zone</div>
-                              </div>
-                              <div style={{ background: SURFACE, borderRadius: 6, padding: '8px 6px', textAlign: 'center' }}>
-                                <div style={{ fontSize: 15, fontWeight: 800, color: COOL_BLUE }}>{fmtXwoba(batterPreview.coldSpotXwoba)}</div>
-                                <div style={{ fontSize: 11, color: MUTE }}>Cold zone</div>
-                              </div>
-                              <div style={{ background: SURFACE, borderRadius: 6, padding: '8px 6px', textAlign: 'center' }}>
-                                <div style={{ fontSize: 15, fontWeight: 800, color: INK }}>{batterPreview.totalPa.toLocaleString('en-US')}</div>
-                                <div style={{ fontSize: 11, color: MUTE }}>PA</div>
-                              </div>
-                            </div>
-                            <div style={{ marginTop: 12, display: 'grid', gap: 6 }}>
-                              <div style={{ display: 'grid', gridTemplateColumns: '74px 1fr 34px', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
-                                <span style={{ color: MUTE }}>Damage</span>
-                                <span style={{ height: 7, borderRadius: 4, background: SURFACE, overflow: 'hidden' }}>
-                                  <span style={{ display: 'block', height: '100%', width: '88%', background: ORANGE, borderRadius: 4 }} />
-                                </span>
-                                <b style={{ textAlign: 'right', color: INK }}>13</b>
-                              </div>
-                              <div style={{ fontSize: 12, color: BODY }}>
-                                13 Batting Lab views &amp; post-game spray updates pinned to your desk.
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                        <thead>
+                          <tr style={{ borderBottom: `1px solid ${LINE_STRONG}`, color: MUTE, fontSize: 11 }}>
+                            <th style={{ textAlign: 'left', padding: '6px 6px' }}>Player</th>
+                            <th style={{ textAlign: 'left', padding: '6px 6px' }}>Level</th>
+                            <th style={{ textAlign: 'left', padding: '6px 6px' }}>Direction</th>
+                            <th style={{ textAlign: 'right', padding: '6px 6px' }}>Trend</th>
+                            <th style={{ textAlign: 'right', padding: '6px 6px' }}>Percentile</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[
+                            {
+                              name: pitcherPreview?.name ?? 'Followed starter',
+                              sub: `${pitcherPreview?.team ?? 'MLB'} · P`,
+                              level: 'MLB',
+                              dir: 'Heating up',
+                              metric: 'Velo +1.2 mph (84 pitches)',
+                              up: true,
+                              pts: [97.8, 98.3, 98.9, 99.1, 99.6],
+                              pct: shapeSpotlight?.veloPctile ?? 96,
+                            },
+                            {
+                              name: batterPreview?.name ?? 'Followed hitter',
+                              sub: `${batterPreview?.team ?? 'MLB'} · OF`,
+                              level: 'MLB',
+                              dir: 'Heating up',
+                              metric: 'xwOBA .412 vs .368 season',
+                              up: true,
+                              pts: [0.34, 0.36, 0.38, 0.40, 0.41],
+                              pct: 92,
+                            },
+                            {
+                              name: 'AAA pitching prospect',
+                              sub: 'Triple-A affiliate · RHP',
+                              level: 'AAA',
+                              dir: 'Cooling off',
+                              metric: 'IVB −1.6 in last outing',
+                              up: false,
+                              pts: [17.8, 17.4, 16.9, 16.4, 16.1],
+                              pct: 78,
+                            },
+                          ].map(row => (
+                            <tr key={row.name} style={{ borderTop: `1px solid ${LINE}` }}>
+                              <td style={{ padding: '9px 6px' }}>
+                                <b style={{ display: 'block', color: INK }}>{row.name}</b>
+                                <span style={{ fontSize: 11.5, color: MUTE }}>{row.sub}</span>
+                              </td>
+                              <td style={{ padding: '9px 6px', fontWeight: 700, color: row.level === 'MLB' ? INK : ORANGE_TEXT }}>{row.level}</td>
+                              <td style={{ padding: '9px 6px' }}>
+                                <b style={{ color: row.up ? GOOD : COOL_BLUE, fontSize: 12.5 }}>{row.dir}</b>
+                                <div style={{ fontSize: 11.5, color: MUTE }}>{row.metric}</div>
+                              </td>
+                              <td style={{ padding: '9px 6px', textAlign: 'right' }}>
+                                <MiniSpark points={row.pts} stroke={row.up ? GOOD : COOL_BLUE} />
+                              </td>
+                              <td style={{ padding: '9px 6px', textAlign: 'right' }}>
+                                <span style={{ fontWeight: 800, color: INK }}>{row.pct}</span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                  </>
+                  </div>
                 )}
 
-                {mePane === 'trends' && (
+                {mePane === 'map' && (
                   <div className="x9s-me-panel">
-                    <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 800, color: INK }}>Player trends</h3>
-                    <p style={{ margin: '0 0 16px', fontSize: 14.5, color: BODY }}>
-                      Track outing-by-outing fastball velocity, pitch ride, and rolling contact quality against each followed player&apos;s season baseline.
+                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: ORANGE_TEXT }}>Roster geography and divisions</div>
+                    <h3 style={{ margin: '2px 0 6px', fontSize: 18, fontWeight: 800, color: INK }}>Physical ballpark map and division heatmap</h3>
+                    <p style={{ margin: '0 0 14px', fontSize: 14, color: BODY }}>
+                      Following 30+ players across majors and minors? Plot every club and affiliate city geographically or switch to the 6-division standings grid.
                     </p>
-                    <div style={{ display: 'grid', gap: 10 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
                       {[
-                        { name: pitcherPreview?.name ?? 'Followed starter', stat: 'Fastball velocity vs. season baseline', pts: [98.6, 99.1, 99.7, 100.1, 100.6], tone: GOOD },
-                        { name: batterPreview?.name ?? 'Followed hitter', stat: 'Rolling 30-day xwOBA in heart of zone', pts: [0.33, 0.36, 0.39, 0.44, 0.48], tone: ORANGE },
-                      ].map(row => (
-                        <div key={row.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: CREAM, border: `1px solid ${LINE}`, borderRadius: 8, padding: '12px 14px' }}>
-                          <div>
-                            <div style={{ fontSize: 15, fontWeight: 800, color: INK }}>{row.name}</div>
-                            <div style={{ fontSize: 13, color: BODY }}>{row.stat}</div>
-                          </div>
-                          <MiniSpark points={row.pts} stroke={row.tone} />
+                        { div: 'NL East', count: '9 players', clubs: 'PHI · ATL · NYM', hot: true },
+                        { div: 'AL East', count: '7 players', clubs: 'NYY · BAL · BOS', hot: true },
+                        { div: 'NL West', count: '6 players', clubs: 'LAD · SD · ARI', hot: false },
+                        { div: 'MiLB Affiliates', count: '12 players', clubs: 'AAA · AA · High-A', hot: false },
+                      ].map(box => (
+                        <div
+                          key={box.div}
+                          style={{
+                            background: box.hot ? ORANGE_TINT : CREAM,
+                            border: `1px solid ${box.hot ? ORANGE_BORDER : LINE}`,
+                            borderRadius: 6,
+                            padding: 12,
+                          }}
+                        >
+                          <div style={{ fontSize: 13.5, fontWeight: 800, color: INK }}>{box.div}</div>
+                          <div style={{ fontSize: 18, fontWeight: 800, color: box.hot ? ORANGE_TEXT : INK, marginTop: 4 }}>{box.count}</div>
+                          <div style={{ fontSize: 11.5, color: MUTE, marginTop: 2 }}>{box.clubs}</div>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {mePane === 'shape' && (
+                  <div className="x9s-me-panel">
+                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: ORANGE_TEXT }}>Pitch shape monitor</div>
+                    <h3 style={{ margin: '2px 0 6px', fontSize: 18, fontWeight: 800, color: INK }}>Last outing shape vs season baseline</h3>
+                    <p style={{ margin: '0 0 14px', fontSize: 14, color: BODY }}>
+                      Inspect HB vs IVB movement shifts, velocity, arm angle, and release extension for every followed pitcher directly inside My x9Lab.
+                    </p>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+                      {[
+                        { pitch: 'Four-Seam', code: 'FF', velo: shapeSpotlight ? `${shapeSpotlight.velo.toFixed(1)} mph` : '97.4 mph', ivb: shapeSpotlight ? `${shapeSpotlight.ivb.toFixed(1)}" IVB` : '17.6" IVB', delta: '+0.8 mph' },
+                        { pitch: 'Sweeper', code: 'ST', velo: '84.9 mph', ivb: '−14.2" HB', delta: '+1.4" sweep' },
+                        { pitch: 'Changeup', code: 'CH', velo: '88.1 mph', ivb: '14.8" arm', delta: '−0.4" IVB' },
+                      ].map(p => (
+                        <div key={p.code} style={{ background: CREAM, border: `1px solid ${LINE}`, borderRadius: 6, padding: 12 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 13.5, color: INK }}>
+                            <span style={{ width: 10, height: 10, borderRadius: 3, background: pitchColor(p.code) }} />
+                            {p.pitch}
+                          </div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: INK, marginTop: 6 }}>{p.velo}</div>
+                          <div style={{ fontSize: 12, color: MUTE }}>{p.ivb} · <b style={{ color: ORANGE_TEXT }}>{p.delta}</b></div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {mePane === 'notebook' && (
+                  <div className="x9s-me-panel">
+                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: ORANGE_TEXT }}>Analysis notebook</div>
+                    <h3 style={{ margin: '2px 0 6px', fontSize: 18, fontWeight: 800, color: INK }}>Write scouting notes and quote live x9Lab tools</h3>
+                    <p style={{ margin: '0 0 14px', fontSize: 14, color: BODY }}>
+                      Save private breakdowns, attach Pitching Lab Shape, Location Lab, or Batting Lab references in one tap, and bring external links like Baseball Savant or MLB Film Room into the same memo.
+                    </p>
+                    <div style={{ background: CREAM, border: `1px solid ${LINE}`, borderRadius: 6, padding: 14 }}>
+                      <div style={{ fontSize: 14.5, fontWeight: 800, color: INK }}>
+                        {pitcherPreview?.name ?? 'Starter'} release extension &amp; four-seam carry check
+                      </div>
+                      <p style={{ margin: '6px 0 10px', fontSize: 13, color: BODY, lineHeight: 1.5 }}>
+                        Four-seam velocity held +0.9 mph above season baseline through inning six with higher ride at the top of the zone. Track next outing against left-handed hitters.
+                      </p>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                        <span style={{ fontSize: 11.5, fontWeight: 700, padding: '4px 8px', borderRadius: 5, background: ORANGE_TINT, border: `1px solid ${ORANGE_BORDER}`, color: ORANGE_TEXT }}>
+                          x9Lab · Pitch Shape →
+                        </span>
+                        <span style={{ fontSize: 11.5, fontWeight: 700, padding: '4px 8px', borderRadius: 5, background: ORANGE_TINT, border: `1px solid ${ORANGE_BORDER}`, color: ORANGE_TEXT }}>
+                          x9Lab · Location Lab →
+                        </span>
+                        <span style={{ fontSize: 11.5, fontWeight: 700, padding: '4px 8px', borderRadius: 5, background: SURFACE, border: `1px solid ${LINE_STRONG}`, color: INK }}>
+                          MLB Film Room ↗
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )}
 
                 {mePane === 'rules' && (
                   <div className="x9s-me-panel">
-                    <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 800, color: INK }}>Watchlist rules</h3>
-                    <p style={{ margin: '0 0 16px', fontSize: 14.5, color: BODY }}>
-                      Automated post-game rules run after every slate and notify your My x9Lab bell or inbox when a followed player crosses a threshold.
+                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: ORANGE_TEXT }}>Watchlist rules</div>
+                    <h3 style={{ margin: '2px 0 6px', fontSize: 18, fontWeight: 800, color: INK }}>Automated post-game alerts</h3>
+                    <p style={{ margin: '0 0 14px', fontSize: 14, color: BODY }}>
+                      Post-game monitors run after every slate and notify your My x9Lab nerve centre when velocity, pitch shape, or roster status shifts.
                     </p>
                     <div style={{ display: 'grid', gap: 8 }}>
                       {WATCH_PREVIEW_ROWS.map(row => (
-                        <div key={row.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: CREAM, border: `1px solid ${LINE}`, borderRadius: 8, padding: '10px 14px' }}>
+                        <div key={row.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: CREAM, border: `1px solid ${LINE}`, borderRadius: 6, padding: '10px 14px' }}>
                           <div>
-                            <div style={{ fontSize: 14.5, fontWeight: 800, color: INK }}>{row.label}</div>
-                            <div style={{ fontSize: 13, color: BODY }}>{row.detail}</div>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: INK }}>{row.label}</div>
+                            <div style={{ fontSize: 12.5, color: BODY }}>{row.detail}</div>
                           </div>
-                          <span style={{ flexShrink: 0, fontSize: 11.5, fontWeight: 800, padding: '3px 8px', borderRadius: 5, background: row.plan === 'Pro' ? ORANGE_TINT : SURFACE, border: `1px solid ${row.plan === 'Pro' ? ORANGE_BORDER : LINE}`, color: row.plan === 'Pro' ? ORANGE_TEXT : BODY }}>
+                          <span style={{ flexShrink: 0, fontSize: 11.5, fontWeight: 800, color: row.plan === 'Pro' ? ORANGE_TEXT : BODY }}>
                             {row.plan}
                           </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {mePane === 'compare' && (
-                  <div className="x9s-me-panel">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                      <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: INK }}>Compare follows</h3>
-                      <span style={{ fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 4, background: ORANGE_TINT, color: ORANGE_TEXT }}>PRO</span>
-                    </div>
-                    <p style={{ margin: '0 0 16px', fontSize: 14.5, color: BODY }}>
-                      Line up your followed pitchers or hitters on one percentile board to compare velocity, ride, whiff rate, and batted-ball quality side by side.
-                    </p>
-                    <div style={{ display: 'grid', gap: 10 }}>
-                      {[
-                        { label: 'Fastball velocity percentile', a: 99, b: 82 },
-                        { label: 'Whiff rate percentile', a: 91, b: 78 },
-                        { label: 'Zone command consistency', a: 74, b: 86 },
-                      ].map(row => (
-                        <div key={row.label} style={{ background: CREAM, border: `1px solid ${LINE}`, borderRadius: 8, padding: '11px 14px' }}>
-                          <div style={{ fontSize: 13.5, fontWeight: 800, color: INK, marginBottom: 7 }}>{row.label}</div>
-                          <div style={{ display: 'grid', gap: 5 }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 30px', gap: 8, alignItems: 'center' }}>
-                              <div style={{ height: 7, borderRadius: 4, background: SURFACE, overflow: 'hidden' }}>
-                                <div style={{ width: `${row.a}%`, height: '100%', background: ORANGE, borderRadius: 4 }} />
-                              </div>
-                              <span style={{ fontSize: 12.5, fontWeight: 800, color: INK, textAlign: 'right' }}>{row.a}</span>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 30px', gap: 8, alignItems: 'center' }}>
-                              <div style={{ height: 7, borderRadius: 4, background: SURFACE, overflow: 'hidden' }}>
-                                <div style={{ width: `${row.b}%`, height: '100%', background: COOL_BLUE, borderRadius: 4 }} />
-                              </div>
-                              <span style={{ fontSize: 12.5, fontWeight: 800, color: BODY, textAlign: 'right' }}>{row.b}</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {mePane === 'graphs' && (
-                  <div className="x9s-me-panel">
-                    <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 800, color: INK }}>League &amp; graphs</h3>
-                    <p style={{ margin: '0 0 16px', fontSize: 14.5, color: BODY }}>
-                      Plot your followed players against the full league on custom Statcast scatter charts and export clean graphics directly from your board.
-                    </p>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      {[
-                        { title: 'Where you left off', desc: 'Resume any lab, player sheet, or game preview in one click.' },
-                        { title: 'Ask the Stats', desc: '10 plain-English Statcast lookups a day free, unlimited on Pro.' },
-                        { title: 'Custom scatter charts', desc: 'Highlight followed players across league-wide leaderboards.' },
-                      ].map(box => (
-                        <div key={box.title} style={{ background: CREAM, border: `1px solid ${LINE}`, borderRadius: 8, padding: 14 }}>
-                          <div style={{ fontSize: 14.5, fontWeight: 800, color: INK }}>{box.title}</div>
-                          <div style={{ fontSize: 13, color: BODY, marginTop: 4, lineHeight: 1.45 }}>{box.desc}</div>
                         </div>
                       ))}
                     </div>

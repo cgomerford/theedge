@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pitching Lab dashboard: mockup (Paul Skenes, 2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  MOCKUP for George's approval (2026-12-08). Not product code.
+  Real data: Paul Skenes 2026 and 2025 pitch logs (our /api/mlb/pitch-log, from Baseball Savant), Savant pitch-arsenal and
+  pitch-movement leaderboards (league ranges: right-handers, 100+ pitches of the type), and our league_player_season table
+  (percentiles among the 327 pitchers with 50+ IP). Nothing in here is invented.
+  Decisions it shows (George): pick/hide/reorder panels, compare mode, saved presets, layered tips, one Overview dashboard + deep tabs.
+-->
+<style>
+:root{--cream:#FAF8F3;--card:#FFFFFF;--sand:#F5F2EB;--soft:#F4F1EA;--line:#ECE8E0;--lineStrong:#E2DDD3;--ink:#231F1B;--body:#5B5347;--mute:#7B7266;--faint:#9A9083;
+--orange:#FF5722;--orangeText:#C83B0E;--orangeTint:#FFF4EF;--orangeBorder:#F2D8CC;--blue:#3F7CC4;--blueText:#245A99;--blueTint:#EAF2FB;--stone:#B5AC9D;
+--good:#1D9E75;--goodText:#137959;--goodTint:#E3F4EC;--bad:#D4533B;--badText:#9E3119;--badTint:#FBEAE4;--yellow:#FDE047}
+*{box-sizing:border-box}html,body{margin:0;background:var(--cream);color:var(--ink);font-family:'Red Hat Display',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit}
+.shell{max-width:1800px;margin:0 auto;padding:24px 32px 96px}
+.note{background:var(--orangeTint);border:1px solid var(--orangeBorder);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--orangeText);margin-bottom:16px}
+.head{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.head .bar{height:5px;background:#FDB827}
+.head-in{padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.idrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.idrow img{width:64px;height:64px;border-radius:6px;border:1px solid var(--line);background:var(--sand);object-fit:cover}
+.kick{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orangeText)}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,46px);letter-spacing:-.02em;line-height:1;margin:4px 0 0}
+.meta{font-size:13px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--card);min-width:0;position:relative}
+.kpi .l{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:4px}
+.kpi .v{font-size:24px;font-weight:800;margin-top:2px}
+.kpi .s{font-size:11px;color:var(--faint)}
+.pill{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:3px}
+.tabs{display:flex;gap:22px;padding:0 24px;border-top:1px solid var(--line);overflow-x:auto}
+.tabs a{padding:12px 2px 10px;font-size:14px;font-weight:700;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a.on{color:var(--ink);border-bottom-color:var(--orange)}
+.tabs .pro{font-size:9px;font-weight:800;color:var(--orangeText);background:var(--orangeTint);border-radius:4px;padding:1px 4px;margin-left:4px;vertical-align:2px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+.main{display:grid;gap:16px;min-width:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px;min-width:0;position:relative}
+.card h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em}
+.q{font-size:13px;color:var(--body);margin:4px 0 12px;line-height:1.45}
+.q b{color:var(--ink)}
+.tipline{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.45}
+details.read{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+details.read summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--orangeText);min-height:44px;display:flex;align-items:center;list-style:none}
+details.read summary::-webkit-details-marker{display:none}
+details.read ul{margin:0 0 4px;padding-left:18px;font-size:12px;color:var(--body);line-height:1.55}
+.src{font-size:10px;color:var(--faint);margin-top:10px;line-height:1.5}
+.i{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:8px;border:1px solid var(--lineStrong);font-size:10px;font-weight:800;color:var(--mute);position:relative}
+.i:focus-visible{outline:2px solid var(--orange)}
+.i::after{content:'';position:absolute;inset:-14px}
+.pop{position:absolute;z-index:40;width:260px;background:var(--card);border:1px solid var(--lineStrong);border-radius:6px;padding:10px 12px;font-size:12px;line-height:1.5;color:var(--body);text-transform:none;letter-spacing:0;font-weight:500}
+.pop b{color:var(--ink)}
+.hide-tips .q,.hide-tips .tipline,.hide-tips details.read,.hide-tips .i{display:none}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700;text-align:right;padding:0 8px;background:var(--sand);white-space:nowrap}
+th button{all:unset;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;gap:3px}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:inherit}
+td{padding:8px;border-top:1px solid var(--line);text-align:right;color:var(--body);white-space:nowrap}
+tr{background:var(--card)}
+tr.hl td{background:var(--orangeTint)}
+tr.thin td{color:var(--faint)}
+.scroll{overflow-x:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px;vertical-align:-1px}
+.tag{font-size:9px;font-weight:800;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
+.rail{display:grid;gap:16px;min-width:0}
+.rail .card h3{margin:0 0 8px;font-size:14px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;padding:0 12px;border:1px solid var(--lineStrong);border-radius:6px;background:var(--card);font-size:12px;font-weight:700;color:var(--body);cursor:pointer;text-align:left}
+.chip[aria-pressed="true"]{background:var(--orangeTint);border-color:var(--orangeBorder);color:var(--orangeText)}
+.chip:disabled{opacity:.55;cursor:not-allowed}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.plist li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px}
+.plist li.fixed{background:var(--sand);color:var(--mute)}
+.plist label{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+.plist .mv{all:unset;cursor:pointer;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--mute);border:1px solid var(--line)}
+.plist .mv:disabled{opacity:.3;cursor:default}
+.link{all:unset;cursor:pointer;font-size:12px;font-weight:800;color:var(--orangeText);min-height:44px;display:inline-flex;align-items:center}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;min-height:44px}
+.switch input{width:20px;height:20px;accent-color:var(--orange)}
+.sheet-btn{display:none}
+.how li{margin-bottom:4px}
+.ladder text{font-family:'Red Hat Display',sans-serif}
+.empty{font-size:12px;color:var(--faint);padding:20px;text-align:center;border:1px dashed var(--lineStrong);border-radius:6px}
+@media (min-width:640px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1024px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.pair{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card.wide{grid-column:1/-1}}
+@media (min-width:1180px){.desk{grid-template-columns:minmax(0,1fr) 330px}.rail{position:sticky;top:16px}}
+@media (max-width:1179px){
+ .rail{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:80vh;overflow:auto;background:var(--cream);border-top:1px solid var(--lineStrong);border-radius:12px 12px 0 0;padding:12px 16px 24px;transform:translateY(105%);transition:transform .22s}
+ .rail.open{transform:none}
+ .sheet-btn{display:flex;position:fixed;right:16px;bottom:16px;z-index:45;min-height:48px;padding:0 18px;align-items:center;gap:8px;background:var(--orange);color:#fff;border:0;border-radius:6px;font-weight:800;font-size:14px;cursor:pointer}
+ .shell{padding:16px 16px 96px}
+}
+</style></head>
+<body>
+<div class="shell" id="root">
+  <div class="note"><b>Mockup for review.</b> Real 2026 data for Paul Skenes. Try: a preset on the right, Compare, “Customise panels”, the ⓘ buttons and “How to read this”. On a phone the right column becomes a “View settings” sheet.</div>
+
+  <header class="head">
+    <div class="bar"></div>
+    <div class="head-in">
+      <div class="idrow">
+        <img alt="" src="https://img.mlbstatic.com/mlb-photos/image/upload/w_128,q_auto:best/v1/people/694973/headshot/67/current">
+        <div style="min-width:0">
+          <div class="kick">Pitching Lab · Pittsburgh Pirates · RHP</div>
+          <h1>Paul Skenes</h1>
+          <div class="meta" id="sample"></div>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <nav class="tabs" aria-label="Lab sections">
+      <a class="on" href="#">Overview</a><a href="#">Shape</a><a href="#">Arsenal</a><a href="#">Location</a><a href="#">Similar</a><a href="#">Levels</a>
+      <a href="#">Sequencing<span class="pro">PRO</span></a><a href="#">Trends<span class="pro">PRO</span></a><a href="#">H2H<span class="pro">PRO</span></a>
+    </nav>
+  </header>
+
+  <div class="desk">
+    <main class="main">
+      <div class="pair" id="pair"></div>
+      <div class="cards" id="cards"></div>
+    </main>
+    <aside class="rail" id="rail" aria-label="View settings">
+      <div class="card">
+        <h3>Views</h3>
+        <div class="chips" id="presets"></div>
+        <div class="tipline" id="presetNote">A view sets the panels and the comparison together. Your own changes are remembered on this device.</div>
+      </div>
+      <div class="card">
+        <h3>Compare with</h3>
+        <div class="chips" id="compare"></div>
+        <div class="tipline" id="compareNote"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Panels</h3><button class="link" id="reset">Reset</button></div>
+        <div class="tipline" style="margin:0 0 8px">Tick to show, arrows to reorder. The top pair stays fixed.</div>
+        <ul class="plist" id="plist"></ul>
+      </div>
+      <div class="card">
+        <label class="switch">Show tips <input type="checkbox" id="tips" checked></label>
+        <h3 style="margin-top:6px">How to use</h3>
+        <ul class="how tipline" style="padding-left:16px;margin:0">
+          <li>Every number shows its sample. Grey means thin: read it with care.</li>
+          <li>Tap a pitch in the table or the plot to follow it through every panel.</li>
+          <li>Percentiles compare him with the 327 pitchers who threw 50+ innings. Higher always means better for the pitcher.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+<button class="sheet-btn" id="sheetBtn" aria-controls="rail" aria-expanded="false">View settings</button>
+
+<script>
+const D = {"name": "Paul Skenes", "team": "Pittsburgh Pirates", "teamId": 134, "id": 694973, "season": 2026, "cur": {"throws": "R", "pitches": 2890, "pa": 709, "kPct": 0.2820874471086037, "bbPct": 0.0691114245416079, "csw": 0.27889273356401384, "whiff": 0.28222523744911804, "xwoba": 0.2813297404795487, "types": [{"code": "FF", "name": "Four-seam", "n": 1180, "usage": 0.4083, "velo": 96.8, "ivb": 13.0, "hb": 12.6, "spin": 2176, "ext": 6.8, "whiff": 0.297, "swings": 656, "csw": 0.293, "pa": 291, "xwoba": 0.29, "usageL": 0.452, "usageR": 0.346}, {"code": "ST", "name": "Sweeper", "n": 466, "usage": 0.1612, "velo": 84.3, "ivb": 5.7, "hb": -10.1, "spin": 2333, "ext": 6.7, "whiff": 0.294, "swings": 187, "csw": 0.339, "pa": 82, "xwoba": 0.224, "usageL": 0.082, "usageR": 0.274}, {"code": "CH", "name": "Changeup", "n": 360, "usage": 0.1246, "velo": 88.7, "ivb": 6.5, "hb": 15.4, "spin": 1820, "ext": 6.7, "whiff": 0.374, "swings": 179, "csw": 0.214, "pa": 93, "xwoba": 0.246, "usageL": 0.17, "usageR": 0.06}, {"code": "SI", "name": "Sinker", "n": 340, "usage": 0.1176, "velo": 96.6, "ivb": 7.3, "hb": 17.0, "spin": 2154, "ext": 6.7, "whiff": 0.149, "swings": 154, "csw": 0.291, "pa": 94, "xwoba": 0.312, "usageL": 0.077, "usageR": 0.176}, {"code": "FS", "name": "Splitter", "n": 291, "usage": 0.1007, "velo": 93.2, "ivb": 1.7, "hb": 13.3, "spin": 1638, "ext": 6.7, "whiff": 0.177, "swings": 158, "csw": 0.189, "pa": 73, "xwoba": 0.337, "usageL": 0.131, "usageR": 0.057}, {"code": "SL", "name": "Slider", "n": 243, "usage": 0.0841, "velo": 86.7, "ivb": 1.8, "hb": -3.3, "spin": 2315, "ext": 6.8, "whiff": 0.348, "swings": 135, "csw": 0.288, "pa": 75, "xwoba": 0.261, "usageL": 0.082, "usageR": 0.087}, {"code": "CU", "name": "Curveball", "n": 10, "usage": 0.0035, "velo": 81.8, "ivb": -7.9, "hb": -10.9, "spin": 2422, "ext": 6.6, "whiff": 0.2, "swings": 5, "csw": 0.1, "pa": 1, "xwoba": 0.141, "usageL": 0.006, "usageR": 0.0}], "counts": {"0-0": {"n": 714, "mix": {"SL": 0.038, "ST": 0.217, "CH": 0.081, "SI": 0.157, "FF": 0.368, "FS": 0.134, "CU": 0.004}}, "0-1": {"n": 370, "mix": {"FF": 0.438, "CH": 0.116, "ST": 0.173, "SL": 0.073, "SI": 0.1, "FS": 0.1}}, "0-2": {"n": 198, "mix": {"ST": 0.157, "FF": 0.449, "CH": 0.187, "SL": 0.141, "SI": 0.035, "FS": 0.02, "CU": 0.01}}, "1-0": {"n": 271, "mix": {"ST": 0.17, "FS": 0.125, "CH": 0.085, "FF": 0.45, "SL": 0.052, "SI": 0.118}}, "1-1": {"n": 276, "mix": {"SL": 0.105, "FF": 0.413, "CH": 0.105, "ST": 0.145, "SI": 0.127, "FS": 0.098, "CU": 0.007}}, "1-2": {"n": 328, "mix": {"FF": 0.409, "CH": 0.207, "SL": 0.101, "ST": 0.171, "SI": 0.085, "FS": 0.021, "CU": 0.006}}, "2-0": {"n": 96, "mix": {"FS": 0.271, "FF": 0.354, "SL": 0.083, "SI": 0.156, "CH": 0.031, "ST": 0.104}}, "2-1": {"n": 145, "mix": {"SL": 0.117, "FF": 0.393, "CH": 0.103, "ST": 0.131, "SI": 0.124, "FS": 0.124, "CU": 0.007}}, "2-2": {"n": 251, "mix": {"ST": 0.112, "SI": 0.108, "FF": 0.355, "SL": 0.112, "CH": 0.251, "FS": 0.064}}, "3-0": {"n": 27, "mix": {"FF": 0.889, "ST": 0.037, "SI": 0.074}}, "3-1": {"n": 60, "mix": {"FF": 0.517, "SL": 0.1, "SI": 0.133, "CH": 0.033, "FS": 0.217}}, "3-2": {"n": 154, "mix": {"SI": 0.123, "SL": 0.169, "CH": 0.123, "FF": 0.396, "ST": 0.104, "FS": 0.084}}}, "veloMonths": [{"m": "2026-03", "n": 13, "mph": 97.9}, {"m": "2026-04", "n": 179, "mph": 97.3}, {"m": "2026-05", "n": 179, "mph": 97.0}, {"m": "2026-06", "n": 224, "mph": 96.8}, {"m": "2026-07", "n": 282, "mph": 96.5}, {"m": "2026-08", "n": 126, "mph": 96.7}, {"m": "2026-09", "n": 177, "mph": 96.6}], "nL": 1698, "nR": 1192}, "prev": {"throws": "R", "pitches": 2997, "pa": 730, "kPct": 0.2958904109589041, "bbPct": 0.057534246575342465, "csw": 0.30430430430430433, "whiff": 0.3010752688172043, "xwoba": 0.25506807834700207, "types": [{"code": "FF", "name": "Four-seam", "n": 1167, "usage": 0.3894, "velo": 98.2, "ivb": 11.6, "hb": 14.0, "spin": 2255, "ext": 6.7, "whiff": 0.296, "swings": 614, "csw": 0.326, "pa": 294, "xwoba": 0.28, "usageL": 0.458, "usageR": 0.309}, {"code": "ST", "name": "Sweeper", "n": 475, "usage": 0.1585, "velo": 84.5, "ivb": 5.7, "hb": -11.4, "spin": 2333, "ext": 6.6, "whiff": 0.329, "swings": 219, "csw": 0.335, "pa": 113, "xwoba": 0.209, "usageL": 0.085, "usageR": 0.245}, {"code": "FS", "name": "Splitter", "n": 405, "usage": 0.1351, "velo": 93.7, "ivb": -0.0, "hb": 13.4, "spin": 1676, "ext": 6.6, "whiff": 0.228, "swings": 215, "csw": 0.232, "pa": 99, "xwoba": 0.308, "usageL": 0.171, "usageR": 0.093}, {"code": "CH", "name": "Changeup", "n": 326, "usage": 0.1088, "velo": 88.7, "ivb": 5.4, "hb": 16.6, "spin": 1808, "ext": 6.6, "whiff": 0.439, "swings": 173, "csw": 0.252, "pa": 88, "xwoba": 0.123, "usageL": 0.152, "usageR": 0.058}, {"code": "SI", "name": "Sinker", "n": 312, "usage": 0.1041, "velo": 97.6, "ivb": 6.4, "hb": 17.5, "spin": 2268, "ext": 6.7, "whiff": 0.167, "swings": 144, "csw": 0.285, "pa": 84, "xwoba": 0.284, "usageL": 0.016, "usageR": 0.207}, {"code": "SL", "name": "Slider", "n": 168, "usage": 0.0561, "velo": 85.3, "ivb": 7.6, "hb": -3.3, "spin": 2316, "ext": 6.6, "whiff": 0.338, "swings": 74, "csw": 0.351, "pa": 24, "xwoba": 0.204, "usageL": 0.04, "usageR": 0.075}, {"code": "CU", "name": "Curveball", "n": 144, "usage": 0.048, "velo": 83.9, "ivb": -2.6, "hb": -6.2, "spin": 2438, "ext": 6.6, "whiff": 0.408, "swings": 49, "csw": 0.333, "pa": 28, "xwoba": 0.368, "usageL": 0.078, "usageR": 0.013}], "counts": {"0-0": {"n": 733, "mix": {"FF": 0.356, "FS": 0.18, "CH": 0.035, "ST": 0.157, "SL": 0.068, "SI": 0.126, "CU": 0.078}}, "0-1": {"n": 359, "mix": {"FF": 0.348, "SL": 0.053, "CH": 0.106, "ST": 0.173, "SI": 0.128, "FS": 0.156, "CU": 0.036}}, "0-2": {"n": 201, "mix": {"FF": 0.383, "ST": 0.194, "CH": 0.179, "SL": 0.065, "CU": 0.06, "SI": 0.075, "FS": 0.045}}, "1-0": {"n": 286, "mix": {"SL": 0.066, "CH": 0.042, "FF": 0.409, "SI": 0.136, "ST": 0.157, "CU": 0.042, "FS": 0.147}}, "1-1": {"n": 323, "mix": {"CH": 0.108, "FF": 0.402, "SI": 0.084, "SL": 0.084, "ST": 0.173, "FS": 0.115, "CU": 0.034}}, "1-2": {"n": 329, "mix": {"FF": 0.356, "CH": 0.267, "SL": 0.033, "ST": 0.176, "SI": 0.085, "CU": 0.043, "FS": 0.04}}, "2-0": {"n": 79, "mix": {"ST": 0.177, "FS": 0.304, "FF": 0.342, "SI": 0.076, "SL": 0.063, "CH": 0.025, "CU": 0.013}}, "2-1": {"n": 153, "mix": {"FS": 0.19, "FF": 0.451, "CH": 0.052, "ST": 0.118, "SI": 0.098, "CU": 0.046, "SL": 0.046}}, "2-2": {"n": 291, "mix": {"FF": 0.344, "CH": 0.213, "SI": 0.093, "SL": 0.041, "ST": 0.182, "CU": 0.041, "FS": 0.086}}, "3-0": {"n": 19, "mix": {"FF": 0.842, "FS": 0.158}}, "3-1": {"n": 55, "mix": {"SI": 0.109, "FF": 0.6, "ST": 0.018, "CH": 0.036, "FS": 0.218, "SL": 0.018}}, "3-2": {"n": 169, "mix": {"FF": 0.562, "FS": 0.136, "SI": 0.065, "ST": 0.083, "CH": 0.101, "CU": 0.03, "SL": 0.024}}}, "veloMonths": [{"m": "2025-03", "n": 35, "mph": 98.1}, {"m": "2025-04", "n": 193, "mph": 98.0}, {"m": "2025-05", "n": 196, "mph": 98.2}, {"m": "2025-06", "n": 173, "mph": 98.3}, {"m": "2025-07", "n": 187, "mph": 98.3}, {"m": "2025-08", "n": 254, "mph": 98.2}, {"m": "2025-09", "n": 129, "mph": 97.9}], "nL": 1616, "nR": 1381}, "ranges": {"FF": {"n": 285, "mx": 7.7, "my": 15.5, "a": 3.27, "b": 2.07, "ang": 160.3}, "SI": {"n": 200, "mx": 15.1, "my": 8.1, "a": 4.18, "b": 2.0, "ang": 95.0}, "FS": {"n": 50, "mx": 11.3, "my": 2.9, "a": 3.29, "b": 2.64, "ang": 57.6}, "SL": {"n": 166, "mx": -4.0, "my": 1.3, "a": 3.47, "b": 2.63, "ang": 93.2}, "CU": {"n": 123, "mx": -9.0, "my": -10.4, "a": 4.26, "b": 3.66, "ang": 30.3}, "ST": {"n": 125, "mx": -13.5, "my": 1.3, "a": 3.58, "b": 2.98, "ang": 73.0}, "CH": {"n": 151, "mx": 14.1, "my": 3.9, "a": 4.14, "b": 2.48, "ang": 85.2}, "FC": {"n": 129, "mx": -2.3, "my": 8.0, "a": 2.64, "b": 1.66, "ang": 83.3}}, "kpis": {"kPct": [0.2809, [84, 327]], "bbPct": [0.0688, [76, 327]], "kbb": [0.2121, [88, 327]], "whiff": [0.282, [73, 327]], "xwoba": [0.281, [81, 327]], "fip": [3.33, [80, 327]], "era": 3.82, "ip": 174.333, "bf": 712, "fipC": 3.1, "velo": 96.8}, "arsenal": {"rows": [{"pitchType": "FF", "pitchName": "4-Seam Fastball", "pitches": 1180, "usage": 40.8, "whiffPct": 29.7, "kPct": 31.7, "putAway": 24.9, "ba": 0.22, "slg": 0.417, "woba": 0.307, "estBa": 0.208, "estSlg": 0.386, "estWoba": 0.29, "hardHitPct": 46.3, "runValue": 7, "runValuePer100": 0.6}, {"pitchType": "ST", "pitchName": "Sweeper", "pitches": 466, "usage": 16.1, "whiffPct": 29.4, "kPct": 30.5, "putAway": 19.1, "ba": 0.16, "slg": 0.307, "woba": 0.254, "estBa": 0.166, "estSlg": 0.259, "estWoba": 0.223, "hardHitPct": 23.5, "runValue": 6, "runValuePer100": 1.4}, {"pitchType": "CH", "pitchName": "Changeup", "pitches": 360, "usage": 12.5, "whiffPct": 37.4, "kPct": 34.4, "putAway": 17.1, "ba": 0.233, "slg": 0.384, "woba": 0.288, "estBa": 0.209, "estSlg": 0.294, "estWoba": 0.246, "hardHitPct": 18.2, "runValue": -5, "runValuePer100": -1.3}, {"pitchType": "SI", "pitchName": "Sinker", "pitches": 340, "usage": 11.8, "whiffPct": 14.9, "kPct": 17, "putAway": 19.8, "ba": 0.291, "slg": 0.43, "woba": 0.354, "estBa": 0.265, "estSlg": 0.372, "estWoba": 0.311, "hardHitPct": 45.7, "runValue": 1, "runValuePer100": 0.4}, {"pitchType": "FS", "pitchName": "Split-Finger", "pitches": 291, "usage": 10.1, "whiffPct": 17.7, "kPct": 10.8, "putAway": 20, "ba": 0.323, "slg": 0.369, "woba": 0.34, "estBa": 0.296, "estSlg": 0.407, "estWoba": 0.338, "hardHitPct": 39, "runValue": 3, "runValuePer100": 0.9}, {"pitchType": "SL", "pitchName": "Slider", "pitches": 243, "usage": 8.4, "whiffPct": 34.8, "kPct": 34.7, "putAway": 22.6, "ba": 0.152, "slg": 0.258, "woba": 0.249, "estBa": 0.175, "estSlg": 0.299, "estWoba": 0.261, "hardHitPct": 40, "runValue": 5, "runValuePer100": 2.1}, {"pitchType": "CU", "pitchName": "Curveball", "pitches": 10, "usage": 0.3, "whiffPct": 20, "kPct": 0, "putAway": 0, "ba": 0, "slg": 0, "woba": 0, "estBa": 0.151, "estSlg": 0.17, "estWoba": 0.141, "hardHitPct": 0, "runValue": 0, "runValuePer100": 1.5}]}, "poolN": 327, "fingerprint": {"FF": {"n": 285, "velo": 76, "ivb": 12, "hb": 95}, "ST": {"n": 125, "velo": 66, "ivb": 89, "hb": 12}, "CH": {"n": 151, "velo": 69, "ivb": 75, "hb": 68}, "SI": {"n": 200, "velo": 80, "ivb": 36, "hb": 86}, "FS": {"n": 50, "velo": 96, "ivb": 28, "hb": 68}, "SL": {"n": 166, "velo": 45, "ivb": 54, "hb": 41}}};
+const C = getComputedStyle(document.documentElement);
+const tok = n => C.getPropertyValue('--'+n).trim();
+const COL = {FF:tok('orange'),SI:'#C83B0E',FC:tok('stone'),SL:tok('blue'),ST:'#245A99',CU:tok('good'),KC:tok('good'),CH:tok('yellow'),FS:'#9E3119',SV:tok('blue')};
+const pct = (x,d=1)=> x==null?'–':(x*100).toFixed(d)+'%';
+const f3 = x => x==null?'–':x.toFixed(3).replace(/^0/,'');
+const THIN = 100;   // pitches: below this a pitch's rates are greyed and tagged
+const cur = D.cur, prev = D.prev;
+const typesShown = cur.types;
+const prevOf = c => prev.types.find(t=>t.code===c);
+let state = JSON.parse(localStorage.getItem('pl-mock')||'null') || null;
+const PANELS = [
+  {id:'fingerprint',title:'How unusual is each pitch?'},
+  {id:'ladder',title:'What he throws in each count'},
+  {id:'hands',title:'Lefties against righties'},
+  {id:'velo',title:'Four-seam velocity by month'},
+];
+const PRESETS = {
+  'Overview':       {panels:['fingerprint','ladder','hands','velo'], compare:'league'},
+  'Fantasy check':  {panels:['velo','hands','fingerprint'], compare:'prev'},
+  'Vs lefties':     {panels:['hands','ladder','fingerprint'], compare:'league'},
+  'Two-strike plan':{panels:['ladder','fingerprint'], compare:'league', focus:'two'},
+  'What changed':   {panels:['velo','fingerprint','hands'], compare:'prev'},
+};
+function defaults(){ return {preset:'Overview', order:PANELS.map(p=>p.id), on:Object.fromEntries(PANELS.map(p=>[p.id,true])), compare:'league', tips:true, sel:null, focus:null} }
+state = Object.assign(defaults(), state||{});
+const save = ()=> localStorage.setItem('pl-mock', JSON.stringify(state));
+
+/* ---------- tips ---------- */
+const TIPS = {
+ k:'<b>Strikeout rate</b>: strikeouts ÷ batters faced. Higher is better for the pitcher. Settles after about 70 batters.',
+ bb:'<b>Walk rate</b>: walks ÷ batters faced. Lower is better; the percentile is flipped so a high percentile is good. Settles after about 170 batters.',
+ kbb:'<b>K−BB%</b>: strikeout rate minus walk rate. One of the quickest ways to read a pitcher’s command of the plate.',
+ whiff:'<b>Whiff rate</b>: misses ÷ swings. How often hitters swing and miss.',
+ xwoba:'<b>xwOBA allowed</b>: the quality of contact and outcomes he allowed, from exit velocity and launch angle (Baseball Savant). Lower is better; percentile flipped.',
+ fip:'<b>FIP</b>: an ERA-style number built only from strikeouts, walks, hit batters and home runs: (13·HR + 3·(BB+HBP) − 2·K) ÷ IP + '+D.kpis.fipC+' (this season’s league constant). Lower is better.',
+ ivb:'<b>Induced vertical break</b>: how much the pitch rises or drops compared with a ball thrown with no spin, in inches. A four-seamer with more of it “rides” over bats.',
+ hb:'<b>Horizontal break</b>: side-to-side movement in inches. Positive = toward his arm side (to a right-handed hitter’s body for Skenes).',
+};
+let openPop=null;
+function info(key){ return `<button class="i" aria-label="What is this?" data-tip="${key}">i</button>` }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.i');
+  if(openPop){openPop.remove();openPop=null}
+  if(!b) return;
+  const p=document.createElement('div'); p.className='pop'; p.setAttribute('role','tooltip'); p.innerHTML=TIPS[b.dataset.tip]||'';
+  document.body.appendChild(p);
+  const r=b.getBoundingClientRect(); const w=260;
+  p.style.left=Math.max(8,Math.min(r.left+window.scrollX-20, window.scrollX+document.documentElement.clientWidth-w-8))+'px';
+  p.style.top=(r.bottom+window.scrollY+6)+'px'; openPop=p; e.stopPropagation();
+});
+
+/* ---------- header ---------- */
+const K=D.kpis;
+document.getElementById('sample').textContent=`2026 regular season · ${K.ip.toFixed(1)} IP · ${K.bf} batters faced · ${cur.pitches.toLocaleString()} pitches tracked`;
+function ptone(p){ return p>=90?['var(--orangeText)','var(--orangeTint)']:p>=67?['var(--orangeText)','var(--orangeTint)']:p>=34?['var(--body)','var(--sand)']:['var(--blueText)','var(--blueTint)'] }
+function kpi(label,tipKey,val,pc,sub){ const [fg,bg]=ptone(pc[0]); return `<div class="kpi"><div class="l">${label} ${info(tipKey)}</div><div class="v">${val}<span class="pill" style="color:${fg};background:${bg}">${pc[0]}th</span></div><div class="s">${sub}</div></div>` }
+document.getElementById('kpis').innerHTML=[
+  kpi('Strikeout rate','k',pct(K.kPct[0]),K.kPct[1],`of ${K.bf} batters`),
+  kpi('Walk rate','bb',pct(K.bbPct[0]),K.bbPct[1],`of ${K.bf} batters`),
+  kpi('K−BB%','kbb',pct(K.kbb[0]),K.kbb[1],'strikeouts minus walks'),
+  kpi('Whiff rate','whiff',pct(K.whiff[0]),K.whiff[1],'misses per swing'),
+  kpi('xwOBA allowed','xwoba',f3(K.xwoba[0]),K.xwoba[1],`${cur.pa} plate appearances`),
+  kpi('FIP','fip',K.fip[0].toFixed(2),K.fip[1],`ERA ${K.era.toFixed(2)}`),
+].join('');
+
+/* ---------- top pair: movement plot + pitch table (fixed) ---------- */
+function movement(){
+  const W=420,H=380,pad=34, lo=-24,hi=24, ylo=-16,yhi=24;
+  const x=v=>pad+(v-lo)/(hi-lo)*(W-pad*2), y=v=>H-pad-(v-ylo)/(yhi-ylo)*(H-pad*2);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pitch movement: induced vertical break against horizontal break, with league ranges">`;
+  s+=`<line x1="${x(0)}" x2="${x(0)}" y1="${pad-6}" y2="${H-pad}" stroke="var(--lineStrong)"/><line x1="${pad}" x2="${W-pad}" y1="${y(0)}" y2="${y(0)}" stroke="var(--lineStrong)"/>`;
+  [-20,-10,10,20].forEach(t=>{s+=`<text x="${x(t)}" y="${H-pad+14}" text-anchor="middle" font-size="10" fill="var(--mute)">${t>0?'+':''}${t}</text>`});
+  [-10,10,20].forEach(t=>{s+=`<text x="${pad-6}" y="${y(t)+3}" text-anchor="end" font-size="10" fill="var(--mute)">${t>0?'+':''}${t}</text>`});
+  s+=`<text x="${W-pad}" y="${H-6}" text-anchor="end" font-size="10" fill="var(--mute)">arm side →</text><text x="${pad}" y="${H-6}" font-size="10" fill="var(--mute)">← glove side</text>`;
+  s+=`<text x="${x(0)+4}" y="${pad-10}" font-size="10" fill="var(--mute)">more rise ↑</text>`;
+  // league ranges (RHP, same pitch type): 50% and 90% ellipses
+  if(state.compare==='league') typesShown.forEach(t=>{ const r=D.ranges[t.code]; if(!r||t.n<THIN) return;
+    [[2.146,.10],[1.177,.18]].forEach(([k,op])=>{ s+=`<ellipse cx="${x(r.mx)}" cy="${y(r.my)}" rx="${r.a*k*(W-pad*2)/(hi-lo)}" ry="${r.b*k*(H-pad*2)/(yhi-ylo)}" transform="rotate(${-r.ang} ${x(r.mx)} ${y(r.my)})" fill="${COL[t.code]||'var(--stone)'}" fill-opacity="${op}" stroke="none"/>` });
+  });
+  typesShown.forEach(t=>{ if(t.ivb==null) return; const p=prevOf(t.code); const cx=x(t.hb), cy=y(t.ivb), rr=6+Math.sqrt(t.usage)*16, on=state.sel===t.code, dim=state.sel&&!on;
+    if(state.compare==='prev'&&p&&p.ivb!=null){ s+=`<line x1="${x(p.hb)}" y1="${y(p.ivb)}" x2="${cx}" y2="${cy}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 2" opacity="${dim?.2:.7}"/><circle cx="${x(p.hb)}" cy="${y(p.ivb)}" r="3" fill="var(--card)" stroke="var(--ink)" opacity="${dim?.2:.8}"/>` }
+    const tip=`${t.name}: ${t.n} pitches (${pct(t.usage)})\nIVB ${t.ivb>0?'+':''}${t.ivb} in · HB ${t.hb>0?'+':''}${t.hb} in · ${t.velo} mph`+(p?`\n2025: IVB ${p.ivb>0?'+':''}${p.ivb}, HB ${p.hb>0?'+':''}${p.hb}, ${p.velo} mph`:'');
+    s+=`<g data-sel="${t.code}" style="cursor:pointer" opacity="${dim?.25:1}"><title>${tip}</title><circle cx="${cx}" cy="${cy}" r="${rr}" fill="var(--card)" stroke="${COL[t.code]||'var(--stone)'}" stroke-width="${on?3:2}" ${t.n<THIN?'stroke-dasharray="3 2"':''}/><text x="${cx}" y="${cy+3.5}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--ink)">${t.code}</text></g>`;
+  });
+  return s+'</svg>';
+}
+let sortKey='n', sortDir=-1;
+function pitchTable(){
+  const A=Object.fromEntries((D.arsenal.rows||[]).map(r=>[r.pitchType,r]));
+  const rows=typesShown.map(t=>({...t, rv:A[t.code]?.runValuePer100 ?? null}));
+  rows.sort((a,b)=>((a[sortKey]??-1e9)-(b[sortKey]??-1e9))*sortDir);
+  const cols=[['name','Pitch'],['n','Pitches'],['usage','Usage'],['velo','mph'],['ivb','IVB'],['hb','HB'],['whiff','Whiff%'],['csw','CSW%'],['xwoba','xwOBA'],['rv','Runs/100']];
+  const head=cols.map(([k,l])=>`<th aria-sort="${sortKey===k?(sortDir>0?'ascending':'descending'):'none'}"><button data-sort="${k}">${l}${k==='ivb'?' '+info('ivb'):k==='hb'?' '+info('hb'):''}<span style="color:var(--faint);font-size:9px">${sortKey===k?(sortDir>0?' ▲':' ▼'):' ↕'}</span></button></th>`).join('');
+  const body=rows.map(t=>{ const p=prevOf(t.code), thin=t.n<THIN, d=(v,pv,fmt,lowGood)=>{ if(state.compare!=='prev'||pv==null||v==null) return ''; const dd=v-pv; if(Math.abs(dd)<1e-9) return ''; const good=lowGood?dd<0:dd>0; return ` <span style="font-size:10px;color:${good?'var(--goodText)':'var(--badText)'}">${dd>0?'+':''}${fmt(dd)}</span>` };
+    return `<tr data-sel="${t.code}" class="${state.sel===t.code?'hl':''} ${thin?'thin':''}" style="cursor:pointer">
+    <td><span class="dot" style="background:${COL[t.code]||'var(--stone)'}"></span><b style="color:var(--ink)">${t.name}</b>${thin?`<span class="tag">n ${t.n}</span>`:''}</td>
+    <td>${t.n.toLocaleString()}</td><td>${pct(t.usage)}${d(t.usage,p?.usage,x=>(x*100).toFixed(1))}</td><td>${t.velo}${d(t.velo,p?.velo,x=>x.toFixed(1))}</td>
+    <td>${t.ivb>0?'+':''}${t.ivb}</td><td>${t.hb>0?'+':''}${t.hb}</td><td>${pct(t.whiff)}${d(t.whiff,p?.whiff,x=>(x*100).toFixed(1))}</td><td>${pct(t.csw)}</td>
+    <td>${f3(t.xwoba)}${d(t.xwoba,p?.xwoba,x=>f3(Math.abs(x)).replace(/^/,'') ,true)}</td>
+    <td style="font-weight:800;color:${t.rv==null?'var(--faint)':t.rv>0?'var(--goodText)':t.rv<0?'var(--badText)':'var(--faint)'}">${t.rv==null?'–':(t.rv>0?'+':'')+t.rv.toFixed(1)}</td></tr>`}).join('');
+  return `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function renderPair(){
+  const cmp = state.compare==='league'?'Shaded: where 50% and 90% of right-handers’ pitches of each type sit.':state.compare==='prev'?'Small open dot and dashed line: where each pitch sat in 2025.':'';
+  document.getElementById('pair').innerHTML=`
+  <section class="card"><h2>How his pitches move</h2>
+    <p class="q"><b>The question:</b> what shape does each pitch have, and how does it compare?</p>
+    ${movement()}
+    <div class="tipline">${cmp} Ring size = how often he throws it. Dashed ring = fewer than ${THIN} pitches.</div>
+    <details class="read"><summary>How to read this chart ▾</summary><ul>
+      <li>Up = the pitch drops less than gravity alone would make it (it “rides”); down = it sinks.</li>
+      <li>Right = it moves toward his arm side; left = toward his glove side. Drawn from the catcher’s view, flipped so arm side is always right.</li>
+      <li>Pitches far from their shaded area are unusual for their type, which is often why they work.</li></ul></details>
+    <div class="src">Induced break in inches, from ${cur.pitches.toLocaleString()} tracked 2026 pitches. League ranges: right-handers with 100+ of that pitch (Baseball Savant pitch-movement leaderboard).</div>
+  </section>
+  <section class="card"><h2>His pitches</h2>
+    <p class="q"><b>The question:</b> what does he throw, and what happened when he threw it?</p>
+    ${pitchTable()}
+    <div class="tipline">${state.compare==='prev'?'Small coloured numbers: change from 2025 (green = better for him). ':''}Runs/100: runs saved per 100 pitches from his side, so positive is good. Tap a row to follow that pitch.</div>
+    <div class="src">Whiff% = misses ÷ swings. CSW% = called strikes + whiffs ÷ pitches. xwOBA and Runs/100 from Baseball Savant. Greyed rows: fewer than ${THIN} pitches.</div>
+  </section>`;
+}
+
+/* ---------- customisable cards ---------- */
+const CARD = {
+ fingerprint(){
+   const rows=typesShown.filter(t=>D.fingerprint[t.code]).map(t=>{ const f=D.fingerprint[t.code];
+     const bar=(lab,v,raw)=>`<div style="display:grid;grid-template-columns:44px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:11px"><span style="color:var(--mute)">${lab}</span><div style="position:relative;height:8px;background:var(--sand);border-radius:4px"><div style="position:absolute;left:0;top:0;bottom:0;width:${v}%;background:var(--stone);border-radius:4px"></div><div style="position:absolute;left:50%;top:-3px;width:2px;height:14px;background:var(--ink)"></div></div><b title="${raw}">${v}</b></div>`;
+     return `<div data-sel="${t.code}" style="padding:8px 0;border-top:1px solid var(--line);opacity:${state.sel&&state.sel!==t.code?.35:1};cursor:pointer"><div style="font-size:13px;font-weight:800;margin-bottom:4px"><span class="dot" style="background:${COL[t.code]}"></span>${t.name} <span style="font-weight:500;color:var(--faint);font-size:11px">vs ${f.n} right-handers</span></div>${bar('Speed',f.velo,t.velo+' mph')}${bar('Rise',f.ivb,t.ivb+' in')}${bar('Sweep',f.hb,Math.abs(t.hb)+' in')}</div>` }).join('');
+   return `<p class="q"><b>The question:</b> how far from typical is each pitch’s speed and shape?</p>${rows}
+   <div class="tipline">Percentile among right-handers throwing the same pitch: 90 = more than 90% of them. This shows how <i>unusual</i> a pitch is, not whether it is good: a sinker wants less rise, a four-seamer more. Black tick = the middle (50).</div>
+   <div class="src">Baseball Savant pitch-movement leaderboard, 2026, right-handers with 100+ pitches of the type. Pitches he threw fewer than 100 times are left out.</div>` },
+ ladder(){
+   const counts=Object.entries(cur.counts); const two=state.focus==='two';
+   const cells=[0,1,2].map(s=>[0,1,2,3].map(b=>{ const c=cur.counts[b+'-'+s]; if(!c) return `<td></td>`;
+     const mix=Object.entries(c.mix).sort((a,b2)=>b2[1]-a[1]); const hl=two&&s===2;
+     const segs=mix.map(([k,v])=>`<span title="${(cur.types.find(t=>t.code===k)||{name:k}).name}: ${pct(v)}" style="display:inline-block;height:10px;width:${v*100}%;background:${COL[k]||'var(--stone)'};opacity:${state.sel&&state.sel!==k?.2:1}"></span>`).join('');
+     return `<td style="padding:6px;border:1px solid ${hl?'var(--orange)':'var(--line)'};background:${hl?'var(--orangeTint)':'var(--card)'};text-align:left;white-space:normal;min-width:70px"><div style="font-weight:800;color:var(--ink);font-size:12px">${b}-${s} <span style="font-weight:500;color:var(--faint);font-size:10px">n ${c.n}</span></div><div style="display:flex;border-radius:3px;overflow:hidden;margin-top:4px">${segs}</div><div style="font-size:10px;color:var(--mute);margin-top:3px">${(cur.types.find(t=>t.code===mix[0][0])||{}).name} ${pct(mix[0][1],0)}</div></td>`}).join(''));
+   return `<p class="q"><b>The question:</b> what does he lean on when he’s ahead, even or behind?</p>
+   <div class="scroll"><table style="border-collapse:separate;border-spacing:4px"><thead><tr><th style="background:none">Strikes ↓ Balls →</th>${[0,1,2,3].map(b=>`<th style="background:none;text-align:left">${b}</th>`).join('')}</tr></thead><tbody>${cells.map((r,s)=>`<tr><th style="background:none;text-align:left">${s}</th>${r}</tr>`).join('')}</tbody></table></div>
+   <div class="tipline">Each bar is his mix in that count, before the pitch. ${two?'Two-strike counts are highlighted. ':''}Tap a pitch elsewhere to see where it shows up.</div>
+   <details class="read"><summary>How to read this ▾</summary><ul><li>Top-left (0-0) is the first pitch; down a row = one more strike, right = one more ball.</li><li>Bottom row is two strikes: what he goes to when he can finish a hitter.</li><li>n = pitches thrown in that count. Small n: read with care.</li></ul></details>` },
+ hands(){
+   const rows=typesShown.filter(t=>t.n>=THIN).map(t=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:6px;align-items:center;font-size:12px;padding:3px 0;opacity:${state.sel&&state.sel!==t.code?.35:1}" data-sel="${t.code}">
+     <div style="display:flex;justify-content:flex-end;align-items:center;gap:6px"><span style="color:var(--mute)">${pct(t.usageL,0)}</span><div style="height:10px;width:${t.usageL*200}%;max-width:100%;background:${COL[t.code]};border-radius:3px 0 0 3px"></div></div>
+     <div style="text-align:center;font-weight:800">${t.name}</div>
+     <div style="display:flex;align-items:center;gap:6px"><div style="height:10px;width:${t.usageR*200}%;max-width:100%;background:${COL[t.code]};border-radius:0 3px 3px 0"></div><span style="color:var(--mute)">${pct(t.usageR,0)}</span></div></div>`).join('');
+   return `<p class="q"><b>The question:</b> does he change his mix for left-handed hitters?</p>
+   <div style="display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin-bottom:4px"><span style="text-align:right">vs LHB · ${cur.nL.toLocaleString()}</span><span></span><span>vs RHB · ${cur.nR.toLocaleString()}</span></div>${rows}
+   <div class="tipline">Share of his pitches to each side. Pitches under ${THIN} thrown are left out.</div>` },
+ velo(){
+   const m=cur.veloMonths, pm=prev.veloMonths; const W=420,H=170,pad=30; const all=[...m,...(state.compare==='prev'?pm:[])].map(v=>v.mph); const lo=Math.floor(Math.min(...all)-0.5), hi=Math.ceil(Math.max(...all)+0.5);
+   const x=i=>pad+i/(Math.max(m.length,pm.length)-1||1)*(W-pad*2), y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad*2);
+   const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
+   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Four-seam velocity by month">`;
+   for(let t=lo;t<=hi;t++) s+=`<line x1="${pad}" x2="${W-pad}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pad-6}" y="${y(t)+3}" text-anchor="end" font-size="10" fill="var(--mute)">${t}</text>`;
+   if(state.compare==='prev') s+=`<polyline fill="none" stroke="var(--stone)" stroke-width="1.6" stroke-dasharray="4 3" points="${pm.map((v,i)=>x(i)+','+y(v.mph)).join(' ')}"/>`;
+   s+=`<polyline fill="none" stroke="var(--orange)" stroke-width="2.2" points="${m.map((v,i)=>x(i)+','+y(v.mph)).join(' ')}"/>`;
+   m.forEach((v,i)=>{ s+=`<circle cx="${x(i)}" cy="${y(v.mph)}" r="4" fill="var(--orange)"><title>${MON[+v.m.slice(5)-1]}: ${v.mph} mph (${v.n} four-seamers)</title></circle><text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--mute)">${MON[+v.m.slice(5)-1]}</text>` });
+   s+='</svg>';
+   return `<p class="q"><b>The question:</b> did his fastball hold its speed through the season?</p>${s}
+   <div class="tipline">Average four-seam speed each month${state.compare==='prev'?'; dashed grey = 2025':''}. Hover or tap a point for its sample.</div>` },
+};
+function renderCards(){
+  const box=document.getElementById('cards');
+  box.innerHTML=state.order.filter(id=>state.on[id]).map(id=>`<section class="card${id==='ladder'?' wide':''}" data-card="${id}"><h2>${PANELS.find(p=>p.id===id).title}</h2>${CARD[id]()}</section>`).join('') || '<div class="empty">All panels are hidden. Turn some on in “Panels”.</div>';
+}
+/* ---------- rail ---------- */
+function renderRail(){
+  document.getElementById('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button class="chip" aria-pressed="${state.preset===n}" data-preset="${n}">${n}</button>`).join('')+`<button class="chip" disabled title="Pro: save your own views">+ Save view <span style="font-size:9px;color:var(--orangeText)">PRO</span></button>`;
+  const cm=[['league','League average'],['prev','His 2025'],['none','Nothing']];
+  document.getElementById('compare').innerHTML=cm.map(([k,l])=>`<button class="chip" aria-pressed="${state.compare===k}" data-compare="${k}">${l}</button>`).join('')+`<button class="chip" disabled>Another pitcher <span style="font-size:9px;color:var(--orangeText)">PRO</span></button>`;
+  document.getElementById('compareNote').textContent = state.compare==='league'?'League = right-handers who throw the same pitch type.':state.compare==='prev'?`2025: ${prev.pitches.toLocaleString()} pitches. Changes show beside each number.`:'No comparison shown.';
+  document.getElementById('plist').innerHTML=`<li class="fixed"><span style="flex:1;min-height:36px;display:flex;align-items:center">Movement + pitch table (fixed)</span></li>`+state.order.map((id,i)=>`<li><label><input type="checkbox" data-on="${id}" ${state.on[id]?'checked':''}> ${PANELS.find(p=>p.id===id).title}</label><button class="mv" data-up="${id}" aria-label="Move up" ${i===0?'disabled':''}>↑</button><button class="mv" data-down="${id}" aria-label="Move down" ${i===state.order.length-1?'disabled':''}>↓</button></li>`).join('');
+  document.getElementById('tips').checked=state.tips; document.getElementById('root').classList.toggle('hide-tips',!state.tips);
+}
+function render(){ renderPair(); renderCards(); renderRail(); save() }
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const pr=t.closest('[data-preset]'); if(pr){ const P=PRESETS[pr.dataset.preset]; state.preset=pr.dataset.preset; state.compare=P.compare; state.focus=P.focus||null; state.order=[...P.panels,...PANELS.map(p=>p.id).filter(id=>!P.panels.includes(id))]; state.on=Object.fromEntries(PANELS.map(p=>[p.id,P.panels.includes(p.id)])); render(); return }
+  const cp=t.closest('[data-compare]'); if(cp){ state.compare=cp.dataset.compare; render(); return }
+  const up=t.closest('[data-up]'), dn=t.closest('[data-down]');
+  if(up||dn){ const id=(up||dn).dataset.up||(up||dn).dataset.down; const i=state.order.indexOf(id), j=up?i-1:i+1; [state.order[i],state.order[j]]=[state.order[j],state.order[i]]; state.preset='Custom'; render(); return }
+  const so=t.closest('[data-sort]'); if(so){ const k=so.dataset.sort; sortDir = sortKey===k? -sortDir : (k==='name'?1:-1); sortKey=k; renderPair(); return }
+  const se=t.closest('[data-sel]'); if(se&&!t.closest('.i')){ state.sel = state.sel===se.dataset.sel?null:se.dataset.sel; renderPair(); renderCards(); save(); return }
+  if(t.id==='reset'){ state=defaults(); render(); return }
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.on){ state.on[e.target.dataset.on]=e.target.checked; state.preset='Custom'; render() }
+  if(e.target.id==='tips'){ state.tips=e.target.checked; render() }
+});
+const sheetBtn=document.getElementById('sheetBtn'), rail=document.getElementById('rail');
+sheetBtn.addEventListener('click',()=>{ const o=rail.classList.toggle('open'); sheetBtn.setAttribute('aria-expanded',o); sheetBtn.textContent=o?'Close settings':'View settings' });
+render();
+</script>
+</body></html>

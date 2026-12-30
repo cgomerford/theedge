@@ -39,10 +39,10 @@ export default async function GamePlanPage({ params, searchParams }: { params: P
   const cards = Number.isInteger(pk) && pk > 0 ? await getCardsForGame(pk) : []
   const pick = cards.find(c => String(c.pitcherId) === sp.pitcher) ?? cards[0]
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '22px 32px 100px' }}>
         <SeqSectionNav />
         {!pick ? (
           <Empty>The Game Plan Card for this game has not been built yet. Cards are built from the named probable starters; check back once both are announced.</Empty>

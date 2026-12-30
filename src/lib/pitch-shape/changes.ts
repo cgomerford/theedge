@@ -20,8 +20,31 @@ export type Axis = keyof typeof THRESH
 export const AXIS_LABEL: Record<Axis, string> = { velo: 'Speed', spin: 'Spin', ivb: 'Ride', hb: 'Run', relZ: 'Release height', relX: 'Release side', ext: 'Extension' }
 export const AXIS_UNIT: Record<Axis, string> = { velo: ' mph', spin: ' rpm', ivb: ' in', hb: ' in', relZ: ' ft', relX: ' ft', ext: ' ft' }
 
+/** Pitch types a tracking system can swap between from one month to the next. */
+const NEIGHBOURS: Record<string, string[]> = {
+  FF: ['SI', 'FC'], SI: ['FF', 'CH'], FC: ['FF', 'SL', 'ST'], SL: ['FC', 'ST', 'CU', 'KC', 'SV'], ST: ['SL', 'SV', 'CU', 'FC'], SV: ['ST', 'SL', 'CU'],
+  CU: ['KC', 'SL', 'SV', 'ST'], KC: ['CU', 'SL'], CH: ['FS', 'SI'], FS: ['CH', 'FO'], FO: ['FS'],
+}
+/**
+ * Could a shape "shift" between two months just be pitches moving from one label to another? Yes when the pitch itself, or a type it is easily confused with, appeared (2% of his
+ * pitches or less to 5% or more) or moved by more than 10 points of share. Returns that type's code, or null. A shift with a code is tagged on the page and must never send an alert.
+ */
+export function labelChange(rows: MonthRow[], pitchType: string, fromMonth: number, toMonth: number): string | null {
+  const share = (t: string, m: number) => {
+    const all = rows.filter(r => r.month === m), tot = all.reduce((s, r) => s + r.n, 0)
+    return tot ? all.filter(r => r.pitchType === t).reduce((s, r) => s + r.n, 0) / tot : 0
+  }
+  for (const t of [pitchType, ...(NEIGHBOURS[pitchType] ?? [])]) {
+    const a = share(t, fromMonth), b = share(t, toMonth)
+    if ((a <= 0.02 && b >= 0.05) || (b <= 0.02 && a >= 0.05) || Math.abs(b - a) > 0.1) return t
+  }
+  return null
+}
+
 export type PitchChange = {
   pitchType: string
+  /** set when the shift may only be a change of label: the pitch type whose share moved */
+  labelBy: string | null
   first: { month: number; n: number }
   last: { month: number; n: number }
   /** latest minus first, per axis; null when either month has no figure for it */
@@ -54,7 +77,7 @@ export function pitchChanges(rows: MonthRow[]): PitchChange[] {
       delta[ax] = d
       if (d != null && Math.abs(d) >= THRESH[ax]) { flagged.push(ax); score = Math.max(score, Math.abs(d) / THRESH[ax]) }
     }
-    out.push({ pitchType, first: { month: a.month, n: a.n }, last: { month: b.month, n: b.n }, delta, flagged, score })
+    out.push({ pitchType, labelBy: labelChange(rows, pitchType, a.month, b.month), first: { month: a.month, n: a.n }, last: { month: b.month, n: b.n }, delta, flagged, score })
   }
   return out.sort((x, y) => y.score - x.score)
 }

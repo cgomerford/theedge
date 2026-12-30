@@ -16,11 +16,6 @@ import { labPath } from '@/lib/player-slug'
 import { C, SANS } from '@/components/team/ui'
 import type { ScoreRow } from '@/lib/scores-page'
 
-const NAVY = '#0D3B66'
-const BORDER = '#ECE8E0'
-const BORDER_STRONG = '#DDD7CC'
-const INK_RULE = '#1A1A1A'
-
 type FilterTab = 'all' | 'live' | 'upcoming' | 'final' | 'AL' | 'NL'
 
 export type OutOfTownScoreboardProps = {
@@ -666,37 +661,52 @@ export default function OutOfTownScoreboardClient({
       }}
     >
       <style>{`
-        .oot-kpi-grid {
+        .oot-kpi-strip {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 12px;
-          margin: 18px 0;
+          background: ${C.card};
+          border: 1px solid ${C.line};
+          border-radius: 6px;
+          margin: 0 0 16px;
+          overflow: hidden;
+          box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
+        }
+        .oot-kpi-cell {
+          padding: 12px 16px;
+          min-width: 0;
+        }
+        .oot-kpi-cell + .oot-kpi-cell {
+          border-left: 1px solid ${C.line};
+        }
+        .oot-panel {
+          background: ${C.card};
+          border: 1px solid ${C.line};
+          border-radius: 6px;
+          padding: 16px 18px;
+          margin-bottom: 16px;
+          box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
         }
         .oot-wall {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
           gap: 10px;
-          padding: 14px;
-          background: #F4F1E8;
-          border: 1px solid ${BORDER_STRONG};
-          border-top: 3px solid ${INK_RULE};
-          border-radius: 10px;
+          margin-top: 12px;
         }
         .oot-tile {
-          background: #FFFFFF;
-          border: 1px solid ${BORDER};
-          border-radius: 8px;
+          background: ${C.card};
+          border: 1px solid ${C.line};
+          border-radius: 6px;
           padding: 10px 12px;
           text-align: left;
           cursor: pointer;
-          transition: border-color 120ms ease, background-color 120ms ease;
+          transition: border-color 140ms ease, background-color 140ms ease;
           width: 100%;
           font: inherit;
           color: inherit;
         }
         .oot-tile:hover {
-          border-color: ${C.orange};
-          background: #FFFEFC;
+          border-color: ${C.orangeBorder};
+          background: ${C.cream};
         }
         .oot-tile[data-selected="true"] {
           border-color: ${C.orange};
@@ -707,6 +717,11 @@ export default function OutOfTownScoreboardClient({
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 16px;
         }
+        @media (min-width: 1680px) {
+          .oot-cards-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+        }
         .oot-line-tbl {
           width: 100%;
           border-collapse: collapse;
@@ -715,24 +730,27 @@ export default function OutOfTownScoreboardClient({
         .oot-line-tbl th {
           font-size: 10.5px;
           font-weight: 800;
-          color: ${C.mute};
-          padding: 5px 6px;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          color: ${C.body};
+          padding: 6px 6px;
           text-align: center;
-          border-bottom: 1px solid ${BORDER};
+          background: ${C.sand};
+          border-bottom: 1.5px solid ${C.lineStrong};
           white-space: nowrap;
         }
         .oot-line-tbl th:first-child {
           text-align: left;
-          padding-left: 0;
+          padding-left: 4px;
           position: sticky;
           left: 0;
-          background: #FFFFFF;
+          background: ${C.sand};
           z-index: 1;
         }
         .oot-line-tbl td {
-          padding: 7px 6px;
+          padding: 8px 6px;
           text-align: center;
-          border-bottom: 1px solid ${BORDER};
+          border-bottom: 1px solid ${C.line};
           white-space: nowrap;
         }
         .oot-line-tbl td:first-child {
@@ -740,40 +758,41 @@ export default function OutOfTownScoreboardClient({
           padding-left: 0;
           position: sticky;
           left: 0;
-          background: #FFFFFF;
+          background: ${C.card};
           z-index: 1;
+        }
+        .oot-seg {
+          display: inline-flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          padding: 4px;
+          background: ${C.sand};
+          border-radius: 6px;
         }
         .oot-filter-btn {
           min-height: 36px;
           padding: 0 12px;
-          border-radius: 8px;
-          border: 1px solid ${BORDER};
-          background: #FFFFFF;
+          border-radius: 6px;
+          border: 0;
+          background: transparent;
           color: ${C.body};
+          font: inherit;
           font-size: 12.5px;
-          font-weight: 800;
+          font-weight: 700;
           cursor: pointer;
           white-space: nowrap;
+          transition: background 140ms ease, color 140ms ease, transform 100ms ease-out;
+        }
+        .oot-filter-btn:active {
+          transform: scale(0.97);
+        }
+        .oot-filter-btn:hover {
+          color: ${C.ink};
         }
         .oot-filter-btn[data-active="true"] {
-          border-color: ${C.orange};
-          background: ${C.orangeTint};
-          color: ${C.orangeText};
-        }
-        @keyframes ootLiveDot {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.35; }
-        }
-        .oot-live-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: ${C.orange};
-          display: inline-block;
-          animation: ootLiveDot 1.6s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .oot-live-dot { animation: none; }
+          background: ${C.card};
+          color: ${C.ink};
+          outline: 1px solid ${C.lineStrong};
         }
         .oot-wire-grid {
           display: grid;
@@ -788,19 +807,22 @@ export default function OutOfTownScoreboardClient({
           gap: 10px;
         }
         .oot-wire-item + .oot-wire-item {
-          border-left: 1px solid ${BORDER};
+          border-left: 1px solid ${C.line};
         }
         @media (max-width: 960px) {
           .oot-wire-grid { grid-template-columns: minmax(0, 1fr); }
           .oot-wire-item { padding: 14px 0; }
-          .oot-wire-item + .oot-wire-item { border-left: none; border-top: 1px solid ${BORDER}; }
+          .oot-wire-item + .oot-wire-item { border-left: none; border-top: 1px solid ${C.line}; }
         }
-        @media (max-width: 1040px) {
+        @media (max-width: 1080px) {
           .oot-cards-grid { grid-template-columns: minmax(0, 1fr); }
         }
         @media (max-width: 720px) {
-          .oot-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .oot-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+          .oot-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .oot-kpi-cell:nth-child(3) { border-left: none; border-top: 1px solid ${C.line}; }
+          .oot-kpi-cell:nth-child(4) { border-top: 1px solid ${C.line}; }
+          .oot-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+          .oot-filter-btn { min-height: 44px; }
         }
         @media (max-width: 440px) {
           .oot-wall { grid-template-columns: minmax(0, 1fr); }
@@ -818,9 +840,9 @@ export default function OutOfTownScoreboardClient({
             gap: 10,
             padding: '10px 14px',
             marginBottom: 14,
-            background: '#FFF4EF',
+            background: C.orangeTint,
             border: `1px solid ${C.orangeBorder}`,
-            borderRadius: 4,
+            borderRadius: 6,
             fontSize: 12.5,
           }}
         >
@@ -832,38 +854,20 @@ export default function OutOfTownScoreboardClient({
                 : 'Showing real MLB Stats API schedule for the selected date.'}
             </span>
           </div>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="oot-seg" style={{ background: C.card, border: `1px solid ${C.line}` }}>
             <button
               type="button"
+              className="oot-filter-btn"
+              data-active={devPreview ? 'true' : 'false'}
               onClick={() => setDevPreview(true)}
-              style={{
-                minHeight: 32,
-                padding: '0 10px',
-                borderRadius: 4,
-                border: `1px solid ${devPreview ? C.orange : BORDER_STRONG}`,
-                background: devPreview ? C.orange : '#FFFFFF',
-                color: devPreview ? '#FFFFFF' : C.ink,
-                fontSize: 12,
-                fontWeight: 800,
-                cursor: 'pointer',
-              }}
             >
               Live Slate Preview
             </button>
             <button
               type="button"
+              className="oot-filter-btn"
+              data-active={!devPreview ? 'true' : 'false'}
               onClick={() => setDevPreview(false)}
-              style={{
-                minHeight: 32,
-                padding: '0 10px',
-                borderRadius: 4,
-                border: `1px solid ${!devPreview ? INK_RULE : BORDER_STRONG}`,
-                background: !devPreview ? INK_RULE : '#FFFFFF',
-                color: !devPreview ? '#FFFFFF' : C.ink,
-                fontSize: 12,
-                fontWeight: 800,
-                cursor: 'pointer',
-              }}
             >
               Real Date Data
             </button>
@@ -871,76 +875,79 @@ export default function OutOfTownScoreboardClient({
         </div>
       )}
 
-      {/* Status Chips + Fallback Note */}
+      {/* Off-day / Next Game Inline Notice (no pill chips, no status dots) */}
       {!devPreview && (noGamesToday || nextGame || fallbackNote) && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: '10px 0 14px' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            gap: '6px 16px',
+            padding: '10px 14px',
+            marginBottom: 14,
+            background: C.card,
+            border: `1px solid ${C.line}`,
+            borderRadius: 6,
+            fontSize: 12.5,
+          }}
+        >
           {noGamesToday && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${BORDER}`, background: '#FFFFFF', borderRadius: 4, padding: '4px 10px', fontSize: 11.5, fontWeight: 800, textTransform: 'uppercase', color: C.mute }}>
+            <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.orangeText }}>
               No MLB games today
             </span>
           )}
+          {fallbackNote && <span style={{ color: C.body }}>{fallbackNote}</span>}
           {nextGame && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${BORDER}`, background: '#FFFFFF', borderRadius: 4, padding: '4px 10px', fontSize: 11.5, fontWeight: 800, textTransform: 'uppercase', color: C.ink }}>
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#1D9E75' }} />
+            <span style={{ color: C.ink, fontWeight: 700, marginLeft: 'auto' }}>
               Next: {nextGame.label ?? nextGame.matchup} · {nextGame.shortDate}
             </span>
           )}
-          {fallbackNote && <span style={{ fontSize: 13, color: C.body }}>{fallbackNote}</span>}
         </div>
       )}
 
-      {/* 4-KPI SLATE PULSE STRIP */}
-      <div className="oot-kpi-grid">
-        <div style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 14px' }}>
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.mute }}>
-            Games on Slate
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: C.ink, marginTop: 2 }}>{counts.total}</div>
-          <div style={{ fontSize: 11.5, color: C.mute }}>{longDateLabel}</div>
+      {/* UNIFIED 4-KPI SLATE HAIRLINE STRIP (subtle orange live cell, subtle blue watch cell) */}
+      <div className="oot-kpi-strip">
+        <div className="oot-kpi-cell">
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.body }}>Games on slate</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: C.ink, marginTop: 4, lineHeight: 1.05, letterSpacing: '-0.02em' }}>{counts.total}</div>
+          <div style={{ fontSize: 11, color: C.mute, marginTop: 3 }}>{longDateLabel}</div>
         </div>
-        <div style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 14px' }}>
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.orangeText }}>
-            Live Right Now
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: counts.live > 0 ? C.orangeText : C.ink, marginTop: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
-            {counts.live > 0 && <span className="oot-live-dot" />}
+        <div className="oot-kpi-cell" style={{ background: counts.live > 0 ? `color-mix(in srgb, ${C.orangeTint} 65%, ${C.card})` : undefined }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: counts.live > 0 ? C.orangeText : C.body }}>Live right now</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: counts.live > 0 ? C.orangeText : C.ink, marginTop: 4, lineHeight: 1.05, letterSpacing: '-0.02em' }}>
             {counts.live}
           </div>
-          <div style={{ fontSize: 11.5, color: C.mute }}>{counts.upcoming} upcoming · {counts.final} final</div>
+          <div style={{ fontSize: 11, color: C.mute, marginTop: 3 }}>{counts.upcoming} upcoming · {counts.final} final</div>
         </div>
-        <div style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 14px' }}>
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.mute }}>
-            Runs Across MLB
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: C.ink, marginTop: 2 }}>{counts.totalRuns}</div>
-          <div style={{ fontSize: 11.5, color: C.mute }}>
+        <div className="oot-kpi-cell">
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.body }}>Runs across MLB</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: C.ink, marginTop: 4, lineHeight: 1.05, letterSpacing: '-0.02em' }}>{counts.totalRuns}</div>
+          <div style={{ fontSize: 11, color: C.mute, marginTop: 3 }}>
             {counts.live + counts.final > 0
               ? `${(counts.totalRuns / (counts.live + counts.final)).toFixed(1)} runs / game`
               : 'Waiting for first pitch'}
           </div>
         </div>
-        <div style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 14px' }}>
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: NAVY }}>
-            Tight / Extra Watch
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: NAVY, marginTop: 2 }}>{counts.closeGames}</div>
-          <div style={{ fontSize: 11.5, color: C.mute }}>1-run games or extra innings</div>
+        <div className="oot-kpi-cell" style={{ background: `color-mix(in srgb, ${C.blueTint} 50%, ${C.card})` }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.blueText }}>Tight / extra watch</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: C.blueText, marginTop: 4, lineHeight: 1.05, letterSpacing: '-0.02em' }}>{counts.closeGames}</div>
+          <div style={{ fontSize: 11, color: C.mute, marginTop: 3 }}>1-run games or extra innings</div>
         </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════
-          OUT-OF-TOWN SCOREBOARD WALL (Compact Ballpark Board)
+          OUT-OF-TOWN SCOREBOARD WALL (Lab Hairline Surface)
           ══════════════════════════════════════════════════════════════════ */}
       {activeGames.length > 0 && (
-        <section aria-label="Out-of-town scoreboard wall" style={{ marginBottom: 24 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.ink }}>
-                Out-of-Town Scoreboard
-              </span>
-              <span style={{ fontSize: 12, color: C.mute }}>Tap any game to jump to its full line score</span>
+        <section aria-label="Out-of-town scoreboard wall" className="oot-panel">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.ink }}>
+                Out-of-town scoreboard
+              </h2>
+              <span style={{ fontSize: 12, color: C.mute }}>Tap any game to jump to its line score</span>
             </div>
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: C.mute }}>R · H · E</span>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.06em', color: C.faint }}>R · H · E</span>
           </div>
 
           <div className="oot-wall">
@@ -953,25 +960,25 @@ export default function OutOfTownScoreboardClient({
                   type="button"
                   className="oot-tile"
                   data-selected={selectedGamePk === g.gamePk ? 'true' : 'false'}
+                  style={{ borderTop: `2px solid ${g.live ? C.orange : g.final ? C.lineStrong : C.blue}` }}
                   onClick={() => jumpToCard(g.gamePk)}
                 >
                   {/* Tile Header: Status + Mini Diamond / Outs */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7, paddingBottom: 5, borderBottom: `1px solid ${BORDER}` }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7, paddingBottom: 5, borderBottom: `1px solid ${C.line}` }}>
                     <span
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 5,
                         fontSize: 10.5,
-                        fontWeight: 900,
-                        letterSpacing: '0.06em',
+                        fontWeight: 800,
+                        letterSpacing: '0.07em',
                         textTransform: 'uppercase',
-                        color: g.live ? C.orangeText : g.final ? NAVY : C.mute,
+                        color: g.live ? C.orangeText : g.final ? C.ink : C.blueText,
                       }}
                     >
-                      {g.live && <span className="oot-live-dot" />}
                       {g.live && g.liveState
-                        ? `${g.liveState.isTop ? '▲' : '▼'} ${g.liveState.ordinal}`
+                        ? `LIVE · ${g.liveState.isTop ? '▲' : '▼'} ${g.liveState.ordinal}`
                         : g.final
                           ? g.status || 'FINAL'
                           : timeET(g.startUtc)}
@@ -998,10 +1005,10 @@ export default function OutOfTownScoreboardClient({
                   <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 22px 20px 18px', alignItems: 'center', gap: 4, marginBottom: 4 }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                       <TeamMark id={g.away.id} abbr={g.away.abbr} size={18} />
-                      <b style={{ fontSize: 13, fontWeight: awayWon || g.live ? 900 : 700, color: C.ink }}>{g.away.abbr}</b>
+                      <b style={{ fontSize: 13, fontWeight: awayWon || g.live ? 800 : 600, color: C.ink }}>{g.away.abbr}</b>
                       {g.away.record && <span style={{ fontSize: 10.5, color: C.faint }}>{g.away.record}</span>}
                     </span>
-                    <b style={{ fontSize: 15, textAlign: 'right', color: awayWon ? C.orangeText : C.ink }}>{g.away.score ?? '—'}</b>
+                    <b style={{ fontSize: 15, textAlign: 'right', color: awayWon ? C.orangeText : C.ink }}>{g.away.score ?? '-'}</b>
                     <span style={{ fontSize: 11.5, textAlign: 'right', color: C.mute }}>{g.away.hits ?? ''}</span>
                     <span style={{ fontSize: 11.5, textAlign: 'right', color: C.faint }}>{g.away.errors ?? ''}</span>
                   </div>
@@ -1010,10 +1017,10 @@ export default function OutOfTownScoreboardClient({
                   <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 22px 20px 18px', alignItems: 'center', gap: 4 }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                       <TeamMark id={g.home.id} abbr={g.home.abbr} size={18} />
-                      <b style={{ fontSize: 13, fontWeight: homeWon || g.live ? 900 : 700, color: C.ink }}>{g.home.abbr}</b>
+                      <b style={{ fontSize: 13, fontWeight: homeWon || g.live ? 800 : 600, color: C.ink }}>{g.home.abbr}</b>
                       {g.home.record && <span style={{ fontSize: 10.5, color: C.faint }}>{g.home.record}</span>}
                     </span>
-                    <b style={{ fontSize: 15, textAlign: 'right', color: homeWon ? C.orangeText : C.ink }}>{g.home.score ?? '—'}</b>
+                    <b style={{ fontSize: 15, textAlign: 'right', color: homeWon ? C.orangeText : C.ink }}>{g.home.score ?? '-'}</b>
                     <span style={{ fontSize: 11.5, textAlign: 'right', color: C.mute }}>{g.home.hits ?? ''}</span>
                     <span style={{ fontSize: 11.5, textAlign: 'right', color: C.faint }}>{g.home.errors ?? ''}</span>
                   </div>
@@ -1025,19 +1032,12 @@ export default function OutOfTownScoreboardClient({
       )}
 
       {/* ══════════════════════════════════════════════════════════════════
-          LIVE SITUATION DESK — EDITORIAL WIRE ("Last Time This Occurred")
+          LIVE SITUATION DESK · EDITORIAL WIRE ("Last Time This Occurred")
           ══════════════════════════════════════════════════════════════════ */}
       {isDev && devPreview && (
         <section
           aria-label="Live game situations and last time they occurred"
-          style={{
-            marginBottom: 26,
-            background: '#FFFFFF',
-            border: `1px solid ${BORDER}`,
-            borderTop: `2px solid ${INK_RULE}`,
-            borderRadius: 10,
-            padding: '16px 20px 14px',
-          }}
+          className="oot-panel"
         >
           <div
             style={{
@@ -1047,22 +1047,21 @@ export default function OutOfTownScoreboardClient({
               justifyContent: 'space-between',
               gap: '6px 16px',
               paddingBottom: 12,
-              borderBottom: `1px solid ${BORDER}`,
+              borderBottom: `1px solid ${C.line}`,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span className="oot-live-dot" />
-              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 900, letterSpacing: '-0.01em', color: C.ink }}>
-                Live Situation Desk — Last Time This Occurred
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.orangeText }}>
+                Live situation desk
+              </div>
+              <h2 style={{ margin: '3px 0 0', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.ink }}>
+                Last time this occurred
               </h2>
-              <span style={{ fontSize: 12, color: C.mute }}>
-                Historical Statcast precedent for tonight&apos;s highest-leverage moments
-              </span>
             </div>
             {isSignedIn ? (
-              <Link href="/mlb/ask" style={{ fontSize: 12, fontWeight: 800, color: C.orangeText, textDecoration: 'none' }}>
-                Open Ask the Stats →
-              </Link>
+              <span aria-disabled="true" style={{ fontSize: 12, fontWeight: 700, color: C.faint, opacity: 0.65, cursor: 'not-allowed' }}>
+                Ask the Stats · Coming soon
+              </span>
             ) : (
               <button
                 type="button"
@@ -1072,7 +1071,7 @@ export default function OutOfTownScoreboardClient({
                   background: 'transparent',
                   padding: 0,
                   fontSize: 12,
-                  fontWeight: 800,
+                  fontWeight: 700,
                   color: C.orangeText,
                   cursor: 'pointer',
                 }}
@@ -1099,7 +1098,7 @@ export default function OutOfTownScoreboardClient({
                     </span>
                   </div>
 
-                  <h3 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 900, lineHeight: 1.3, letterSpacing: '-0.01em', color: C.ink }}>
+                  <h3 style={{ margin: '0 0 6px', fontSize: 14.5, fontWeight: 800, lineHeight: 1.3, letterSpacing: '-0.01em', color: C.ink }}>
                     {sit.situationLabel}
                   </h3>
 
@@ -1117,7 +1116,7 @@ export default function OutOfTownScoreboardClient({
                   )}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingTop: 8, borderTop: `1px solid ${BORDER}`, fontSize: 12, fontWeight: 800 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingTop: 8, borderTop: `1px solid ${C.line}`, fontSize: 12, fontWeight: 700 }}>
                   <button
                     type="button"
                     onClick={() => jumpToCard(sit.gamePk)}
@@ -1128,7 +1127,7 @@ export default function OutOfTownScoreboardClient({
                   {isSignedIn ? (
                     <Link
                       href={`/mlb/ask?q=${encodeURIComponent(sit.askQuery)}`}
-                      style={{ color: NAVY, textDecoration: 'none' }}
+                      style={{ color: C.blueText, textDecoration: 'none' }}
                     >
                       Ask the Stats →
                     </Link>
@@ -1136,7 +1135,7 @@ export default function OutOfTownScoreboardClient({
                     <button
                       type="button"
                       onClick={() => openSignup('scores_live_situation_query')}
-                      style={{ border: 'none', background: 'transparent', padding: 0, color: C.orangeText, cursor: 'pointer', fontSize: 12, fontWeight: 800 }}
+                      style={{ border: 'none', background: 'transparent', padding: 0, color: C.orangeText, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}
                     >
                       Unlock with free account →
                     </button>
@@ -1149,7 +1148,7 @@ export default function OutOfTownScoreboardClient({
       )}
 
       {/* ══════════════════════════════════════════════════════════════════
-          FILTER BAR + TEAM SEARCH + FOLLOWED CLUBS HOOK
+          FILTER BAR (LAB SAND TRAY) + TEAM SEARCH + FOLLOWED CLUBS HOOK
           ══════════════════════════════════════════════════════════════════ */}
       <div
         style={{
@@ -1158,12 +1157,14 @@ export default function OutOfTownScoreboardClient({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 10,
+          padding: '12px 16px',
           marginBottom: 16,
-          paddingBottom: 12,
-          borderBottom: `2px solid ${INK_RULE}`,
+          background: C.card,
+          border: `1px solid ${C.line}`,
+          borderRadius: 6,
         }}
       >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div className="oot-seg" role="group" aria-label="Filter games">
           {(
             [
               { id: 'all', label: `All (${counts.total})` },
@@ -1191,17 +1192,17 @@ export default function OutOfTownScoreboardClient({
             type="search"
             value={teamQuery}
             onChange={e => setTeamQuery(e.target.value)}
-            placeholder="Filter club (e.g. PHI, NYY)…"
+            placeholder="Filter club (e.g. PHI, NYY)"
             aria-label="Filter games by club"
             style={{
-              height: 36,
-              padding: '0 10px',
-              borderRadius: 4,
-              border: `1px solid ${BORDER_STRONG}`,
-              background: '#FFFFFF',
+              height: 40,
+              padding: '0 12px',
+              borderRadius: 6,
+              border: `1px solid ${C.lineStrong}`,
+              background: C.card,
               fontSize: 13,
               color: C.ink,
-              minWidth: 185,
+              minWidth: 190,
             }}
           />
           {!isSignedIn && (
@@ -1209,29 +1210,29 @@ export default function OutOfTownScoreboardClient({
               type="button"
               onClick={() => openSignup('scores_follow_clubs')}
               style={{
-                minHeight: 36,
-                padding: '0 12px',
-                borderRadius: 4,
-                border: `1px solid ${C.orange}`,
+                minHeight: 40,
+                padding: '0 14px',
+                borderRadius: 6,
+                border: `1px solid ${C.orangeBorder}`,
                 background: C.orangeTint,
                 color: C.orangeText,
                 fontSize: 12.5,
-                fontWeight: 800,
+                fontWeight: 700,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
             >
-              + Pin my clubs (Free)
+              + Pin my clubs
             </button>
           )}
         </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════
-          FULL BROADCAST LINE SCORE CARDS (2-COLUMN GRID)
+          FULL BROADCAST LINE SCORE CARDS (2-COLUMN HAIRLINE GRID)
           ══════════════════════════════════════════════════════════════════ */}
       {filteredGames.length === 0 ? (
-        <div style={{ background: '#FFFFFF', border: `1px solid ${BORDER}`, borderRadius: 4, padding: '28px 20px', textAlign: 'center', color: C.mute, fontSize: 14 }}>
+        <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 6, padding: '28px 20px', textAlign: 'center', color: C.mute, fontSize: 14 }}>
           No games match this filter for {longDateLabel}.
         </div>
       ) : (
@@ -1248,48 +1249,57 @@ export default function OutOfTownScoreboardClient({
                 key={g.gamePk}
                 id={`game-card-${g.gamePk}`}
                 style={{
-                  background: '#FFFFFF',
-                  border: `1px solid ${selectedGamePk === g.gamePk ? C.orange : BORDER}`,
-                  borderRadius: 10,
+                  background: C.card,
+                  border: `1px solid ${selectedGamePk === g.gamePk ? C.orange : C.line}`,
+                  borderTop: `2px solid ${g.live ? C.orange : g.final ? C.lineStrong : C.blue}`,
+                  borderRadius: 6,
                   padding: '16px 18px',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   gap: 12,
                   minWidth: 0,
+                  boxShadow: '0 1px 2px rgba(35, 31, 27, 0.03)',
                 }}
               >
-                {/* Card Header: Status + Venue + Live Bases/Outs/Count */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingBottom: 10, borderBottom: `1px solid ${BORDER}` }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {/* Card Header: Inline Editorial Status + Venue + Live Bases/Outs/Count */}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
+                    margin: '-16px -18px 0',
+                    padding: '11px 18px',
+                    background: g.live
+                      ? `color-mix(in srgb, ${C.orangeTint} 55%, ${C.card})`
+                      : !g.final
+                        ? `color-mix(in srgb, ${C.blueTint} 50%, ${C.card})`
+                        : C.card,
+                    borderBottom: `1px solid ${C.line}`,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                     <span
                       style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '2px 8px',
-                        borderRadius: 3,
                         fontSize: 11,
-                        fontWeight: 900,
-                        letterSpacing: '0.07em',
+                        fontWeight: 800,
+                        letterSpacing: '0.1em',
                         textTransform: 'uppercase',
-                        background: g.live ? C.orangeTint : g.final ? '#F4F1EA' : '#EAF2FB',
-                        color: g.live ? C.orangeText : g.final ? C.ink : NAVY,
-                        border: `1px solid ${g.live ? C.orangeBorder : BORDER}`,
+                        color: g.live ? C.orangeText : g.final ? C.ink : C.blueText,
                       }}
                     >
-                      {g.live && <span className="oot-live-dot" />}
                       {g.live
-                        ? g.status
+                        ? `LIVE · ${g.status}`
                         : g.final
                           ? g.status || 'Final'
                           : timeET(g.startUtc)}
                     </span>
                     {g.label && (
-                      <span style={{ fontSize: 11.5, fontWeight: 800, color: C.orangeText }}>{g.label}</span>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, color: C.orangeText }}>· {g.label}</span>
                     )}
                     {g.venue && (
-                      <span style={{ fontSize: 12, color: C.mute }}>{g.venue}</span>
+                      <span style={{ fontSize: 12, color: C.mute }}>· {g.venue}</span>
                     )}
                   </div>
 
@@ -1327,7 +1337,7 @@ export default function OutOfTownScoreboardClient({
                               {n}
                             </th>
                           ))}
-                          <th style={{ borderLeft: `1px solid ${BORDER_STRONG}`, color: C.ink }}>R</th>
+                          <th style={{ borderLeft: `1px solid ${C.lineStrong}`, color: C.ink }}>R</th>
                           <th>H</th>
                           <th>E</th>
                         </tr>
@@ -1344,7 +1354,7 @@ export default function OutOfTownScoreboardClient({
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: 7, textDecoration: 'none', color: C.ink }}
                               >
                                 <TeamMark id={side.id} abbr={side.abbr} size={22} />
-                                <span style={{ fontWeight: won || g.live ? 900 : 700, fontSize: 13.5 }}>{side.abbr}</span>
+                                <span style={{ fontWeight: won || g.live ? 800 : 700, fontSize: 13.5 }}>{side.abbr}</span>
                                 {side.record && <span style={{ fontSize: 11, color: C.faint }}>{side.record}</span>}
                               </Link>
                             </td>
@@ -1365,11 +1375,11 @@ export default function OutOfTownScoreboardClient({
                                 </td>
                               )
                             })}
-                            <td style={{ borderLeft: `1px solid ${BORDER_STRONG}`, fontWeight: 900, fontSize: 15, color: won ? C.orangeText : C.ink }}>
-                              {side.score ?? '—'}
+                            <td style={{ borderLeft: `1px solid ${C.lineStrong}`, fontWeight: 800, fontSize: 15, color: won ? C.orangeText : C.ink }}>
+                              {side.score ?? '-'}
                             </td>
-                            <td style={{ color: C.body, fontWeight: 700 }}>{side.hits ?? '—'}</td>
-                            <td style={{ color: C.mute }}>{side.errors ?? '—'}</td>
+                            <td style={{ color: C.body, fontWeight: 700 }}>{side.hits ?? '-'}</td>
+                            <td style={{ color: C.mute }}>{side.errors ?? '-'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1382,13 +1392,13 @@ export default function OutOfTownScoreboardClient({
                       { side: g.away, label: 'Away' },
                       { side: g.home, label: 'Home' },
                     ].map(({ side, label }) => (
-                      <div key={label} style={{ background: C.cream, border: `1px solid ${BORDER}`, borderRadius: 4, padding: '10px 12px' }}>
+                      <div key={label} style={{ background: C.cream, border: `1px solid ${C.line}`, borderRadius: 6, padding: '10px 12px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                           <TeamMark id={side.id} abbr={side.abbr} size={24} />
                           <div>
                             <Link
                               href={side.slug ? `/mlb/teams/${side.slug}` : '/mlb'}
-                              style={{ fontSize: 14, fontWeight: 900, color: C.ink, textDecoration: 'none' }}
+                              style={{ fontSize: 14, fontWeight: 800, color: C.ink, textDecoration: 'none' }}
                             >
                               {side.name}
                             </Link>
@@ -1400,7 +1410,7 @@ export default function OutOfTownScoreboardClient({
                           {side.probable ? (
                             <Link
                               href={labPath('pitching', side.probable.id, side.probable.name)}
-                              style={{ fontWeight: 800, color: NAVY, textDecoration: 'none' }}
+                              style={{ fontWeight: 700, color: C.blueText, textDecoration: 'none' }}
                             >
                               {side.probable.name} →
                             </Link>
@@ -1415,12 +1425,12 @@ export default function OutOfTownScoreboardClient({
 
                 {/* Matchup / Live Statcast / Decisions Strip */}
                 {g.live && g.liveState && (
-                  <div style={{ background: C.cream, border: `1px solid ${BORDER}`, borderRadius: 4, padding: '9px 12px', fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ background: C.cream, border: `1px solid ${C.line}`, borderRadius: 6, padding: '9px 12px', fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
                       {g.liveState.pitcher && (
                         <span>
                           <span style={{ color: C.mute }}>Pitching: </span>
-                          <Link href={labPath('pitching', g.liveState.pitcher.id, g.liveState.pitcher.name)} style={{ fontWeight: 800, color: NAVY, textDecoration: 'none' }}>
+                          <Link href={labPath('pitching', g.liveState.pitcher.id, g.liveState.pitcher.name)} style={{ fontWeight: 700, color: C.blueText, textDecoration: 'none' }}>
                             {g.liveState.pitcher.name}
                           </Link>
                         </span>
@@ -1428,7 +1438,7 @@ export default function OutOfTownScoreboardClient({
                       {g.liveState.batter && (
                         <span>
                           <span style={{ color: C.mute }}>At Bat: </span>
-                          <Link href={labPath('batting', g.liveState.batter.id, g.liveState.batter.name)} style={{ fontWeight: 800, color: C.orangeText, textDecoration: 'none' }}>
+                          <Link href={labPath('batting', g.liveState.batter.id, g.liveState.batter.name)} style={{ fontWeight: 700, color: C.orangeText, textDecoration: 'none' }}>
                             {g.liveState.batter.name}
                           </Link>
                         </span>
@@ -1441,15 +1451,15 @@ export default function OutOfTownScoreboardClient({
                 )}
 
                 {g.final && (g.decisions || g.highlightNote) && (
-                  <div style={{ background: C.cream, border: `1px solid ${BORDER}`, borderRadius: 4, padding: '9px 12px', fontSize: 12, color: C.body, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    {g.decisions && <div style={{ fontWeight: 800, color: C.ink }}>{g.decisions}</div>}
+                  <div style={{ background: C.cream, border: `1px solid ${C.line}`, borderRadius: 6, padding: '9px 12px', fontSize: 12, color: C.body, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {g.decisions && <div style={{ fontWeight: 700, color: C.ink }}>{g.decisions}</div>}
                     {g.highlightNote && <div style={{ fontSize: 11.5, color: C.body }}>{g.highlightNote}</div>}
                   </div>
                 )}
 
                 {/* Action Footer */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 8, borderTop: `1px solid ${BORDER}`, fontSize: 12.5, fontWeight: 800 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 10, borderTop: `1px solid ${C.line}`, fontSize: 12.5, fontWeight: 700 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
                     <Link
                       href={`/mlb/${g.slug}/game-preview`}
                       style={{ color: C.orangeText, textDecoration: 'none' }}
@@ -1458,7 +1468,7 @@ export default function OutOfTownScoreboardClient({
                     </Link>
                     <Link
                       href={`/mlb/${g.slug}/scout-report`}
-                      style={{ color: NAVY, textDecoration: 'none' }}
+                      style={{ color: C.blueText, textDecoration: 'none' }}
                     >
                       Scout Report →
                     </Link>

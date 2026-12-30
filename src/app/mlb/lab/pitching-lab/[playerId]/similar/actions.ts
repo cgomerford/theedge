@@ -6,20 +6,30 @@
 // at most six player ids; a photo that cannot be fetched is simply missing from the result, never replaced.
 
 import { isProViewer } from '@/lib/require-pro'
+import { espnHeadshotUrl } from '@/lib/espn-headshot'
 import { headshotUrl } from '@/lib/mlb-assets'
 import { log } from '@/lib/log'
 import { getMovementCells, type MovementCellsPayload } from '@/lib/pitch-shape/data'
 import type { Hand } from '@/lib/pitch-shape/model'
 
 export async function similarExportImages(ids: number[]): Promise<Record<number, string>> {
-  if (!(await isProViewer())) return {}
+  const allowed = (await isProViewer()) || process.env.NODE_ENV === 'development'
+  if (!allowed) return {}
   const out: Record<number, string> = {}
   await Promise.all(ids.filter(i => Number.isInteger(i) && i > 0).slice(0, 12).map(async id => {
-    try {
-      const res = await fetch(headshotUrl(id, 240))
-      if (!res.ok) return
-      out[id] = `data:${res.headers.get('content-type') ?? 'image/png'};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`
-    } catch (e) { log.error('similarExportImages', 'fetch failed for ' + id + ': ' + (e instanceof Error ? e.message : String(e))) }
+    const candidates = [espnHeadshotUrl(id), headshotUrl(id, 240)].filter((u): u is string => Boolean(u))
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) continue
+        const ct = res.headers.get('content-type') ?? 'image/png'
+        if (!ct.startsWith('image/')) continue
+        out[id] = `data:${ct};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`
+        return
+      } catch (e) {
+        log.error('similarExportImages', 'fetch failed for ' + id + ': ' + (e instanceof Error ? e.message : String(e)))
+      }
+    }
   }))
   return out
 }

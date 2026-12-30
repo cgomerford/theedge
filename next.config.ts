@@ -40,6 +40,19 @@ const nextConfig: NextConfig = {
       { source: '/pro', destination: '/pricing', permanent: true },
       { source: '/mlb/pitching-lab/:path*', destination: '/mlb/lab/pitching-lab/:path*', permanent: true },
       { source: '/mlb/batting-lab/:path*', destination: '/mlb/lab/batting-lab/:path*', permanent: true },
+      // Pitching Lab promoted new profile views to canonical URLs and archived Stuff / Overlay / Levels (2026-12-27).
+      { source: '/mlb/lab/pitching-lab/:id/profile', destination: '/mlb/lab/pitching-lab/:id', permanent: true },
+      { source: '/mlb/lab/pitching-lab/:id/profile/months', destination: '/mlb/lab/pitching-lab/:id', permanent: true },
+      { source: '/mlb/lab/pitching-lab/:id/profile/pitches', destination: '/mlb/lab/pitching-lab/:id', permanent: true },
+      { source: '/mlb/lab/pitching-lab/:id/profile/:tab', destination: '/mlb/lab/pitching-lab/:id/:tab', permanent: true },
+      { source: '/mlb/lab/pitching-lab/:id/stuff', destination: '/mlb/lab/pitching-lab/:id', permanent: true },
+      { source: '/mlb/lab/pitching-lab/:id/overlay', destination: '/mlb/lab/pitching-lab/:id', permanent: true },
+      { source: '/mlb/lab/pitching-lab/:id/levels', destination: '/mlb/lab/pitching-lab/:id', permanent: true },
+      // Batting Lab promoted new profile views to canonical URLs (2026-12-28).
+      { source: '/mlb/lab/batting-lab/:id/profile', destination: '/mlb/lab/batting-lab/:id', permanent: true },
+      { source: '/mlb/lab/batting-lab/:id/profile/levels', destination: '/mlb/lab/batting-lab/:id', permanent: true },
+      { source: '/mlb/lab/batting-lab/:id/profile/:tab', destination: '/mlb/lab/batting-lab/:id/:tab', permanent: true },
+      { source: '/mlb/lab/batting-lab/:id/levels', destination: '/mlb/lab/batting-lab/:id', permanent: true },
     ]
   },
   // ?level=<key> on a player page becomes a path segment so the page can be cached (reading search params makes a page dynamic, and every bot hit pays a full render). The address the visitor sees does not change.
@@ -63,6 +76,11 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
+      },
+      {
+        // The game's files carry a fingerprint in their names, so a browser can keep them
+        source: '/called-shot/assets/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
       {
         // Don't index personal preference URLs

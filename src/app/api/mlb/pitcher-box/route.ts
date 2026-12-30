@@ -12,7 +12,7 @@ import { getGcpSqlPool } from '@/lib/gcp-sql'
 export const dynamic = 'force-dynamic'
 const MLB = 'https://statsapi.mlb.com/api/v1'
 
-export type PitcherBoxGame = { date: string; gamePk: number; ip: number; er: number; hr: number; bb: number; hbp: number; so: number }
+export type PitcherBoxGame = { date: string; gamePk: number; gs?: number; ip: number; r?: number; er: number; h?: number; bf?: number; hr: number; bb: number; hbp: number; so: number }
 // xera: our own straight-line map from xwOBA against to xERA, fitted across every pitcher with 150+ plate appearances that season
 // (Savant's expected-statistics file, stored in pitch_shape_pitcher_expected). n is the number of pitchers behind the fit. Null when the table has no usable rows.
 export type XeraFit = { slope: number; intercept: number; n: number }
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
     const pk = Number(s.game?.gamePk)
     if (!pk || !s.date) continue
     const st = s.stat ?? {}
-    games.push({ date: String(s.date), gamePk: pk, ip: ipToDecimal(st.inningsPitched), er: Number(st.earnedRuns ?? 0), hr: Number(st.homeRuns ?? 0), bb: Number(st.baseOnBalls ?? 0), hbp: Number(st.hitBatsmen ?? 0), so: Number(st.strikeOuts ?? 0) })
+    games.push({ date: String(s.date), gamePk: pk, gs: Number(st.gamesStarted ?? 0), ip: ipToDecimal(st.inningsPitched), r: Number(st.runs ?? st.earnedRuns ?? 0), er: Number(st.earnedRuns ?? 0), h: Number(st.hits ?? 0), bf: Number(st.battersFaced ?? 0), hr: Number(st.homeRuns ?? 0), bb: Number(st.baseOnBalls ?? 0), hbp: Number(st.hitBatsmen ?? 0), so: Number(st.strikeOuts ?? 0) })
   }
   games.sort((a, b) => a.date.localeCompare(b.date))
   const out: PitcherBox = { playerId, season, cFIP: tables?.cFIP ?? null, xera, games }

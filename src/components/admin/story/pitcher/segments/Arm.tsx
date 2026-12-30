@@ -19,6 +19,7 @@ export default function Arm({ d, localT, dur }: P) {
   const arm = d.arm
   if (!arm || arm.overall == null) return null
   const be = buildEndOf(dur, 0.5)
+  // Pitcher's view (from behind): RHP arm extends right (+1), LHP arm extends left (-1)
   const dir = d.pitcher.throws === 'L' ? -1 : 1
   const sweep = easeOutCubic(prog(localT, 0.1, be - 0.3))
   const deg = arm.overall * sweep

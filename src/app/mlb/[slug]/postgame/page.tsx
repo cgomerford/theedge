@@ -104,8 +104,8 @@ export default async function PostGamePage({ params, searchParams }: Props) {
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: `${away.team.name} vs ${home.team.name}`, path: `/mlb/${slug}` }, { name: 'Postgame report', path: `/mlb/${slug}/postgame` }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
-        <div style={{ maxWidth: 1800, margin: '0 auto', padding: '28px 32px 80px' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
+        <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '28px 32px 80px' }}>
           {isFinal ? (
             <>
               <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: '#FF5722' }}>Postgame</div>

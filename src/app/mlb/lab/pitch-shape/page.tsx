@@ -22,7 +22,7 @@ export default async function PitchShapePage({ searchParams }: { searchParams: P
   if (sp.ui !== 'classic') {
     const isPro = await isProViewer()
     return (
-      <div style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
         <RecordView kind="lab" refId="pitch-shape" label="Pitch Shape Lab" href="/mlb/lab/pitch-shape" />
         <SiteHeader variant="page" />
         <PitchShapeDashboard sp={sp} isPro={isPro} />
@@ -30,7 +30,7 @@ export default async function PitchShapePage({ searchParams }: { searchParams: P
     )
   }
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <RecordView kind="lab" refId="pitch-shape" label="Pitch Shape Lab" href="/mlb/lab/pitch-shape" />
       <SiteHeader variant="page" />
       <MLBSubNav />

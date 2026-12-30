@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Pause, Play } from 'lucide-react'
 import SpinBall, { SpinBallStyles, getPitchSpinMeta } from '@/components/home/SpinBall'
+import { C, SANS } from '@/components/team/ui'
 import { pitchColor, pitchLabel } from '@/lib/lab/pitch-meta'
 
 export type StaffMixRow = {
@@ -11,19 +12,6 @@ export type StaffMixRow = {
   name: string
   pct: number
 }
-
-const FONT = 'var(--font-redhat), system-ui, sans-serif'
-const CREAM = '#FAF8F3'
-const SURFACE = '#FFFFFF'
-const SAND = '#F3EFE6'
-const LINE = '#E7E2D8'
-const INK = '#231F1B'
-const BODY = '#5B5347'
-const MUTE = '#7B7266'
-const ORANGE = '#FF5722'
-const ORANGE_TEXT = '#C83B0E'
-const ORANGE_TINT = '#FFF2EC'
-const ORANGE_BORDER = '#FFD4C2'
 
 export default function StaffPitchMixCard({
   mix,
@@ -45,7 +33,7 @@ export default function StaffPitchMixCard({
     <section
       className="tm-panel"
       aria-label="Staff pitch mix and spin preview"
-      style={{ fontFamily: FONT, fontVariantNumeric: 'tabular-nums' }}
+      style={{ fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}
     >
       <SpinBallStyles />
       <style>{`
@@ -54,55 +42,56 @@ export default function StaffPitchMixCard({
           width: 100%;
           border: 1px solid transparent;
           background: transparent;
-          border-radius: 8px;
+          border-radius: 6px;
           padding: 6px 8px;
+          min-height: 36px;
           display: grid;
-          grid-template-columns: 24px 96px minmax(0, 1fr) 44px;
+          grid-template-columns: 22px 88px minmax(0, 1fr) 42px;
           align-items: center;
           gap: 8px;
           text-align: left;
           cursor: pointer;
-          font-family: ${FONT};
-          transition: background-color 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+          font-family: ${SANS};
+          transition: background-color 150ms ease, border-color 150ms ease;
         }
         .spm-row[aria-pressed="true"] {
-          background: ${ORANGE_TINT};
-          border-color: ${ORANGE_BORDER};
+          background: ${C.orangeTint};
+          border-color: ${C.orangeBorder};
         }
         .spm-pause {
           appearance: none;
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          min-height: 30px;
+          min-height: 32px;
           padding: 0 9px;
           border-radius: 6px;
-          border: 1px solid ${LINE};
-          background: ${SURFACE};
-          color: ${BODY};
-          font-family: ${FONT};
-          font-size: 11.5px;
-          font-weight: 800;
+          border: 1px solid ${C.lineStrong};
+          background: ${C.card};
+          color: ${C.body};
+          font-family: ${SANS};
+          font-size: 11px;
+          font-weight: 700;
           cursor: pointer;
-          transition: border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
-        }
-        .spm-pause:active {
-          transform: scale(0.97);
+          transition: border-color 150ms ease, color 150ms ease;
         }
         .spm-row:focus-visible,
         .spm-pause:focus-visible {
-          outline: 2px solid ${ORANGE};
+          outline: 2px solid ${C.orange};
           outline-offset: 1px;
         }
         @media (hover: hover) and (pointer: fine) {
           .spm-row:not([aria-pressed="true"]):hover {
-            background: ${CREAM};
-            border-color: ${LINE};
+            background: ${C.sand};
           }
           .spm-pause:hover {
-            border-color: ${ORANGE};
-            color: ${ORANGE_TEXT};
+            border-color: ${C.orangeBorder};
+            color: ${C.orangeText};
           }
+        }
+        @media (max-width: 899px) {
+          .spm-row { min-height: 44px; }
+          .spm-pause { min-height: 36px; }
         }
         @media (prefers-reduced-motion: reduce) {
           .spm-row,
@@ -113,8 +102,13 @@ export default function StaffPitchMixCard({
       `}</style>
 
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: INK }}>Staff pitch mix</h2>
-        <span style={{ fontSize: 12, fontWeight: 700, color: MUTE }}>
+        <div>
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.orangeText }}>
+            Arsenal mix
+          </div>
+          <h2 style={{ margin: '3px 0 0', fontSize: 16, fontWeight: 700, color: C.ink }}>Staff pitch mix</h2>
+        </div>
+        <span style={{ fontSize: 11.5, fontWeight: 600, color: C.mute }}>
           {mixPitches > 0 ? `${Math.round(mixPitches).toLocaleString('en-US')} pitches` : `${season}`}
         </span>
       </div>
@@ -122,22 +116,22 @@ export default function StaffPitchMixCard({
       {active && activeMeta && (
         <div
           style={{
-            marginTop: 14,
-            padding: '12px 14px',
-            borderRadius: 10,
-            background: CREAM,
-            border: `1px solid ${LINE}`,
+            marginTop: 12,
+            padding: '10px 12px',
+            borderRadius: 6,
+            background: C.cream,
+            border: `1px solid ${C.line}`,
             display: 'flex',
             alignItems: 'center',
-            gap: 14,
+            gap: 12,
           }}
         >
-          <SpinBall code={active.code} size={56} paused={paused} showAxis />
+          <SpinBall code={active.code} size={50} paused={paused} showAxis />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: INK }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: C.ink }}>
                 {pitchLabel(active.code)}
-                <span style={{ color: ORANGE_TEXT, marginLeft: 6 }}>{active.pct.toFixed(1)}%</span>
+                <span style={{ color: C.orangeText, marginLeft: 6, fontWeight: 800 }}>{active.pct.toFixed(1)}%</span>
               </span>
               <button
                 type="button"
@@ -149,11 +143,11 @@ export default function StaffPitchMixCard({
                 <span>{paused ? 'Play' : 'Pause'}</span>
               </button>
             </div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: BODY, marginTop: 3 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: C.body, marginTop: 2 }}>
               {activeMeta.spinLabel} · {activeMeta.axisClock}
             </div>
-            <div style={{ fontSize: 11.5, color: MUTE, marginTop: 2 }}>
-              ~{activeMeta.rpm.toLocaleString('en-US')} rpm MLB avg · click a pitch to inspect
+            <div style={{ fontSize: 11, color: C.mute, marginTop: 2 }}>
+              ~{activeMeta.rpm.toLocaleString('en-US')} rpm MLB avg · select pitch below
             </div>
           </div>
         </div>
@@ -162,17 +156,17 @@ export default function StaffPitchMixCard({
       {/* Stacked proportional usage bar */}
       <div
         aria-hidden="true"
-        style={{ display: 'flex', height: 9, borderRadius: 5, overflow: 'hidden', marginTop: 14, background: SAND }}
+        style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 12, background: C.sand }}
       >
         {mix.map(m => (
-          <span key={m.code} style={{ width: `${m.pct}%`, background: pitchColor(m.code) || ORANGE }} />
+          <span key={m.code} style={{ width: `${m.pct}%`, background: pitchColor(m.code) || C.orange }} />
         ))}
       </div>
 
       {/* Interactive pitch rows with live SpinBalls */}
-      <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
+      <div style={{ display: 'grid', gap: 2, marginTop: 10 }}>
         {mix.map(m => {
-          const col = pitchColor(m.code) || ORANGE
+          const col = pitchColor(m.code) || C.orange
           const width = Math.max(8, Math.round((m.pct / maxMixPct) * 100))
           const isSelected = active?.code === m.code
           return (
@@ -183,12 +177,12 @@ export default function StaffPitchMixCard({
               aria-pressed={isSelected}
               onClick={() => setSelectedCode(m.code)}
             >
-              <SpinBall code={m.code} size={22} paused={paused} />
+              <SpinBall code={m.code} size={20} paused={paused} />
               <span
                 style={{
-                  fontSize: 13,
-                  fontWeight: isSelected ? 800 : 700,
-                  color: isSelected ? ORANGE_TEXT : INK,
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? 800 : 600,
+                  color: isSelected ? C.orangeText : C.ink,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -196,10 +190,10 @@ export default function StaffPitchMixCard({
               >
                 {pitchLabel(m.code)}
               </span>
-              <span style={{ height: 8, borderRadius: 4, background: SAND, overflow: 'hidden', display: 'block' }}>
-                <span style={{ display: 'block', width: `${width}%`, height: '100%', background: col, borderRadius: 4 }} />
+              <span style={{ height: 6, borderRadius: 3, background: C.sand, overflow: 'hidden', display: 'block' }}>
+                <span style={{ display: 'block', width: `${width}%`, height: '100%', background: col, borderRadius: 3 }} />
               </span>
-              <span style={{ fontSize: 13, fontWeight: 800, color: BODY, textAlign: 'right' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: C.body, textAlign: 'right' }}>
                 {m.pct.toFixed(1)}%
               </span>
             </button>
@@ -207,14 +201,14 @@ export default function StaffPitchMixCard({
         })}
       </div>
 
-      <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.line}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <Link
           href={`/mlb/lab/pitch-shape${active ? `?type=${active.code}` : ''}`}
-          style={{ fontSize: 13.5, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}
+          style={{ fontSize: 12.5, fontWeight: 700, color: C.orangeText, textDecoration: 'none' }}
         >
           Open {active ? pitchLabel(active.code) : 'Pitch Shape'} map →
         </Link>
-        <Link href="/mlb/scout-reports" style={{ fontSize: 13, fontWeight: 700, color: BODY, textDecoration: 'none' }}>
+        <Link href="/mlb/scout-reports" style={{ fontSize: 12.5, fontWeight: 600, color: C.body, textDecoration: 'none' }}>
           Scout reports →
         </Link>
       </div>

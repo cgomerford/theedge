@@ -48,7 +48,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
     mainEntity: { '@type': 'Person', name: au.name, url, description: au.bio, jobTitle: au.role, worksFor: { '@type': 'Organization', name: 'x9Lab', url: SITE_URL }, ...(au.xUrl ? { sameAs: [au.xUrl] } : {}) },
   }
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'Articles', path: '/articles' }, { name: au.name, path: `/authors/${au.slug}` }]} />
       <SiteHeader variant="page" />

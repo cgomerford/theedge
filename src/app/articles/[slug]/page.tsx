@@ -366,14 +366,16 @@ export default async function ArticlePage({ params }: PageProps) {
 
       <style>{`
         .art-shell {
-          max-width: 1240px;
           width: 100%;
           box-sizing: border-box;
           margin: 0 auto;
           padding: 20px 16px 72px;
         }
-        @media (min-width: 900px) {
-          .art-shell { padding: 28px 32px 84px; }
+        @media (min-width: 640px) {
+          .art-shell { padding: 24px 24px 80px; }
+        }
+        @media (min-width: 1024px) {
+          .art-shell { padding: 24px 32px 88px; }
         }
         .article-layout {
           display: grid;
@@ -383,7 +385,13 @@ export default async function ArticlePage({ params }: PageProps) {
         }
         @media (min-width: 960px) {
           .article-layout {
-            grid-template-columns: minmax(0, 1fr) 320px;
+            grid-template-columns: minmax(0, 1fr) 340px;
+            gap: 24px;
+          }
+        }
+        @media (min-width: 1400px) {
+          .article-layout {
+            grid-template-columns: minmax(0, 1fr) 380px;
             gap: 28px;
           }
         }

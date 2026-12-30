@@ -25,6 +25,7 @@
 //     a client-side onError fallback, so headshotUrl() doesn't need one.
 
 import { HEADSHOT_FALLBACK_WIDTHS, snapHeadshotWidth } from '@/lib/headshot-width'
+import { espnHeadshotUrl } from '@/lib/espn-headshot'
 
 export const MLB_TEAMS: Record<number, { abbr: string; name: string }> = {
   108: { abbr: 'LAA', name: 'Los Angeles Angels' },
@@ -72,20 +73,20 @@ export function teamLogoUrl(teamId: number): string {
 }
 
 /**
- * Large headshot for floating-portrait layouts. The transparent "silo" cutout is gone — MLB's photo host now returns one generic image for every
- * player at that address (checked 2026-12-02) — so this is the standard photo on a plain background.
+ * Large headshot for floating-portrait layouts. Uses ESPN headshot first while MLB's photo host
+ * is dark during the lockout, falling back to MLB's CDN when no ESPN ID is mapped.
  */
 export function headshotCutoutUrl(playerId: number, widthPx = 640): string {
-  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(widthPx)},q_auto:best/v1/people/${playerId}/headshot/67/current`
+  return (
+    espnHeadshotUrl(playerId) ??
+    `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(widthPx)},q_auto:best/v1/people/${playerId}/headshot/67/current`
+  )
 }
 
 /**
  * Headshot URLs to try, best first, with NO generic blue-shield default:
- * During the lockout, mlb-photos returns a generic blue MLB shield for every player,
- * while mlb-images serves real cached player JPEGs at a subset of widths (most reliably
- * 120, 213, 180, 240, 96, 360, 640). Stepping through those widths on mlb-images recovers
- * real player portraits even when one edge width 404s, and lets PlayerHeadshot fall back
- * to a clean neutral silhouette if no photo exists anywhere. `minor` is kept so callers compile.
+ * Tries the ESPN headshot first (since MLB's photo host is dark during the lockout), then steps
+ * through cached widths on mlb-images before falling back to a neutral silhouette.
  */
 export function headshotChain(playerId: number, widthPx = 240, _minor = false): string[] {
   const first = snapHeadshotWidth(widthPx)
@@ -93,11 +94,16 @@ export function headshotChain(playerId: number, widthPx = 240, _minor = false): 
   for (const w of HEADSHOT_FALLBACK_WIDTHS) {
     if (!widths.includes(w)) widths.push(w)
   }
-  return widths.map(
+  const mlbUrls = widths.map(
     w => `https://img.mlbstatic.com/mlb-images/image/upload/w_${w},q_auto:best/v1/people/${playerId}/headshot/67/current`
   )
+  const espn = espnHeadshotUrl(playerId)
+  return espn ? [espn, ...mlbUrls] : mlbUrls
 }
 
 export function headshotUrl(playerId: number, widthPx = 40): string {
-  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(widthPx)},q_auto:best/v1/people/${playerId}/headshot/67/current`
+  return (
+    espnHeadshotUrl(playerId) ??
+    `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(widthPx)},q_auto:best/v1/people/${playerId}/headshot/67/current`
+  )
 }

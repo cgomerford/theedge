@@ -50,8 +50,9 @@ function Line({ ps }: { ps: RawPitch[] }) {
 }
 const LINE_HEAD = <><th>Faced</th><th>Whiff</th><th>Chase</th><th>xwOBA</th><th>BA</th><th>SLG</th><th>Hard-hit</th></>
 
-export default function BatterArsenal({ batterId }: { batterId: number }) {
-  const season = new Date().getFullYear()
+/** latest: the newest season with pitches, when the page knows it (January and February have none for the new year). */
+export default function BatterArsenal({ batterId, latest }: { batterId: number; latest?: number }) {
+  const season = latest ?? new Date().getFullYear()
   const [years, setYears] = useState(1)
   const [logs, setLogs] = useState<Record<number, PitcherPitchLog | null>>({})
   const [pitch, setPitch] = useState('ALL')

@@ -657,7 +657,7 @@ export default function FantasyDashboard({
   )
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-6 pb-16" style={{ maxWidth: 1800 }}>
+    <div className="w-full mx-auto px-4 md:px-6 pb-16" style={{ width: '100%', boxSizing: 'border-box' }}>
       {/* Hero */}
       <div className="py-5 border-b border-stone-900 mb-5">
         <div className="flex items-center justify-between gap-4 flex-wrap">

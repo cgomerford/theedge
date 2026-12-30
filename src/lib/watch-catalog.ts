@@ -29,9 +29,9 @@ const pitchPhrase = (pitch: string, fallback: string) => (pitch ? `his ${pitch}`
 export const SIGNALS: SignalDef[] = [
   { id: 'start_summary', role: 'pitcher', label: 'Every outing, summed up', pro: true, scopes: ['any_follow', 'player'], pitchable: false, param: null, by: 'After each outing',
     sentence: () => 'a line after each outing, with shape and location next to the season', blurb: 'His line, shape and location next to his season, after each outing.' },
-  { id: 'shape_drift', role: 'pitcher', label: 'Drifts off its shape', pro: true, scopes: ['any_follow', 'player'], pitchable: true, param: null, by: 'Past his avg line',
+  { id: 'shape_drift', role: 'pitcher', label: 'Drifts off its shape', pro: false, scopes: ['any_follow', 'player'], pitchable: true, param: null, by: 'Past his avg line',
     sentence: ({ pitch }) => `${pitchPhrase(pitch, 'a pitch')} drifts off its shape, past his avg line`, blurb: 'Past his season avg line, on 15 or more of that pitch.' },
-  { id: 'location', role: 'pitcher', label: 'Location goes looser or tighter', pro: true, scopes: ['any_follow', 'player'], pitchable: true, param: null, by: 'Past his usual range',
+  { id: 'location', role: 'pitcher', label: 'Location goes looser or tighter', pro: false, scopes: ['any_follow', 'player'], pitchable: true, param: null, by: 'Past his usual range',
     sentence: ({ pitch }) => `${pitchPhrase(pitch, 'a pitch')} is located looser or tighter, past his usual range`, blurb: 'Typical miss moves past his usual range in an outing.' },
   { id: 'new_pitch', role: 'pitcher', label: 'A new pitch, or a pitch dropped', pro: false, scopes: ['any_follow', 'player'], pitchable: false, param: null, by: 'Above 5% or below 2% of his mix',
     sentence: () => 'a pitch type goes above 5% or below 2% of his mix', blurb: 'A pitch type goes above 5% or below 2% of his mix.' },

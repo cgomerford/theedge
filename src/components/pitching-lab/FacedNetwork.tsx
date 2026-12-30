@@ -16,7 +16,7 @@
 // layer, so each is a real 44px tap target and nothing depends on hover.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Headshot } from '@/components/home/Logo'
+import { espnHeadshotUrl } from '@/lib/espn-headshot'
 import { C, SANS } from '@/components/team/ui'
 import { MIN_SAMPLE } from '@/lib/min-sample'
 import { MLB_TEAMS } from '@/lib/teams'
@@ -25,6 +25,12 @@ import { BEAD, METRIC_LABEL, TONE_COLOR, beadsOf, f3, fmtM, lineOf, mainClub, ma
 type Mode = 'club' | 'result' | 'side' | 'orbit'
 type Pt = { x: number; y: number }
 type Hub = Pt & { key: string; label: string; pa: number; teamId: number | null }
+/** The photo over the initials; with no photo the initials show. (MLB's host serves none during the lockout.) */
+function Face({ id, size }: { id: number; size: number }) {
+  const src = espnHeadshotUrl(id)
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img key={id} src={src} alt="" width={size} height={size} onError={e => { e.currentTarget.style.display = 'none' }} style={{ position: 'relative', width: size, height: size, borderRadius: '50%', objectFit: 'cover', objectPosition: 'top', background: C.card }} /> : null
+}
 const U = 1000, CX = 500, CY = 500
 // Surname for a label: skips suffixes, so "Ronald Acuña Jr." reads "Acuña", not "Jr.".
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i
@@ -320,7 +326,7 @@ export default function FacedNetwork({ opps, subjectId, subjectName, role, scope
             </svg>
 
             <div className="fn-node fn-me" style={{ left: '50%', top: '50%', width: pct(meU) }} aria-label={subjectName}>
-              <span className="fn-face big"><span className="fn-ini" style={{ fontSize: meU / kpx * 0.34 }}>{initials(subjectName)}</span><Headshot id={subjectId} name={subjectName} size={Math.round(meU / kpx)} /></span>
+              <span className="fn-face big"><span className="fn-ini" style={{ fontSize: meU / kpx * 0.34 }}>{initials(subjectName)}</span><Face id={subjectId} size={Math.round(meU / kpx)} /></span>
               <span className="fn-lab2 strong">{last(subjectName)}</span>
             </div>
 
@@ -340,7 +346,7 @@ export default function FacedNetwork({ opps, subjectId, subjectName, role, scope
                 <button key={`o${o.id}`} data-k={`o${o.id}`} type="button" className={`fn-node fn-opp${on ? ' on' : ''}${lit(o) ? '' : ' dim'}`} style={{ left: pct(p.x), top: pct(p.y), width: pct(f) }}
                   onClick={e => { e.stopPropagation(); setSel(on ? null : { kind: 'opp', id: o.id }) }}
                   aria-label={`${o.name}: ${o.line.pa} plate appearances, ${METRIC_LABEL[m]} ${fmtM(m, valueOf(o.line, m))}`}>
-                  <span className="fn-face" style={{ borderColor: TONE_COLOR[t] }}><span className="fn-ini" style={{ fontSize: px * 0.36 }}>{initials(o.name)}</span><Headshot id={o.id} name={o.name} size={px} /></span>
+                  <span className="fn-face" style={{ borderColor: TONE_COLOR[t] }}><span className="fn-ini" style={{ fontSize: px * 0.36 }}>{initials(o.name)}</span><Face id={o.id} size={px} /></span>
                   {(labelled(oi) || on) && <span className="fn-lab2" style={{ fontSize: fs }}>{last(o.name)} <i>{o.line.pa}</i></span>}
                 </button>
               )

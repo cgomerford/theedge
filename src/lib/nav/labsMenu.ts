@@ -12,7 +12,7 @@
 // Every href is clickable, including 'soon' items — they must resolve to a stub page,
 // never a dead link. Stub routes for the 'soon' items still need to be created.
 
-import { COMING_SOON_LABS, HIDDEN_PITCHING_TABS, PRERELEASE_HIDDEN } from '@/lib/release-flags'
+import { COMING_SOON_LABS, HIDDEN_PITCHING_TABS } from '@/lib/release-flags'
 
 export type LabStatus = 'live' | 'new' | 'soon'
 /** which header menu a lab sits under: Pitching Tools, Batting Tools or Team Centric Tools */
@@ -42,12 +42,19 @@ const ALL_LABS: LabsMenuItem[] = [
   {
     label: 'Pitching Lab', group: 'pitching', href: '/mlb/lab/pitching-lab', status: 'live',
     question: 'How does he get hitters out?', opener: 'Choose any pitcher: what he throws, where he throws it, how each pitch moves and what he does in each count. Every number shows its sample.',
-    tabs: ['Overview', 'Arsenal', 'Location Lab', 'Hot Zone Overlay', 'Shape', 'Sequencing', 'H2H', 'Trends'],
+    tabs: ['Overview', 'Statcast', 'Arsenal', 'Shape', 'Career', 'Location Lab', 'AB Setup', 'Sequencing', 'H2H', 'Similar pitchers', 'Trends'],
   },
   {
     label: 'Batting Lab', group: 'batting', href: '/mlb/lab/batting-lab', status: 'live',
     question: 'What does he do best at the plate?', opener: 'Choose any hitter: which pitches and which parts of the zone he hits hard, when he swings, and how pitchers have worked him.',
     tabs: ['Overview', 'Vs Arsenal', 'Location Lab', 'Hot Zone Overlay', 'Sequencing', 'Trends', 'H2H'],
+  },
+  {
+    label: 'Defense Lab', group: 'team', href: '/mlb/lab/defense-lab', status: 'new', art: 'field',
+    question: 'How does a club prevent runs on balls in play and on the bases?',
+    opener: 'Compare all 30 clubs by OAA and DRS, inspect on-field directional range, evaluate catcher framing, pop time and exchange, and map satellite Send or Hold zones by exit velocity.',
+    tabs: ['Team Defense', 'Range Compass', 'Catcher Defense', 'Send or Hold'],
+    blurb: 'Defensive run-prevention studio: 30-club OAA & DRS, on-field directional range, catcher framing & pop time, and exit-velocity satellite Send or Hold.',
   },
   {
     label: 'Spray Lab', group: 'batting', href: '/mlb/lab/spray', status: 'new',
@@ -117,9 +124,11 @@ const ALL_LABS: LabsMenuItem[] = [
   },
 ]
 
-// On the live site, labs held back for now (src/lib/release-flags.ts) read "Coming soon", and the Pitching Lab's hidden tabs leave its tab list.
+// Labs held back for now (src/lib/release-flags.ts) read "Coming soon", and the Pitching Lab's hidden tabs leave its tab list. Localhost shows the same
+// menu as the live site, so it is clear what is left to finish (George, 2026-12-26); there, the pages behind those links still open in full.
+const SHOW_ALL = process.env.NEXT_PUBLIC_SHOW_PRERELEASE === '1'
 const HIDDEN_TAB_LABELS = new Set(HIDDEN_PITCHING_TABS.map(s => ({ shape: 'Shape', similar: 'Similar pitchers', levels: 'Levels' } as Record<string, string>)[s]))
-export const LABS_MENU: LabsMenuItem[] = !PRERELEASE_HIDDEN ? ALL_LABS : ALL_LABS.map(i =>
+export const LABS_MENU: LabsMenuItem[] = SHOW_ALL ? ALL_LABS : ALL_LABS.map(i =>
   COMING_SOON_LABS.includes(i.href) ? { ...i, status: 'soon' as const, badge: 'Coming soon' }
   : i.href === '/mlb/lab/pitching-lab' && i.tabs ? { ...i, tabs: i.tabs.filter(t => !HIDDEN_TAB_LABELS.has(t)) } : i)
 

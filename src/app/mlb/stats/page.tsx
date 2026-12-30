@@ -1,17 +1,18 @@
-// /mlb/stats: MLB Leaderboards Command Desk (Batting, Pitching, Statcast, Advanced).
-// Mirrors the elevated 1800px x9Lab Command Header used on /mlb and /mlb/teams/[slug],
-// adds a Top-3 Spotlight Podium with hover/tap Follow conversion hooks, and uses a
-// clean Batters/Pitchers switcher on Statcast & Advanced tabs to eliminate scroll walls.
+// /mlb/stats: Full-width MLB Leaderboards Command Desk (Batting, Pitching, Statcast, Advanced).
+// Aligned to the rebuilt Apple-white Lab shell: 176px left vertical section rail, dual-tint
+// orange/blue ambient header, Top-3 Spotlight Podium, and 5 alternative views of the leaders
+// (Table, Cards, Distribution, By Club, and Chart Studio).
 
 import { Suspense } from 'react'
 import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
-import Tabs from '@/components/ui/Tabs'
 import PlayerSearch from '@/components/PlayerSearch'
 import LeaderboardTable from '@/components/stats/LeaderboardTable'
 import StatsFilters from '@/components/stats/StatsFilters'
 import { StatsGroupSwitcher, StatsSpotlightPodium, type PodiumEntry } from '@/components/stats/StatsSpotlightPodium'
-import { isSignedIn } from '@/lib/require-signup'
+import { C, DISPLAY, SANS } from '@/components/team/ui'
+import { getCurrentSubscriber } from '@/lib/auth'
+import { getPlayerFollows } from '@/lib/follows'
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema, DatasetSchema, ItemListSchema } from '@/components/StructuredData'
 import { labPath } from '@/lib/player-slug'
@@ -33,7 +34,7 @@ import {
 
 export const metadata = pageMeta({
   title: 'MLB Stats & Leaderboards',
-  description: 'MLB leaderboards for batting, pitching, Statcast and advanced rates with sample-size qualification rules, percentiles, chart mode and multi-year comparisons.',
+  description: 'MLB leaderboards for batting, pitching, Statcast and advanced rates with sample-size qualification rules, percentiles, visual views, and multi-year comparisons.',
   path: '/mlb/stats',
 })
 
@@ -42,12 +43,12 @@ const TABS = [
   { id: 'pitching', label: 'Pitching' },
   { id: 'statcast', label: 'Statcast' },
   { id: 'advanced', label: 'Advanced' },
-]
+] as const
 
 function fmtStat(v: number | null, c: Board['cols'][number]): string {
-  if (v == null) return '—'
+  if (v == null) return '-'
   const body = c.digits === 3 ? Math.abs(v).toFixed(3).replace(/^0/, '') : Math.abs(v).toFixed(c.digits ?? 0)
-  const sign = c.signed ? (v > 0 ? '+' : v < 0 ? '−' : '') : v < 0 ? '−' : ''
+  const sign = c.signed ? (v > 0 ? '+' : v < 0 ? '-' : '') : v < 0 ? '-' : ''
   return sign + body + (c.pct ? '%' : '')
 }
 
@@ -81,6 +82,7 @@ function BoardCard({
   b,
   qualifiable,
   signedIn,
+  followedIds,
   name,
   group,
   ctx,
@@ -91,6 +93,7 @@ function BoardCard({
   b: Board
   qualifiable: boolean
   signedIn: boolean
+  followedIds: number[]
   name: string
   group?: 'batting' | 'pitching'
   ctx?: StatsCtx
@@ -109,14 +112,15 @@ function BoardCard({
         qualifiedCount={qualifiedCount}
         totalCount={b.rows.length}
         minText={b.minText}
+        initialFollowedIds={followedIds}
       />
       <div
         style={{
-          background: '#FFFFFF',
-          border: '1px solid #E7E2D8',
-          borderRadius: 12,
+          background: C.card,
+          border: `1px solid ${C.line}`,
+          borderRadius: 6,
           padding: '16px 18px 20px',
-          boxShadow: '0 6px 22px rgba(92, 68, 42, 0.04)',
+          boxShadow: '0 1px 2px rgba(35, 31, 27, 0.03)',
           minWidth: 0,
           maxWidth: '100%',
           boxSizing: 'border-box',
@@ -127,6 +131,7 @@ function BoardCard({
           ctx={ctx}
           seasons={seasons}
           signedIn={signedIn}
+          initialFollowedIds={followedIds}
           exportName={name}
           moreCols={b.moreCols}
           rows={b.rows}
@@ -161,13 +166,24 @@ export default async function MLBStatsPage({
   const ctx: StatsCtx = { season, sportId, gameType }
   const mlbRegular = sportId === 1 && gameType === 'R'
   const name = `x9lab-${tab}-${season}-${sportId === 1 ? 'mlb' : 'milb' + sportId}-${gameType}`
-  const signedIn = await isSignedIn()
+  const sub = await getCurrentSubscriber()
+  const signedIn = sub !== null
+  const followedIds = sub ? (await getPlayerFollows(sub.id)).map(f => f.player_id) : []
+
+  const tabHref = (nextTab: string) => {
+    const q = new URLSearchParams()
+    if (nextTab !== 'batting') q.set('tab', nextTab)
+    if (season !== thisYear) q.set('season', String(season))
+    if (sportId !== 1) q.set('level', String(sportId))
+    if (gameType !== 'R') q.set('type', gameType)
+    const qs = q.toString()
+    return qs ? `/mlb/stats?${qs}` : '/mlb/stats'
+  }
 
   let body: React.ReactNode = null
-  // the board whose first rows go into the page's ItemList JSON-LD (the rows a visitor can see without an account): batting and pitching list their own board, Statcast and Advanced list batters
   let listed: { b: Board; kind: 'batting' | 'pitching'; n: number } | null = null
   const only = (what: string) => (
-    <div style={{ background: '#FFFFFF', border: '1px solid #E7E2D8', borderRadius: 12, padding: 20, fontSize: 14.5, color: '#5B5347' }}>
+    <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 6, padding: 20, fontSize: 14, color: C.body }}>
       {what} is MLB regular-season data only. Switch Level to MLB and Games to Regular season to view it. Selected: <b>{ctxLabel(ctx)}</b>.
     </div>
   )
@@ -180,6 +196,7 @@ export default async function MLBStatsPage({
         b={b}
         qualifiable
         signedIn={signedIn}
+        followedIds={followedIds}
         name={name}
         group="batting"
         ctx={ctx}
@@ -187,7 +204,7 @@ export default async function MLBStatsPage({
         gateSource="stats_batting_gate"
       />
     ) : (
-      <div style={{ background: '#FFFFFF', border: '1px solid #E7E2D8', borderRadius: 12, padding: 20, color: '#7B7266' }}>
+      <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 6, padding: 20, color: C.mute }}>
         No batting stats loaded for {ctxLabel(ctx)}.
       </div>
     )
@@ -199,6 +216,7 @@ export default async function MLBStatsPage({
         b={b}
         qualifiable
         signedIn={signedIn}
+        followedIds={followedIds}
         name={name}
         group="pitching"
         ctx={ctx}
@@ -206,7 +224,7 @@ export default async function MLBStatsPage({
         gateSource="stats_pitching_gate"
       />
     ) : (
-      <div style={{ background: '#FFFFFF', border: '1px solid #E7E2D8', borderRadius: 12, padding: 20, color: '#7B7266' }}>
+      <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 6, padding: 20, color: C.mute }}>
         No pitching stats loaded for {ctxLabel(ctx)}.
       </div>
     )
@@ -224,6 +242,7 @@ export default async function MLBStatsPage({
             b={bat}
             qualifiable={false}
             signedIn={signedIn}
+            followedIds={followedIds}
             name={`${name}-batters`}
             freeRowLimit={signedIn ? undefined : 5}
             gateTitle="Unlock full Statcast Batters (xwOBA, Barrel%, Exit Velocity)"
@@ -235,6 +254,7 @@ export default async function MLBStatsPage({
             b={pit}
             qualifiable={false}
             signedIn={signedIn}
+            followedIds={followedIds}
             name={`${name}-pitchers`}
             freeRowLimit={signedIn ? undefined : 5}
             gateTitle="Unlock full Statcast Pitchers (xERA, Whiff%, Chase%)"
@@ -256,6 +276,7 @@ export default async function MLBStatsPage({
             b={bat}
             qualifiable
             signedIn={signedIn}
+            followedIds={followedIds}
             name={`${name}-batters`}
             freeRowLimit={signedIn ? undefined : 5}
             gateTitle="Unlock full Advanced Batting Rates (ISO, BB%, K%, BABIP)"
@@ -267,6 +288,7 @@ export default async function MLBStatsPage({
             b={pit}
             qualifiable
             signedIn={signedIn}
+            followedIds={followedIds}
             name={`${name}-pitchers`}
             freeRowLimit={signedIn ? undefined : 5}
             gateTitle="Unlock full Advanced Pitching Rates (FIP, K%, BB%, K-BB%)"
@@ -278,11 +300,12 @@ export default async function MLBStatsPage({
     )
   }
 
-  // JSON-LD for the board on screen: a Dataset naming it, and an ItemList of its first rows in the board's own sort order (each links to that player's lab page)
   const tabLabel = TABS.find(t => t.id === tab)?.label ?? 'Batting'
   const listRows: BoardRow[] = listed
-    ? [...listed.b.rows].filter(r => r.v[listed!.b.sortKey] != null)
-        .sort((x, y) => ((x.v[listed!.b.sortKey] as number) - (y.v[listed!.b.sortKey] as number)) * (listed!.b.sortAsc ? 1 : -1)).slice(0, listed.n)
+    ? [...listed.b.rows]
+        .filter(r => r.v[listed!.b.sortKey] != null)
+        .sort((x, y) => ((x.v[listed!.b.sortKey] as number) - (y.v[listed!.b.sortKey] as number)) * (listed!.b.sortAsc ? 1 : -1))
+        .slice(0, listed.n)
     : []
   const dataLd = (
     <>
@@ -300,20 +323,10 @@ export default async function MLBStatsPage({
     </>
   )
 
-  // one list feeds both the BreadcrumbList JSON-LD and the visible trail, so they cannot disagree
   const crumbs = [{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Stats', path: '/mlb/stats' }]
 
-  const displayTabs = signedIn
-    ? TABS
-    : [
-        { id: 'batting', label: 'Batting' },
-        { id: 'pitching', label: 'Pitching' },
-        { id: 'statcast', label: 'Statcast · Free' },
-        { id: 'advanced', label: 'Advanced · Free' },
-      ]
-
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B', overflowX: 'clip', fontFamily: 'var(--font-redhat), system-ui, sans-serif' }}>
+    <main style={{ minHeight: '100vh', background: C.cream, color: C.ink, overflowX: 'clip', fontFamily: SANS }}>
       <BreadcrumbSchema items={crumbs} />
       {dataLd}
       <SiteHeader variant="page" />
@@ -322,23 +335,24 @@ export default async function MLBStatsPage({
       <div className="st-shell">
         <style>{`
           .st-shell {
-            max-width: 1800px;
             width: 100%;
             box-sizing: border-box;
             margin: 0 auto;
-            padding: 18px 16px 80px;
+            padding: 16px 16px 72px;
+            font-variant-numeric: tabular-nums;
           }
-          .st-header-card {
-            background: #FFFFFF;
-            border: 1px solid #E7E2D8;
-            border-radius: 12px;
-            box-shadow: 0 8px 28px rgba(92, 68, 42, 0.06);
+          .st-shell * { box-sizing: border-box; }
+          .st-head {
+            background: ${C.card};
+            border: 1px solid ${C.line};
+            border-top: 2px solid ${C.orange};
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
             overflow: hidden;
-            margin-bottom: 18px;
           }
-          .st-header-top {
-            padding: 20px 22px 18px;
-            background: linear-gradient(105deg, rgba(250, 248, 243, 0.96) 0%, rgba(255, 255, 255, 0.98) 55%, rgba(255, 242, 236, 0.55) 100%);
+          .st-head-top {
+            padding: 20px 20px 18px;
+            background: linear-gradient(105deg, color-mix(in srgb, ${C.orangeTint} 60%, ${C.card}) 0%, ${C.card} 52%, color-mix(in srgb, ${C.blueTint} 52%, ${C.card}) 100%);
             display: flex;
             flex-direction: column;
             gap: 14px;
@@ -346,7 +360,7 @@ export default async function MLBStatsPage({
           .st-row {
             display: flex;
             flex-wrap: wrap;
-            align-items: center;
+            align-items: flex-end;
             justify-content: space-between;
             gap: 14px 20px;
           }
@@ -357,43 +371,135 @@ export default async function MLBStatsPage({
           }
           .st-search > div { max-width: none !important; margin: 0 !important; }
           .st-search input {
-            height: 38px !important;
-            border: 1px solid #D6CFC2 !important;
-            border-radius: 7px !important;
+            height: 44px !important;
+            border: 1px solid ${C.lineStrong} !important;
+            border-radius: 6px !important;
             font-size: 13.5px !important;
-            background: #FFFFFF !important;
+            background: ${C.card} !important;
           }
-          .st-tabs {
-            padding: 0 20px;
-            border-top: 1px solid #E7E2D8;
-            background: #FFFFFF;
+          .st-filter-strip {
+            padding: 12px 20px;
+            border-top: 1px solid ${C.lineStrong};
+            background: color-mix(in srgb, ${C.blueTint} 26%, ${C.card});
           }
-          .st-tabs .x9-tabs {
-            background: #FFFFFF;
-            border-bottom: 0;
+          .st-desk {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
           }
-          @media (min-width: 1024px) {
-            .st-shell { padding: 20px 28px 84px; }
+          .st-desk > * { min-width: 0; max-width: 100%; }
+          .st-nav {
+            background: ${C.card};
+            border: 1px solid ${C.line};
+            border-radius: 6px;
+            padding: 8px;
+            min-width: 0;
+            box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
           }
-          @media (max-width: 720px) {
-            .st-header-top { padding: 15px; }
+          .st-nav h2 {
+            margin: 12px 8px 4px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: ${C.orangeText};
+          }
+          .st-nav > div:nth-child(2) h2 { color: ${C.blueText}; }
+          .st-nav > div:first-child h2 { margin-top: 4px; }
+          .st-nav a,
+          .st-nav span.st-disabled {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            min-height: 36px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 13px;
+            font-weight: 600;
+            color: ${C.ink};
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background 150ms ease, transform 100ms ease-out;
+          }
+          .st-nav span.st-disabled {
+            color: ${C.faint};
+            opacity: 0.6;
+            cursor: not-allowed;
+          }
+          .st-nav a:hover { background: ${C.sand}; }
+          .st-nav a:active { transform: scale(0.985); }
+          .st-nav a[aria-current="page"] {
+            background: ${C.orangeTint};
+            border-color: ${C.orangeBorder};
+            color: ${C.orangeText};
+            font-weight: 800;
+          }
+          .st-ask-btn {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 6px;
+            border: 1px solid ${C.orangeBorder};
+            background: ${C.orangeTint};
+            color: ${C.orangeText};
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background 150ms ease, color 150ms ease, transform 100ms ease-out;
+          }
+          .st-ask-btn:hover { background: ${C.orange}; border-color: ${C.orange}; color: #FFFFFF; }
+          .st-ask-btn:active { transform: scale(0.98); }
+          @media (prefers-reduced-motion: reduce) {
+            .st-nav a, .st-ask-btn { transition: none; transform: none; }
+          }
+          @media (max-width: 899px) {
+            .st-nav {
+              display: flex;
+              overflow-x: auto;
+              gap: 4px;
+              scroll-snap-type: x proximity;
+              scrollbar-width: none;
+            }
+            .st-nav::-webkit-scrollbar { display: none; }
+            .st-nav > div { display: flex; gap: 4px; flex: 0 0 auto; }
+            .st-nav h2 { display: none; }
+            .st-nav a { min-height: 44px; padding: 0 12px; scroll-snap-align: start; }
             .st-search { max-width: none; }
+          }
+          @media (min-width: 640px) {
+            .st-shell { padding: 20px 24px 88px; }
+            .st-head-top { padding: 22px 24px 18px; }
+            .st-filter-strip { padding: 12px 24px; }
+          }
+          @media (min-width: 900px) {
+            .st-desk { grid-template-columns: 176px minmax(0, 1fr); gap: 16px; }
+            .st-nav { position: sticky; top: 76px; }
+          }
+          @media (min-width: 1360px) {
+            .st-shell { padding: 24px 32px 96px; }
+            .st-desk { gap: 20px; }
           }
         `}</style>
 
-        {/* Elevated Command Header */}
-        <header className="st-header-card">
-          <div className="st-header-top">
+        {/* Full-Width Apple-White Command Header */}
+        <header className="st-head">
+          <div className="st-head-top">
             <div className="st-row">
               <div>
-                <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#C83B0E' }}>
+                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.orangeText }}>
                   MLB Leaderboards · {ctxLabel(ctx)}
                 </div>
-                <h1 style={{ margin: '2px 0 0', fontSize: 'clamp(24px, 2.8vw, 36px)', fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.08, color: '#231F1B' }}>
+                <h1 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 'clamp(28px, 3.2vw, 38px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.05, color: C.ink }}>
                   Stats &amp; Leaderboards
                 </h1>
-                <p style={{ margin: '8px 0 0', maxWidth: 760, fontSize: 14, lineHeight: 1.5, color: '#5B5347' }}>
-                  MLB batting, pitching, Statcast and advanced leaderboards for any season and level, with qualification rules, league percentiles and the sample size beside every figure. Pitch-shape metrics and a stacked-filter search let you combine conditions to find the plate appearances behind a trend.
+                <p style={{ margin: '6px 0 0', maxWidth: 820, fontSize: 13.5, lineHeight: 1.5, color: C.body }}>
+                  Batting, pitching, Statcast, and advanced leaderboards with qualification rules, MLB percentiles, and five views (table, player cards, league distribution, club breakdown, and chart studio).
                 </p>
               </div>
 
@@ -401,48 +507,72 @@ export default async function MLBStatsPage({
                 <div className="st-search">
                   <PlayerSearch header sport="MLB" labLinks placeholder="Jump to any player…" />
                 </div>
-                <Link
-                  href="/mlb/ask"
+                <span
+                  aria-disabled="true"
+                  title="Connecting GCP AI engine"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    minHeight: 38,
-                    padding: '0 13px',
-                    borderRadius: 7,
-                    border: '1px solid #FFD4C2',
-                    background: '#FFF2EC',
-                    color: '#C83B0E',
-                    fontSize: 12.5,
-                    fontWeight: 800,
-                    textDecoration: 'none',
+                    gap: 6,
+                    minHeight: 44,
+                    padding: '0 14px',
+                    borderRadius: 6,
+                    border: `1px solid ${C.line}`,
+                    background: C.sand,
+                    color: C.faint,
+                    fontSize: 13,
+                    fontWeight: 700,
                     whiteSpace: 'nowrap',
+                    opacity: 0.65,
+                    cursor: 'not-allowed',
+                    userSelect: 'none',
                   }}
                 >
-                  Ask the Stats →
-                </Link>
+                  Ask the Stats · Soon
+                </span>
               </div>
-            </div>
-
-            <div style={{ paddingTop: 12, borderTop: '1px solid #E7E2D8' }}>
-              <Suspense fallback={null}>
-                <StatsFilters
-                  seasons={Array.from({ length: thisYear - 1989 }, (_, i) => thisYear - i)}
-                  levels={LEVELS}
-                  types={GAME_TYPES}
-                />
-              </Suspense>
             </div>
           </div>
 
-          <div className="st-tabs">
+          <div className="st-filter-strip">
             <Suspense fallback={null}>
-              <Tabs label="Stats sections" defaultTab="batting" tabs={displayTabs} sticky={false} />
+              <StatsFilters
+                seasons={Array.from({ length: thisYear - 1989 }, (_, i) => thisYear - i)}
+                levels={LEVELS}
+                types={GAME_TYPES}
+              />
             </Suspense>
           </div>
         </header>
 
-        {/* Leaderboard Stage */}
-        <div>{body}</div>
+        {/* 2-Zone Lab Workspace: 176px left rail + full-width fluid leaderboard stage */}
+        <div className="st-desk">
+          <nav className="st-nav" aria-label="Leaderboard sections">
+            <div>
+              <h2>Leaderboards</h2>
+              {TABS.map(t => (
+                <Link key={t.id} href={tabHref(t.id)} scroll={false} aria-current={tab === t.id ? 'page' : undefined}>
+                  <span>{t.label}</span>
+                  {!signedIn && (t.id === 'statcast' || t.id === 'advanced') && (
+                    <span style={{ fontSize: 9.5, fontWeight: 800, color: C.mute, textTransform: 'uppercase' }}>Free</span>
+                  )}
+                </Link>
+              ))}
+            </div>
+            <div>
+              <h2>Labs &amp; League</h2>
+              <span className="st-disabled" aria-disabled="true" title="Connecting GCP AI engine">
+                <span>Ask the Stats</span>
+                <span style={{ fontSize: 9.5, fontWeight: 800, textTransform: 'uppercase' }}>Soon</span>
+              </span>
+              <Link href="/mlb/lab/pitch-shape">Pitch Shape Lab</Link>
+              <Link href="/mlb">MLB overview</Link>
+              <Link href="/mlb/scores">Scores</Link>
+            </div>
+          </nav>
+
+          <div style={{ minWidth: 0 }}>{body}</div>
+        </div>
       </div>
     </main>
   )

@@ -38,7 +38,7 @@ export async function recentGames(pitcherId: number): Promise<ActionResult<{ dat
 
 export async function gamePitches(pitcherId: number, gamePk: number): Promise<ActionResult<PitchRow[]>> {
   if (blocked()) return { ok: false, error: 'Local use only.' }
-  const cols = 'game_pk, at_bat_number, pitch_number, inning, pitch_type, release_speed, release_spin_rate, pfx_x, pfx_z, release_extension, arm_angle, plate_x, plate_z, sz_top, sz_bot, balls, strikes, description, stand, p_throws'
+  const cols = 'game_pk, at_bat_number, pitch_number, inning, batter_id, pitch_type, release_speed, release_spin_rate, pfx_x, pfx_z, release_extension, arm_angle, release_pos_x, release_pos_y, release_pos_z, vx0, vy0, vz0, ax, ay, az, plate_x, plate_z, sz_top, sz_bot, zone, balls, strikes, description, stand, p_throws'
   const q = (c: string) => createAdminClient().from('pitch_events').select(c).eq('pitcher_id', Number(pitcherId)).eq('game_pk', Number(gamePk)).order('at_bat_number').order('pitch_number').limit(400)
   let res = await q(`${cols}, play_id`)
   if (res.error && /play_id/i.test(res.error.message)) res = await q(cols)  // before the watch migration the column does not exist
@@ -46,9 +46,13 @@ export async function gamePitches(pitcherId: number, gamePk: number): Promise<Ac
   const rows = ((res.data ?? []) as unknown as Record<string, unknown>[]).map((r): PitchRow => {
     const left = r.p_throws === 'L', px = num(r.pfx_x), pz = num(r.pfx_z)
     return {
-      game_pk: Number(r.game_pk), at_bat_number: Number(r.at_bat_number), pitch_number: Number(r.pitch_number), inning: num(r.inning), pitch_type: (r.pitch_type as string) ?? null,
+      game_pk: Number(r.game_pk), at_bat_number: Number(r.at_bat_number), pitch_number: Number(r.pitch_number), inning: num(r.inning), batter_id: num(r.batter_id),
+      pitch_type: (r.pitch_type as string) ?? null,
       release_speed: num(r.release_speed), release_spin_rate: num(r.release_spin_rate), ivb: pz == null ? null : Math.round(pz * 120) / 10, hb: px == null ? null : Math.round((left ? px : -px) * 120) / 10,
-      extension: num(r.release_extension), arm_angle: num(r.arm_angle), plate_x: num(r.plate_x), plate_z: num(r.plate_z), sz_top: num(r.sz_top), sz_bot: num(r.sz_bot),
+      extension: num(r.release_extension), arm_angle: num(r.arm_angle),
+      release_pos_x: num(r.release_pos_x), release_pos_y: num(r.release_pos_y), release_pos_z: num(r.release_pos_z),
+      vx0: num(r.vx0), vy0: num(r.vy0), vz0: num(r.vz0), ax: num(r.ax), ay: num(r.ay), az: num(r.az),
+      plate_x: num(r.plate_x), plate_z: num(r.plate_z), sz_top: num(r.sz_top), sz_bot: num(r.sz_bot), zone: num(r.zone),
       balls: num(r.balls), strikes: num(r.strikes), description: (r.description as string) ?? null, stand: (r.stand as string) ?? null, p_throws: (r.p_throws as string) ?? null, play_id: (r.play_id as string) ?? null,
     }
   }).filter(r => r.pitch_type)

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<!--
+  mockups/event-explorer.html  (2026-12-18, awaiting George's approval)
+  Mockup of the pitch rail + start offset + A/B compare added to the existing local-only /admin/video-analysis workspace.
+  Rows are REAL: Cloud SQL statcast_pitches, pitcher 669373 (Tarik Skubal), 2026-10-11, LAD @ MIL, bottom 1st. Names from MLB Stats API.
+  IVB / HB are blank on purpose: statcast_pitches does not store pfx_x / pfx_z yet (schema step 2). Video is a placeholder box: no MLB clip is embedded in a mockup.
+  Theme: cream brand (George, 2026-12-18). One font: Red Hat Display.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event Explorer: mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream:#FAF8F3; --card:#FFFFFF; --sand:#F5F2EB; --soft:#F4F1EA; --line:#ECE8E0; --lineStrong:#E2DDD3;
+    --ink:#231F1B; --body:#5B5347; --mute:#7B7266; --faint:#9A9083;
+    --orange:#FF5722; --orangeText:#C83B0E; --orangeTint:#FFF4EF; --orangeBorder:#F2D8CC;
+    --blue:#3F7CC4; --blueText:#245A99; --blueTint:#EAF2FB; --stone:#B5AC9D;
+    --good:#1D9E75; --goodText:#137959; --goodTint:#E3F4EC; --bad:#D4533B; --badText:#9E3119; --badTint:#FBEAE4;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:'Red Hat Display', system-ui, sans-serif; background:var(--cream); color:var(--ink); font-variant-numeric:tabular-nums; }
+  .note { max-width:1800px; margin:16px auto 0; padding:0 32px; font-size:12px; color:var(--body); line-height:1.5; }
+  .note b { color:var(--ink); }
+  code { font-family:inherit; font-weight:700; }
+  /* the 16:9 capture frame OBS records */
+  .frame { width:min(100vw - 64px, 1800px); aspect-ratio:16/9; margin:16px auto 32px; display:grid; grid-template-columns:320px 1fr; border:1px solid var(--line); border-radius:6px; background:var(--cream); overflow:hidden; }
+  .rail { background:var(--card); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  .rail-head { padding:16px; border-bottom:1px solid var(--line); }
+  .kicker { font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--orange); }
+  .rail-title { font-size:18px; font-weight:700; margin-top:4px; }
+  .filters { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .filters .full { grid-column:1 / -1; }
+  .f label { display:block; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin-bottom:4px; }
+  .f select, .f input { width:100%; font:inherit; font-size:12px; font-weight:600; color:var(--ink); background:var(--sand); border:1px solid var(--lineStrong); border-radius:6px; padding:8px; }
+  .count-line { display:flex; justify-content:space-between; font-size:12px; color:var(--mute); margin-top:12px; }
+  .list { overflow-y:auto; padding:8px; display:flex; flex-direction:column; gap:8px; min-height:0; flex:1; }
+  .pc { border:1px solid var(--line); border-radius:6px; padding:8px 12px; cursor:pointer; background:var(--card); position:relative; }
+  .pc:hover { background:var(--soft); }
+  .pc.sel { border-color:var(--orange); background:var(--orangeTint); }
+  .pc .r1 { display:flex; justify-content:space-between; font-size:10px; color:var(--faint); font-weight:600; }
+  .pc .r2 { display:flex; align-items:baseline; gap:8px; margin-top:4px; }
+  .pt { font-size:12px; font-weight:800; padding:2px 6px; border-radius:6px; background:var(--sand); color:var(--ink); }
+  .velo { font-size:16px; font-weight:800; }
+  .velo small { font-size:10px; font-weight:600; color:var(--mute); }
+  .mv { font-size:12px; color:var(--faint); margin-left:auto; }
+  .pc .r3 { display:flex; justify-content:space-between; font-size:12px; margin-top:4px; color:var(--body); }
+  .res { font-weight:700; }
+  .res.k { color:var(--badText); } .res.ball { color:var(--blueText); } .res.play { color:var(--ink); }
+  .pin { position:absolute; top:8px; right:8px; display:none; gap:4px; }
+  .pc:hover .pin, .pc.pinned .pin { display:flex; }
+  .pin button { font:inherit; font-size:10px; font-weight:800; border:1px solid var(--lineStrong); background:var(--card); border-radius:6px; padding:2px 6px; cursor:pointer; color:var(--body); }
+  .pin button.on { background:var(--orange); color:#FFFFFF; border-color:var(--orange); }
+  .rail-foot { padding:8px 16px; border-top:1px solid var(--line); font-size:10px; color:var(--faint); }
+
+  .main { display:flex; flex-direction:column; min-width:0; min-height:0; padding:16px; gap:12px; }
+  .bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .seg { display:inline-flex; border:1px solid var(--lineStrong); border-radius:6px; overflow:hidden; background:var(--card); }
+  .seg button { font:inherit; font-size:12px; font-weight:700; border:0; background:transparent; padding:8px 12px; cursor:pointer; color:var(--body); }
+  .seg button + button { border-left:1px solid var(--lineStrong); }
+  .seg button.on { background:var(--orange); color:#FFFFFF; }
+  .spacer { flex:1; }
+  .meta { font-size:12px; color:var(--body); }
+  .meta b { color:var(--ink); font-weight:800; }
+  .slot { display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--card); border-radius:6px; padding:4px 8px; font-size:12px; }
+  .slot .tag { font-weight:800; font-size:10px; padding:2px 6px; border-radius:6px; background:var(--orange); color:#FFFFFF; }
+  .slot .tag.b { background:var(--blue); }
+  .slot.empty { color:var(--faint); }
+
+  .stage { position:relative; flex:1; min-height:0; border:1px solid var(--line); border-radius:6px; background:var(--sand); overflow:hidden; display:grid; }
+  .stage.single { grid-template-columns:1fr; }
+  .stage.side { grid-template-columns:1fr 1fr; gap:1px; background:var(--line); }
+  .clip { position:relative; background:var(--sand); display:flex; align-items:center; justify-content:center; text-align:center; color:var(--mute); font-size:12px; line-height:1.5; padding:24px; }
+  .clip .big { font-size:16px; font-weight:800; color:var(--ink); display:block; margin-bottom:4px; }
+  .clip .corner { position:absolute; left:12px; top:12px; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; background:var(--orange); color:#FFFFFF; }
+  .clip .corner.b { background:var(--blue); }
+  .clip.blendB { position:absolute; inset:0; background:transparent; border:2px dashed var(--blue); pointer-events:none; }
+  .clip .chyron { position:absolute; left:12px; bottom:12px; right:12px; display:flex; gap:12px; font-size:12px; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 12px; color:var(--body); text-align:left; }
+  .clip .chyron b { color:var(--ink); }
+  canvas#tele { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
+
+  .controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 12px; }
+  .btn { font:inherit; font-size:12px; font-weight:700; border:1px solid var(--lineStrong); background:var(--card); color:var(--ink); border-radius:6px; padding:8px 12px; cursor:pointer; display:inline-flex; gap:6px; align-items:center; }
+  .btn.primary { background:var(--orange); color:#FFFFFF; border-color:var(--orange); }
+  .btn.on { border-color:var(--orange); color:var(--orangeText); background:var(--orangeTint); }
+  kbd { font:inherit; font-size:10px; font-weight:700; color:var(--faint); border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+  .btn.primary kbd { color:#FFFFFF; border-color:rgba(255,255,255,.5); }
+  .scrub { flex:1; min-width:160px; display:flex; align-items:center; gap:8px; font-size:12px; color:var(--mute); }
+  .scrub input { flex:1; accent-color:var(--orange); }
+  .ctl-label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); }
+  .range { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--body); }
+  .range input { accent-color:var(--orange); width:120px; }
+  .swatch { width:20px; height:20px; border-radius:6px; border:2px solid var(--card); outline:1px solid var(--lineStrong); cursor:pointer; }
+  .swatch.on { outline:2px solid var(--ink); }
+  .divider { width:1px; align-self:stretch; background:var(--line); }
+  .hide { display:none !important; }
+  .foot { font-size:10px; color:var(--faint); }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <b>Mockup: Event Explorer, added to /admin/video-analysis.</b> The rows are real (Cloud SQL <code>statcast_pitches</code>, Tarik Skubal, 2026-10-11, LAD @ MIL, NLCS, bottom 1st).
+  IVB / HB show a dash because the table doesn't store movement yet. The grey box stands in for the Savant clip. Try it: <b>↑ / ↓</b> switch pitches, draw on the stage (Pen / Arrow / Circle), <b>C</b> clears,
+  hover a card and pin it as <b>A</b> or <b>B</b>, then switch to <b>Compare</b>.
+</div>
+
+<div class="frame" id="frame">
+  <!-- LEFT RAIL -->
+  <aside class="rail">
+    <div class="rail-head">
+      <div class="kicker">Event Explorer</div>
+      <div class="rail-title">Pitches</div>
+      <div class="filters">
+        <div class="f full"><label>Pitcher</label><input value="Tarik Skubal · LHP" /></div>
+        <div class="f"><label>From</label><input type="date" value="2026-10-11" /></div>
+        <div class="f"><label>To</label><input type="date" value="2026-10-11" /></div>
+        <div class="f"><label>Pitch type</label>
+          <select id="fType"><option value="">All</option><option>FF</option><option>SI</option><option>CH</option><option>SL</option><option>CU</option></select></div>
+        <div class="f"><label>Count</label>
+          <select id="fCount"><option value="">Any</option><option value="ahead">Pitcher ahead</option><option value="even">Even</option><option value="behind">Pitcher behind</option><option value="2s">Two strikes</option><option>0-0</option><option>3-2</option></select></div>
+        <div class="f full"><label>Result</label>
+          <select id="fRes"><option value="">Any</option><option value="whiff">Swinging strike</option><option value="called">Called strike</option><option value="ball">Ball</option><option value="foul">Foul</option><option value="play">In play</option></select></div>
+      </div>
+      <div class="count-line"><span id="nShown">11 pitches</span><span>↑ ↓ to switch</span></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="rail-foot">Source: Statcast via Cloud SQL <code>statcast_pitches</code>. Clip id: Savant play id (column to add). Newest first, up to 200 per load.</div>
+  </aside>
+
+  <!-- MAIN STAGE -->
+  <section class="main">
+    <div class="bar">
+      <div class="seg" id="modeSeg"><button class="on" data-m="single">Single view</button><button data-m="compare">Compare A / B</button></div>
+      <div class="seg hide" id="cmpSeg"><button class="on" data-c="side">Side by side</button><button data-c="blend">Blend</button></div>
+      <div class="range hide" id="blendCtl"><span class="ctl-label">B opacity</span><input type="range" min="0" max="100" value="50" id="blend"><span id="blendV">50%</span></div>
+      <span class="spacer"></span>
+      <div class="slot empty" id="slotA"><span class="tag">A</span><span>Pin a pitch</span></div>
+      <div class="slot empty" id="slotB"><span class="tag b">B</span><span>Pin a pitch</span></div>
+      <button class="btn hide" id="syncBtn" title="Line both clips up at the same start offset">Sync A to B</button>
+    </div>
+
+    <div class="stage single" id="stage">
+      <div class="clip" id="clipA">
+        <span class="corner hide" id="cornerA">A</span>
+        <div><span class="big" id="clipTitle">FF 97.7 mph · 0-0 · called strike</span>Savant clip plays here, served from our own origin so the drawing layer can read frames.<br>Starts at the offset below, just before release.</div>
+        <div class="chyron" id="chyron"></div>
+      </div>
+      <div class="clip hide" id="clipB"><span class="corner b">B</span><div><span class="big" id="clipTitleB">Pin a pitch as B</span>Second clip, same start offset.</div></div>
+      <canvas id="tele"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="btn primary" id="playBtn">Play <kbd>Space</kbd></button>
+      <button class="btn">−1 frame <kbd>,</kbd></button>
+      <button class="btn">+1 frame <kbd>.</kbd></button>
+      <div class="seg" id="speedSeg"><button data-s="0.25">0.25×</button><button class="on" data-s="0.5">0.5×</button><button data-s="1">1×</button></div>
+      <div class="scrub"><span>0:01.50</span><input type="range" min="0" max="100" value="18"><span>0:08.20</span></div>
+      <div class="divider"></div>
+      <div class="range"><span class="ctl-label">Start offset</span><input type="range" min="0" max="5" step="0.1" value="1.5" id="offset"><span id="offsetV">1.5 s</span></div>
+    </div>
+
+    <div class="controls">
+      <span class="ctl-label">Draw</span>
+      <div class="seg" id="toolSeg"><button class="on" data-t="pen">Pen</button><button data-t="arrow">Arrow</button><button data-t="circle">Circle</button></div>
+      <div class="divider"></div>
+      <span class="ctl-label">Colour</span>
+      <span id="swatches" style="display:flex;gap:6px"></span>
+      <div class="divider"></div>
+      <button class="btn" id="clearBtn">Clear <kbd>C</kbd></button>
+      <span class="spacer"></span>
+      <span class="foot">Frame step assumes 30 fps unless the clip reports otherwise. Drawings stay on this computer.</span>
+    </div>
+  </section>
+</div>
+
+<script>
+// Real rows (statcast_pitches, pitcher 669373, 2026-10-11). ivb/hb deliberately null: not stored yet.
+const ROWS = [
+  { ab:4, p:1, b:0, s:0, pt:'FF', v:97.7, bat:'Jackson Chourio', st:'R', d:'called_strike', ev:null },
+  { ab:4, p:2, b:0, s:1, pt:'SI', v:97.8, bat:'Jackson Chourio', st:'R', d:'swinging_strike', ev:null },
+  { ab:4, p:3, b:0, s:2, pt:'CH', v:91.6, bat:'Jackson Chourio', st:'R', d:'swinging_strike', ev:'strikeout' },
+  { ab:5, p:1, b:0, s:0, pt:'SI', v:97.9, bat:'Brice Turang', st:'L', d:'foul', ev:null },
+  { ab:5, p:2, b:0, s:1, pt:'FF', v:98.1, bat:'Brice Turang', st:'L', d:'swinging_strike', ev:null },
+  { ab:5, p:3, b:0, s:2, pt:'FF', v:99.3, bat:'Brice Turang', st:'L', d:'ball', ev:null },
+  { ab:5, p:4, b:1, s:2, pt:'CH', v:91.9, bat:'Brice Turang', st:'L', d:'ball', ev:null },
+  { ab:5, p:5, b:2, s:2, pt:'SI', v:97.6, bat:'Brice Turang', st:'L', d:'foul', ev:null },
+  { ab:5, p:6, b:2, s:2, pt:'SL', v:90.6, bat:'Brice Turang', st:'L', d:'ball', ev:null },
+  { ab:5, p:7, b:3, s:2, pt:'SI', v:98.0, bat:'Brice Turang', st:'L', d:'hit_into_play', ev:'field_out' },
+  { ab:6, p:1, b:0, s:0, pt:'CU', v:81.9, bat:'William Contreras', st:'R', d:'called_strike', ev:null },
+].map((r, i) => ({ ...r, i, ivb:null, hb:null }))
+
+const RES = { called_strike:['Called strike','k','called'], swinging_strike:['Swinging strike','k','whiff'], ball:['Ball','ball','ball'], foul:['Foul','play','foul'], hit_into_play:['In play','play','play'] }
+const resText = r => r.ev === 'strikeout' ? 'Strikeout (swinging)' : r.ev === 'field_out' ? 'In play · field out' : RES[r.d][0]
+const fmt = n => n == null ? '–' : n.toFixed(1)
+
+let sel = 0, pinA = null, pinB = null, mode = 'single', cmp = 'side'
+const $ = id => document.getElementById(id)
+
+function countBucket(r) { return r.s === 2 ? '2s' : r.s > r.b ? 'ahead' : r.s === r.b ? 'even' : 'behind' }
+function shown() {
+  const t = $('fType').value, c = $('fCount').value, res = $('fRes').value
+  return ROWS.filter(r => (!t || r.pt === t) && (!res || RES[r.d][2] === res) &&
+    (!c || c === `${r.b}-${r.s}` || c === countBucket(r) || (c === 'ahead' && countBucket(r) === '2s' && r.s > r.b)))
+}
+function render() {
+  const rows = shown()
+  if (!rows.some(r => r.i === sel) && rows.length) sel = rows[0].i
+  $('nShown').textContent = rows.length ? `${rows.length} pitch${rows.length === 1 ? '' : 'es'}` : 'No pitches match'
+  $('list').innerHTML = rows.length ? rows.map(r => `
+    <div class="pc ${r.i === sel ? 'sel' : ''} ${r.i === pinA || r.i === pinB ? 'pinned' : ''}" data-i="${r.i}">
+      <div class="pin"><button class="${r.i === pinA ? 'on' : ''}" data-pin="A" data-i="${r.i}">A</button><button class="${r.i === pinB ? 'on' : ''}" data-pin="B" data-i="${r.i}">B</button></div>
+      <div class="r1"><span>Oct 11 · LAD @ MIL · B1</span><span>AB ${r.ab} · P${r.p}</span></div>
+      <div class="r2"><span class="pt">${r.pt}</span><span class="velo">${r.v.toFixed(1)} <small>mph</small></span><span class="mv" title="Movement not stored yet">IVB ${fmt(r.ivb)} · HB ${fmt(r.hb)}</span></div>
+      <div class="r3"><span>${r.b}-${r.s} vs ${r.bat} (${r.st})</span><span class="res ${RES[r.d][1]}">${resText(r)}</span></div>
+    </div>`).join('') : '<div style="padding:16px;font-size:12px;color:var(--faint)">No pitches match these filters.</div>'
+  const r = ROWS[sel]
+  $('clipTitle').textContent = mode === 'compare' && pinA != null ? title(ROWS[pinA]) : title(r)
+  $('clipTitleB').textContent = pinB != null ? title(ROWS[pinB]) : 'Pin a pitch as B'
+  $('chyron').innerHTML = `<span><b>Tarik Skubal</b> (L) vs <b>${r.bat}</b> (${r.st})</span><span>Count <b>${r.b}-${r.s}</b></span><span><b>${r.pt} ${r.v.toFixed(1)}</b> mph</span><span>IVB <b>${fmt(r.ivb)}</b> · HB <b>${fmt(r.hb)}</b> in</span><span>${resText(r)}</span>`
+  for (const [k, p] of [['A', pinA], ['B', pinB]]) {
+    const el = $('slot' + k)
+    el.classList.toggle('empty', p == null)
+    el.querySelector('span:last-child').textContent = p == null ? 'Pin a pitch' : `${ROWS[p].pt} ${ROWS[p].v.toFixed(1)} · ${ROWS[p].b}-${ROWS[p].s} · ${ROWS[p].bat.split(' ').pop()}`
+  }
+}
+const title = r => `${r.pt} ${r.v.toFixed(1)} mph · ${r.b}-${r.s} · ${resText(r).toLowerCase()}`
+
+function setMode(m) {
+  mode = m
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m))
+  const c = m === 'compare'
+  $('cmpSeg').classList.toggle('hide', !c); $('syncBtn').classList.toggle('hide', !c)
+  $('blendCtl').classList.toggle('hide', !(c && cmp === 'blend'))
+  $('clipB').classList.toggle('hide', !c); $('cornerA').classList.toggle('hide', !c); $('chyron').classList.toggle('hide', c)
+  const st = $('stage'); st.className = 'stage ' + (c && cmp === 'side' ? 'side' : 'single')
+  $('clipB').classList.toggle('blendB', c && cmp === 'blend')
+  $('clipB').style.opacity = c && cmp === 'blend' ? $('blend').value / 100 : 1
+  render(); sizeCanvas()
+}
+$('modeSeg').onclick = e => e.target.dataset.m && setMode(e.target.dataset.m)
+$('cmpSeg').onclick = e => { if (!e.target.dataset.c) return; cmp = e.target.dataset.c; document.querySelectorAll('#cmpSeg button').forEach(b => b.classList.toggle('on', b === e.target)); setMode('compare') }
+$('blend').oninput = e => { $('blendV').textContent = e.target.value + '%'; $('clipB').style.opacity = e.target.value / 100 }
+$('offset').oninput = e => $('offsetV').textContent = Number(e.target.value).toFixed(1) + ' s'
+$('speedSeg').onclick = e => e.target.dataset.s && document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('on', b === e.target))
+$('playBtn').onclick = () => { const p = $('playBtn').firstChild; p.textContent = p.textContent.trim() === 'Play' ? 'Pause ' : 'Play ' }
+for (const id of ['fType', 'fCount', 'fRes']) $(id).onchange = render
+$('list').onclick = e => {
+  const pin = e.target.dataset.pin, i = Number(e.target.closest('[data-i]')?.dataset.i)
+  if (Number.isNaN(i)) return
+  if (pin === 'A') pinA = pinA === i ? null : i
+  else if (pin === 'B') pinB = pinB === i ? null : i
+  else sel = i
+  render()
+}
+
+// keyboard: ↑ ↓ switch, space play, C clear
+window.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) && e.key !== 'Escape') return
+  const rows = shown(), at = rows.findIndex(r => r.i === sel)
+  if (e.key === 'ArrowDown' && at < rows.length - 1) { sel = rows[at + 1].i; render(); e.preventDefault() }
+  if (e.key === 'ArrowUp' && at > 0) { sel = rows[at - 1].i; render(); e.preventDefault() }
+  if (e.key === ' ') { $('playBtn').click(); e.preventDefault() }
+  if (e.key.toLowerCase() === 'c') clearAll()
+  document.querySelector('.pc.sel')?.scrollIntoView({ block: 'nearest' })
+})
+
+// telestrator: pen, arrow, circle
+const COLOURS = ['#FF5722', '#231F1B', '#3F7CC4', '#1D9E75', '#D4533B', '#FFFFFF']
+let colour = COLOURS[0], tool = 'pen', shapes = [], live = null
+$('swatches').innerHTML = COLOURS.map((c, i) => `<span class="swatch ${i ? '' : 'on'}" data-c="${c}" style="background:${c}"></span>`).join('')
+$('swatches').onclick = e => { if (!e.target.dataset.c) return; colour = e.target.dataset.c; document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s === e.target)) }
+$('toolSeg').onclick = e => { if (!e.target.dataset.t) return; tool = e.target.dataset.t; document.querySelectorAll('#toolSeg button').forEach(b => b.classList.toggle('on', b === e.target)) }
+const cv = $('tele'), ctx = cv.getContext('2d')
+function sizeCanvas() { const r = cv.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio; draw() }
+function pt(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height } }
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height)
+  const W = cv.width, H = cv.height
+  for (const s of [...shapes, live].filter(Boolean)) {
+    ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = 4 * devicePixelRatio; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    const a = s.pts[0], b = s.pts[s.pts.length - 1]
+    ctx.beginPath()
+    if (s.t === 'pen') { s.pts.forEach((p, i) => i ? ctx.lineTo(p.x * W, p.y * H) : ctx.moveTo(p.x * W, p.y * H)); ctx.stroke() }
+    if (s.t === 'circle') { ctx.ellipse((a.x + b.x) / 2 * W, (a.y + b.y) / 2 * H, Math.abs(b.x - a.x) / 2 * W, Math.abs(b.y - a.y) / 2 * H, 0, 0, Math.PI * 2); ctx.stroke() }
+    if (s.t === 'arrow') {
+      ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W, b.y * H); ctx.stroke()
+      const ang = Math.atan2((b.y - a.y) * H, (b.x - a.x) * W), L = 18 * devicePixelRatio
+      ctx.beginPath(); ctx.moveTo(b.x * W, b.y * H)
+      ctx.lineTo(b.x * W - L * Math.cos(ang - 0.45), b.y * H - L * Math.sin(ang - 0.45))
+      ctx.lineTo(b.x * W - L * Math.cos(ang + 0.45), b.y * H - L * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill()
+    }
+  }
+}
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); live = { t: tool, c: colour, pts: [pt(e)] } }
+cv.onpointermove = e => { if (!live) return; if (tool === 'pen') live.pts.push(pt(e)); else live.pts[1] = pt(e); draw() }
+cv.onpointerup = () => { if (live && live.pts.length > 1) shapes.push(live); live = null; draw() }
+function clearAll() { shapes = []; draw() }
+$('clearBtn').onclick = clearAll
+$('syncBtn').onclick = () => { $('syncBtn').textContent = 'Synced at ' + $('offsetV').textContent; setTimeout(() => $('syncBtn').textContent = 'Sync A to B', 1500) }
+window.addEventListener('resize', sizeCanvas)
+render(); sizeCanvas()
+</script>
+</body>
+</html>

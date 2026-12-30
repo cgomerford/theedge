@@ -40,7 +40,7 @@ export default function MaintenanceContent() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#FAF8F3',
+        backgroundColor: 'var(--x9-cream, #FFFFFF)',
         color: '#1A1A1A',
         textAlign: 'center',
         padding: '24px',

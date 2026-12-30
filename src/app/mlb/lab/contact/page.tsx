@@ -46,11 +46,11 @@ export default async function ContactLabPage({ searchParams }: { searchParams: P
     : [null, null, null, null]
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Contact Lab', path: '/mlb/lab/contact' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '22px 32px 100px' }}>
         {!leaders || leaders.rows.length === 0
           ? <Empty>Contact data isn’t built yet.</Empty>
           : <ContactLab leaders={leaders} selectedId={selectedId} contact={contact} swing={swing?.mine ?? null} ttoProfile={ttoProfile} ttoLeaders={ttoLeaders} ttoSeason={season} />}

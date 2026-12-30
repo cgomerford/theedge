@@ -21,7 +21,7 @@ export default async function StartProPage({ searchParams }: { searchParams: Pro
   if (subscriber.is_pro) redirect('/me')
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <SiteHeader variant="page" />
       <div style={{ maxWidth: 560, margin: '0 auto', padding: '80px 16px' }}>
         <StartCheckout interval={interval} refCode={ref} />

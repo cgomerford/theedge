@@ -55,7 +55,7 @@ export default async function StartSitPage() {
   const ownershipByPickId = await resolveOwnership(allPicks)
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <SiteHeader variant="page" />
       <FantasySubNav active="start-sit" isPro={isPro} />
       <StartSitBoard

@@ -18,16 +18,16 @@
    (choice in localStorage 'x9-theme', else the system setting). Canvas, OG images and emails use C_HEX. */
 :root {
   color-scheme: light;
-  --x9-cream: #FAF8F3;
+  --x9-cream: #FFFFFF;
   --x9-card: #FFFFFF;
-  --x9-sand: #F5F2EB;
-  --x9-line: #ECE8E0;
-  --x9-line-strong: #E2DDD3;
-  --x9-soft: #F4F1EA;
-  --x9-ink: #231F1B;
-  --x9-body: #5B5347;
-  --x9-mute: #7B7266;
-  --x9-faint: #9A9083;
+  --x9-sand: #F5F5F7;
+  --x9-line: #E8E8ED;
+  --x9-line-strong: #D8D8DF;
+  --x9-soft: #F9F9FB;
+  --x9-ink: #1D1D1F;
+  --x9-body: #4A4A4F;
+  --x9-mute: #6E6E73;
+  --x9-faint: #8E8E93;
   --x9-orange: #FF5722;
   --x9-orange-text: #C83B0E;
   --x9-orange-tint: #FFF4EF;
@@ -35,7 +35,7 @@
   --x9-blue: #3F7CC4;
   --x9-blue-tint: #EAF2FB;
   --x9-blue-text: #245A99;
-  --x9-stone: #B5AC9D;
+  --x9-stone: #AEAEB2;
   --x9-yellow: #FDE047;
   --x9-good: #1D9E75;
   --x9-good-tint: #E3F4EC;
@@ -44,7 +44,7 @@
   --x9-bad-tint: #FBEAE4;
   --x9-bad-text: #9E3119;
   /* text that sits on an orange button */
-  --x9-on-orange: #231F1B;
+  --x9-on-orange: #1D1D1F;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -169,7 +169,8 @@ body {
 }
 
 .x9-wrap {
-  max-width: 1800px;
+  width: 100%;
+  box-sizing: border-box;
   margin-left: auto;
   margin-right: auto;
   padding-left: 16px;

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H2H map mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FAF8F3;--card:#fff;--sand:#F5F2EB;--line:#ECE8E0;--strong:#E2DDD3;--ink:#231F1B;--body:#5B5347;--mute:#7B7266;--faint:#9A9083;--orange:#FF5722;--orangeText:#C83B0E;--blue:#3F7CC4;--stone:#B5AC9D}
+*{box-sizing:border-box;font-family:'Red Hat Display',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--cream);color:var(--ink);padding:16px}
+main{max-width:1200px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+h1{font-size:18px;margin:0 0 4px}p{margin:0;font-size:13px;color:var(--body);line-height:1.5}
+button{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--strong);border-radius:6px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:12px 0}
+.crumbs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.crumbs b{font-size:13px;padding:0 6px}
+.cam{display:flex;gap:8px;align-items:center}.cam label{font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.cam input{accent-color:var(--orange);width:90px;height:44px}
+#stage{position:relative;background:var(--cream);border-radius:6px;overflow:hidden;perspective:1200px}
+#view{transform-origin:50% 50%;transition:opacity .28s,transform .28s}
+#view.out{opacity:0}
+#view svg{display:block;width:100%;height:auto}
+.zoom svg{cursor:grab;touch-action:none}
+.scroll{overflow-x:auto}.scroll svg{width:auto!important;margin:0 auto}
+.hit{cursor:pointer}.hit:hover .halo{stroke:var(--ink)}
+text{font-weight:700;fill:var(--ink)}text.m{fill:var(--mute);font-weight:600}
+.key{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--body)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--strong);border-radius:6px;padding:8px 10px;font-size:12px;display:none;z-index:9;max-width:240px}
+#panel{margin-top:12px;border:1px solid var(--line);border-radius:6px;padding:12px;display:none}
+#panel table{width:100%;border-collapse:collapse;font-size:12px}
+#panel td,#panel th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+#panel tbody tr:nth-child(even){background:#F4F1EA}
+.pwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.pwrap>div{flex:1;min-width:240px}
+.note{margin-top:8px;font-size:11px;color:var(--faint)}
+@media(max-width:600px){body{padding:8px}main{padding:12px}}
+@media(prefers-reduced-motion:reduce){#view{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p id="sub"></p>
+  <div class="bar">
+    <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
+    <div class="cam" id="cam">
+      <button data-z="1.4" aria-label="Zoom in">+</button><button data-z="0.714" aria-label="Zoom out">−</button><button id="reset">Reset</button>
+      <label>Tilt <input type="range" id="tilt" min="0" max="25" value="0"></label>
+    </div>
+  </div>
+  <div id="stage"><div id="view"></div></div>
+  <div id="panel"></div>
+  <div class="key">
+    <span><i style="background:var(--orange)"></i>Wheeler did better than his usual</span>
+    <span><i style="background:var(--blue)"></i>worse than his usual</span>
+    <span><i style="background:var(--stone)"></i>about his usual (within .030 xwOBA)</span>
+    <span><i style="background:#fff;border:2px solid var(--stone)"></i>under 10 plate appearances</span>
+  </div>
+  <p class="note">Mockup with real data: Zack Wheeler, regular season, 2017–2026, from our pitch table. Usual = his xwOBA over every one of these plate appearances. A hitter's club is the one he batted for in that game.</p>
+</main>
+<div id="tip"></div>
+<script src="data.js"></script>
+<script>
+const D = window.D, MIN = 10, NS = 'http://www.w3.org/2000/svg'
+const PAS = D.pas.map(([d, b, t, e, code, x, wd, pitches], i) => ({ i, d, y: +d.slice(0, 4), b, t, e, code, x, wd, pitches }))
+const YEARS = [...new Set(PAS.map(p => p.y))].sort()
+const line = ps => { const n = ps.length, den = ps.reduce((s, p) => s + p.wd, 0); return { n, x: den ? ps.reduce((s, p) => s + (p.x || 0), 0) / den : null, k: ps.filter(p => p.code === 'K').length, h: ps.filter(p => /^(1B|2B|3B|HR)$/.test(p.code)).length, hr: ps.filter(p => p.code === 'HR').length } }
+const USUAL = line(PAS).x
+const tone = l => l.n < MIN || l.x == null ? 'thin' : Math.abs(l.x - USUAL) <= .03 ? 'even' : l.x < USUAL ? 'good' : 'bad'
+const COL = { good: '#FF5722', bad: '#3F7CC4', even: '#B5AC9D', thin: '#fff' }
+const x3 = v => v == null ? '—' : v.toFixed(3).replace(/^0/, '')
+const last = n => n.split(' ').filter(w => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w)).pop()
+const group = (ps, f) => ps.reduce((m, p) => (m.get(f(p))?.push(p) || m.set(f(p), [p]), m), new Map())
+const name = id => D.names[id] || D.pitcher.name
+const phone = () => innerWidth < 600
+const $ = s => document.querySelector(s)
+const view = $('#view'), stage = $('#stage'), tip = $('#tip'), panel = $('#panel')
+
+function el(tag, attrs = {}, parent, text) {
+  const n = document.createElementNS(NS, tag)
+  for (const k in attrs) n.setAttribute(k, attrs[k])
+  if (text != null) n.textContent = text
+  parent?.appendChild(n)
+  return n
+}
+let clip = 0
+function face(g, id, cx, cy, r, ring, w = 3) {
+  const c = 'c' + clip++
+  el('circle', { cx, cy, r: r - w / 2 }, el('clipPath', { id: c }, el('defs', {}, g)))
+  el('circle', { cx, cy, r, fill: '#fff' }, g)
+  el('text', { x: cx, y: cy + r * .22, 'text-anchor': 'middle', 'font-size': r * .6 }, g, name(id).split(' ').map(s => s[0]).slice(0, 2).join(''))
+  if (D.photos[id]) {
+    const im = el('image', { href: `https://a.espncdn.com/i/headshots/mlb/players/full/${D.photos[id]}.png`, x: cx - r * 1.35, y: cy - r, width: r * 2.7, height: r * 2, 'clip-path': `url(#${c})` }, g)
+    el('circle', { cx, cy, r: r - w / 2, fill: '#fff', 'clip-path': `url(#${c})` }, g).after(im)
+    im.addEventListener('error', () => { im.previousSibling.remove(); im.remove() })
+  }
+  el('circle', { class: 'halo', cx, cy, r, fill: 'none', stroke: ring, 'stroke-width': w }, g)
+}
+const logo = (g, t, cx, cy, s) => el('image', { href: `https://www.mlbstatic.com/team-logos/${D.clubs[t].id}.svg`, x: cx - s / 2, y: cy - s / 2, width: s, height: s }, g)
+function hoverable(n, html, go) {
+  n.classList.add('hit'); n.setAttribute('tabindex', 0); n.setAttribute('role', 'button'); n.setAttribute('aria-label', html.replace(/<[^>]+>/g, ' '))
+  n.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; tip.innerHTML = html; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - 250) + 'px'; tip.style.top = e.clientY + 12 + 'px' })
+  n.addEventListener('pointerleave', () => tip.style.display = 'none')
+  n.addEventListener('click', e => go(e))
+  n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e) } })
+}
+const describe = (title, l) => `<b>${title}</b><br>${l.n} PA · ${l.h} hits · ${l.hr} HR · ${l.k} K · xwOBA ${x3(l.x)}${l.n < MIN ? '<br>Under 10 PA: too few to colour' : ''}`
+function dot(g, cx, cy, r, l) { const t = tone(l); el('circle', { class: 'halo', cx, cy, r, fill: COL[t], stroke: t === 'thin' ? '#B5AC9D' : '#fff', 'stroke-width': 2 }, g) }
+
+/* ── level 0: clubs as spokes, seasons as rings ── */
+const clubsAll = [...group(PAS, p => p.t)].sort((a, b) => b[1].length - a[1].length)
+function level0() {
+  const S = 860, C = S / 2, r0 = 118, step = 26, R = r0 + step * (YEARS.length - 1)
+  const svg = el('svg', { viewBox: `0 0 ${S} ${S}` })
+  const slot = 2 * Math.PI / clubsAll.length, at = i => -Math.PI / 2 + slot / 2 + i * slot
+  YEARS.forEach((y, i) => {
+    const r = r0 + i * step
+    el('circle', { cx: C, cy: C, r, fill: 'none', stroke: '#ECE8E0', 'stroke-dasharray': '2 5' }, svg)
+    el('text', { x: C, y: C - r + 3, 'text-anchor': 'middle', 'font-size': 9, class: 'm' }, svg, `'${String(y).slice(2)}`)
+  })
+  const max = Math.max(...clubsAll.map(([, ps]) => Math.max(...[...group(ps, p => p.y).values()].map(v => v.length))))
+  clubsAll.forEach(([t, ps], i) => {
+    const a = at(i), pt = r => [C + r * Math.cos(a), C + r * Math.sin(a)], g = el('g', {}, svg), l = line(ps)
+    const [x1, y1] = pt(62), [x2, y2] = pt(R + 14)
+    el('line', { x1, y1, x2, y2, stroke: D.clubs[t].color, 'stroke-opacity': .35, 'stroke-width': 2 }, g)
+    el('line', { x1, y1, x2, y2, stroke: 'transparent', 'stroke-width': 22 }, g)
+    for (const [y, v] of group(ps, p => p.y)) { const [x, yy] = pt(r0 + YEARS.indexOf(y) * step); dot(g, x, yy, 4 + 6 * Math.sqrt(v.length / max), line(v)) }
+    const [lx, ly] = pt(R + 34)
+    logo(g, t, lx, ly, 26)
+    el('text', { x: lx, y: ly + 22, 'text-anchor': 'middle', 'font-size': 9, class: 'm' }, g, t)
+    hoverable(g, describe(`${t} · all seasons`, l), () => go({ level: 1, t }, lx / S, ly / S))
+  })
+  face(svg, D.pitcher.id, C, C, 52, '#FF5722', 5)
+  return svg
+}
+
+/* ── level 1: one club — a lane per hitter, a row per season ── */
+function level1(t) {
+  const ps = PAS.filter(p => p.t === t)
+  const all = [...group(ps, p => p.b)].sort((a, b) => b[1].length - a[1].length)
+  const most = all.filter(([, v]) => v.length >= MIN), cap = phone() ? most.length : Math.min(16, most.length)
+  const shown = (most.length ? most : all).slice(0, cap || 12), others = all.length - shown.length
+  const years = [...new Set(ps.map(p => p.y))].sort(), span = YEARS.filter(y => y >= years[0] && y <= years.at(-1))
+  const elsewhere = id => [...new Set(PAS.filter(p => p.b === id && p.t !== t).map(p => p.t))]
+  const svg = el('svg', {})
+  if (!phone()) {                              // seasons down, hitters across
+    const lane = 64, left = 56, W = left + Math.max(8, shown.length) * lane + 12, top = 190, rowH = 52, H = top + span.length * rowH + 16
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+    const off = (W - left - shown.length * lane) / 2
+    face(svg, D.pitcher.id, W / 2, 40, 30, '#FF5722', 4); logo(svg, t, W / 2 + 52, 40, 34)
+    span.forEach((y, i) => { const yy = top + i * rowH; el('line', { x1: 40, x2: W - 8, y1: yy, y2: yy, stroke: '#ECE8E0' }, svg); el('text', { x: 6, y: yy + 4, 'font-size': 12, class: 'm' }, svg, y) })
+    shown.forEach(([id, v], i) => {
+      const x = left + off + lane * i + lane / 2, g = el('g', {}, svg), by = group(v, p => p.y), ys = [...by.keys()].sort()
+      el('path', { d: `M${W / 2},72 C${W / 2},104 ${x},86 ${x},104`, fill: 'none', stroke: '#E2DDD3', 'stroke-width': 1 + 4 * v.length / shown[0][1].length }, g)
+      face(g, id, x, 126, 22, COL[tone(line(v))] === '#fff' ? '#B5AC9D' : COL[tone(line(v))])
+      el('text', { x, y: 164, 'text-anchor': 'middle', 'font-size': 10 }, g, last(name(id)).slice(0, 11))
+      if (elsewhere(id).length) el('text', { x, y: 176, 'text-anchor': 'middle', 'font-size': 8.5, class: 'm' }, g, 'also ' + elsewhere(id).slice(0, 2).join(' '))
+      for (let j = 1; j < ys.length; j++) el('line', { x1: x, x2: x, y1: top + span.indexOf(ys[j - 1]) * rowH, y2: top + span.indexOf(ys[j]) * rowH, stroke: '#9A9083', 'stroke-width': 2, 'stroke-dasharray': ys[j] - ys[j - 1] > 1 ? '3 4' : 'none' }, g)
+      for (const y of ys) { const yy = top + span.indexOf(y) * rowH, r = 8 + 9 * Math.sqrt(by.get(y).length / 24); dot(g, x, yy, r, line(by.get(y))); el('text', { x: x + r + 2, y: yy - 6, 'font-size': 9, class: 'm' }, g, by.get(y).length) }
+      hoverable(g, describe(`${name(id)} with ${t}`, line(v)), () => go({ level: 2, t, b: id }, x / W, .2))
+    })
+  } else {                                     // phone: hitters down, seasons across
+    const W = 358, col = (W - 122) / span.length, rowH = 52, top = 112, H = top + shown.length * rowH + 8
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+    face(svg, D.pitcher.id, W / 2, 40, 30, '#FF5722', 4); logo(svg, t, W / 2 + 54, 40, 34)
+    span.forEach((y, i) => el('text', { x: 122 + col * i + col / 2, y: top - 12, 'text-anchor': 'middle', 'font-size': 9, class: 'm' }, svg, `'${String(y).slice(2)}`))
+    shown.forEach(([id, v], i) => {
+      const yy = top + rowH * i + rowH / 2, g = el('g', {}, svg), by = group(v, p => p.y), ys = [...by.keys()].sort(), px = y => 122 + col * span.indexOf(y) + col / 2
+      el('rect', { x: 0, y: yy - rowH / 2, width: W, height: rowH, fill: i % 2 ? '#F4F1EA' : 'transparent' }, g)
+      face(g, id, 24, yy, 20, COL[tone(line(v))] === '#fff' ? '#B5AC9D' : COL[tone(line(v))])
+      el('text', { x: 50, y: yy + 1, 'font-size': 11 }, g, last(name(id)).slice(0, 11))
+      el('text', { x: 50, y: yy + 14, 'font-size': 9, class: 'm' }, g, v.length + ' PA')
+      for (let j = 1; j < ys.length; j++) el('line', { x1: px(ys[j - 1]), x2: px(ys[j]), y1: yy, y2: yy, stroke: '#9A9083', 'stroke-width': 2, 'stroke-dasharray': ys[j] - ys[j - 1] > 1 ? '3 3' : 'none' }, g)
+      for (const y of ys) dot(g, px(y), yy, Math.min(col / 2 - 1, 4 + 7 * Math.sqrt(by.get(y).length / 24)), line(by.get(y)))
+      hoverable(g, describe(`${name(id)} with ${t}`, line(v)), () => go({ level: 2, t, b: id }, .5, yy / H))
+    })
+  }
+  return { svg, others, shown: shown.length }
+}
+
+/* ── level 2: one hitter — a branch per season, a twig per plate appearance ── */
+function level2(b) {
+  const ps = PAS.filter(p => p.b === b)
+  const W = phone() ? 358 : 960, twig = 48, left = 92, per = Math.floor((W - left - 8) / twig)
+  const by = [...group(ps, p => p.y)].sort((a, c) => a[0] - c[0])
+  const svg = el('svg', {})
+  face(svg, D.pitcher.id, 34, 40, 28, '#FF5722', 4); face(svg, b, W - 36, 40, 28, '#231F1B')
+  el('line', { x1: 70, x2: W - 72, y1: 40, y2: 40, stroke: '#E2DDD3', 'stroke-width': 3 }, svg)
+  const l = line(ps)
+  el('text', { x: W / 2, y: 32, 'text-anchor': 'middle', 'font-size': 14 }, svg, `${l.n} PA · ${l.h} hits · ${l.k} K`)
+  el('text', { x: W / 2, y: 60, 'text-anchor': 'middle', 'font-size': 11, class: 'm' }, svg, `xwOBA ${x3(l.x)} (his usual ${x3(USUAL)})`)
+  let y = 104
+  const nodes = []
+  for (const [season, v] of by) {
+    const rows = Math.ceil(v.length / per), g = el('g', {}, svg), t = v.at(-1).t, yl = line(v)
+    nodes.push(y)
+    logo(g, t, 66, y, 24)
+    dot(g, 26, y, 15, yl)
+    el('text', { x: 26, y: y + 31, 'text-anchor': 'middle', 'font-size': 11 }, g, season)
+    el('text', { x: 66, y: y + 24, 'text-anchor': 'middle', 'font-size': 9, class: 'm' }, g, [...new Set(v.map(p => p.t))].join(' '))
+    v.forEach((p, i) => {
+      const cx = left + (i % per) * twig + twig / 2, cy = y + Math.floor(i / per) * twig
+      if (i % per === 0) el('line', { x1: 80, x2: left + Math.min(per, v.length - i) * twig - twig / 2, y1: cy, y2: cy, stroke: D.clubs[t].color, 'stroke-opacity': .35, 'stroke-width': 2 }, g)
+      const n = el('g', {}, g), hit = /^(1B|2B|3B|HR)$/.test(p.code)
+      el('circle', { cx, cy, r: 22, fill: 'transparent' }, n)
+      el('circle', { class: 'halo', cx, cy, r: 18, fill: hit ? '#3F7CC4' : p.code === 'K' ? '#FF5722' : '#fff', stroke: hit ? '#3F7CC4' : p.code === 'K' ? '#FF5722' : '#B5AC9D', 'stroke-width': 2 }, n)
+      el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', 'font-size': 10, style: hit || p.code === 'K' ? 'fill:#fff' : '' }, n, p.code)
+      hoverable(n, `<b>${p.d}</b><br>${p.e.replace(/_/g, ' ')} · ${p.pitches.length} pitches`, () => showPA(p))
+    })
+    y += rows * twig + 20
+  }
+  el('path', { d: `M26,${nodes[0]} V${nodes.at(-1)}`, stroke: '#9A9083', 'stroke-width': 2, fill: 'none' }, svg).parentNode.insertBefore(svg.lastChild, svg.children[0])
+  svg.setAttribute('viewBox', `0 0 ${W} ${y}`)
+  return svg
+}
+
+/* ── level 3: the pitches of one plate appearance ── */
+function showPA(p) {
+  const P = 220, sx = x => P / 2 + x * 50, sz = z => P - 8 - z * 50
+  const zone = document.createElementNS(NS, 'svg'); zone.setAttribute('viewBox', `0 0 ${P} ${P}`); zone.style.width = '220px'
+  const top = p.pitches[0][7] || 3.4, bot = p.pitches[0][8] || 1.6
+  el('rect', { x: sx(-.83), y: sz(top), width: sx(.83) - sx(-.83), height: sz(bot) - sz(top), fill: 'none', stroke: '#9A9083' }, zone)
+  p.pitches.forEach((q, i) => { if (q[3] == null) return; const g = el('g', {}, zone); el('circle', { cx: sx(q[3]), cy: sz(q[4]), r: 9, fill: i === p.pitches.length - 1 ? '#FF5722' : '#fff', stroke: '#FF5722', 'stroke-width': 2 }, g); el('text', { x: sx(q[3]), y: sz(q[4]) + 3.5, 'text-anchor': 'middle', 'font-size': 10, style: i === p.pitches.length - 1 ? 'fill:#fff' : '' }, g, i + 1) })
+  panel.innerHTML = `<div class="bar" style="margin-top:0"><b>${name(p.b)} · ${p.d} · ${p.e.replace(/_/g, ' ')}</b><button>Close</button></div><div class="pwrap"><figure style="margin:0"><figcaption class="note">Catcher's view</figcaption></figure><div class="scroll"><table><thead><tr><th>#</th><th>Count</th><th>Pitch</th><th>mph</th><th>Result</th></tr></thead><tbody>${p.pitches.map((q, i) => `<tr><td>${i + 1}</td><td>${q[5]}-${q[6]}</td><td>${q[0] || '—'}</td><td>${q[1]?.toFixed(1) ?? '—'}</td><td>${(q[2] || '').replace(/_/g, ' ')}</td></tr>`).join('')}</tbody></table></div></div>`
+  panel.querySelector('figure').prepend(zone)
+  panel.querySelector('button').onclick = () => panel.style.display = 'none'
+  panel.style.display = 'block'; panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+
+/* ── camera and navigation ── */
+let state = { level: 0 }, cam = { z: 1, x: 0, y: 0 }
+const transform = () => { view.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z}) rotateX(${$('#tilt').value}deg)`; view.classList.toggle('zoom', cam.z > 1) }
+function render() {
+  panel.style.display = 'none'; tip.style.display = 'none'
+  $('#cam').style.display = state.level === 0 ? '' : 'none'
+  view.innerHTML = ''
+  $('#title').textContent = state.level === 0 ? 'Who Zack Wheeler has faced, club by club, year by year' : state.level === 1 ? `Wheeler against ${state.t}` : `Wheeler against ${name(state.b)}`
+  let sub
+  if (state.level === 0) { view.appendChild(level0()); sub = 'Each line is a club, each ring a season (2017 in the middle). Bigger dot = more plate appearances. Tap a line.' }
+  else if (state.level === 1) { const r = level1(state.t); view.appendChild(r.svg); sub = `The ${r.shown} hitters he has met most, linked season to season. A dashed link is a season without a meeting.${r.others ? ` ${r.others} others with fewer meetings are not drawn.` : ''} Tap a hitter.` }
+  else { view.appendChild(level2(state.b)); sub = 'Every plate appearance, season by season. Filled orange = strikeout, filled blue = hit. Tap one for its pitches.' }
+  $('#sub').textContent = sub
+  const c = $('#crumbs'); c.innerHTML = ''
+  const crumb = (label, to) => { const n = document.createElement(to ? 'button' : 'b'); n.textContent = label; if (to) n.onclick = () => go(to, .5, .5, true); c.appendChild(n) }
+  crumb('All clubs', state.level > 0 && { level: 0 })
+  if (state.level > 0) crumb(state.t, state.level > 1 && { level: 1, t: state.t })
+  if (state.level > 1) crumb(name(state.b))
+}
+// the zoom: grow toward what was tapped, swap, then settle the new level in from small (out again when going back)
+function go(to, fx = .5, fy = .5, back = false) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const w = stage.clientWidth, h = stage.clientHeight
+  view.style.transformOrigin = `${fx * 100}% ${fy * 100}%`
+  view.style.transform = back ? 'scale(.7)' : `translate(${(.5 - fx) * w * .6}px,${(.5 - fy) * h * .6}px) scale(2.2)`
+  view.classList.add('out')
+  setTimeout(() => {
+    state = to; cam = { z: 1, x: 0, y: 0 }; view.style.transition = 'none'; view.style.transformOrigin = '50% 50%'
+    render()
+    view.style.transform = back ? 'scale(1.6)' : 'scale(.6)'; view.offsetWidth
+    view.style.transition = ''; view.classList.remove('out'); transform()
+  }, still ? 0 : 280)
+  if (stage.getBoundingClientRect().top < 0) $('main').scrollIntoView()
+}
+const zoomBy = f => { cam.z = Math.min(4, Math.max(1, cam.z * f)); if (cam.z === 1) cam.x = cam.y = 0; transform() }
+document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoomBy(+b.dataset.z))
+$('#reset').onclick = () => { cam = { z: 1, x: 0, y: 0 }; $('#tilt').value = 0; transform() }
+$('#tilt').oninput = transform
+stage.addEventListener('wheel', e => { if (state.level === 0 && (e.ctrlKey || e.metaKey)) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : .89) } }, { passive: false })
+let drag = null
+stage.addEventListener('pointerdown', e => { if (cam.z > 1) drag = { x: e.clientX - cam.x, y: e.clientY - cam.y, moved: false } })
+addEventListener('pointermove', e => { if (!drag) return; const x = e.clientX - drag.x, y = e.clientY - drag.y; if (Math.hypot(x - cam.x, y - cam.y) > 3) drag.moved = true; cam.x = x; cam.y = y; view.style.transition = 'none'; transform() })
+addEventListener('pointerup', () => { if (drag?.moved) stage.addEventListener('click', e => e.stopPropagation(), { capture: true, once: true }); drag = null; view.style.transition = '' })
+addEventListener('keydown', e => { if (e.key === 'Escape' && state.level) go(state.level === 2 ? { level: 1, t: state.t } : { level: 0 }, .5, .5, true) })
+let wasPhone = phone()
+addEventListener('resize', () => { if (phone() !== wasPhone) { wasPhone = phone(); render(); transform() } })
+render(); transform()
+</script>
+</body>
+</html>

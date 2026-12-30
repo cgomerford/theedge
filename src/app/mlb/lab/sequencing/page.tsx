@@ -45,12 +45,12 @@ export default async function SequencingLabPage({ searchParams }: { searchParams
   const wanted = !!board && Number.isInteger(id) && id > 0
   const [detail, events, shape, kStructure] = wanted ? await Promise.all([getSeqDetail(id, season), getSeqEvents(id, season), getPitcherShape(id, season), getKStructure(id, season)]) : [null, [], {}, null]
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <RecordView kind="lab" refId="sequencing" label="Sequencing Lab" href="/mlb/lab/sequencing" />
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Sequencing Lab', path: '/mlb/lab/sequencing' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '22px 32px 100px' }}>
         <SeqSectionNav />
         <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: '#FF5722' }}>Sequencing Lab</div>
         <h1 style={{ margin: '4px 0 6px', fontSize: 'clamp(30px, 5vw, 46px)', fontWeight: 800, letterSpacing: '-0.02em' }}>How every pitcher sequences</h1>

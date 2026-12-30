@@ -20,6 +20,7 @@
 // Location Lab's per-pitch hover can show real situational context.
 
 import { withSavantCache } from '@/lib/savant-cache'
+import { pitchLogTtlSeconds } from '@/lib/pitch-log-ttl'
 import { getMilbGames } from '@/lib/milb-shape/game-log'
 import { isMilb, type Level } from '@/lib/milb-shape/levels'
 
@@ -123,7 +124,7 @@ function numOrNaN(s: string): number {
  */
 export async function getBatterPitchLog(batterId: number, season = SEASON_FALLBACK, level: Level = 'mlb'): Promise<BatterPitchLog | null> {
   if (level === 'afl' || level === 'st') return null
-  const ttlSeconds = season < new Date().getFullYear() ? 7 * 86400 : 18 * 3600
+  const ttlSeconds = pitchLogTtlSeconds(season, season < new Date().getFullYear() ? 7 * 86400 : 18 * 3600)
   return withSavantCache(
     level === 'mlb' ? `pitch-log:v4:${batterId}:${season}` : `pitch-log:v4:${level}:${batterId}:${season}`, // v4: rows also carry release, extension, flight fit and inning half (Batting Lab views)
     ttlSeconds,

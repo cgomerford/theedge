@@ -18,8 +18,9 @@ const INK = '#1A1A1A', MUTE = '#5C5A55', PANEL = '#EDE8DC', ORANGE = '#FF5722'
 export type Who = { label: string; color: string }
 
 /**
- * The pitcher seen from behind the mound at release, drawn like an ink-and-wash sketch (one cool tone, washed shading, a fine outline), with the throwing arm as a black bar laid exactly along his arm angle,
- * a shaded quarter-circle behind it from the horizontal, and the comp's arm as a translucent blue bar. Seen from behind, a right-hander's arm is on the right (the third-base side) and a left-hander's on the left.
+ * The pitcher seen from the catcher's view at release, drawn like an ink-and-wash sketch, with the throwing arm as a black bar laid
+ * exactly along his arm angle, a shaded quarter-circle behind it from the horizontal, and the comp's arm as a translucent blue bar.
+ * Catcher's view: a right-hander's arm extends left (3B side, d = -1) and a left-hander's extends right (1B side, d = +1), matching ReleaseFigure.
  */
 export function ArmSlot({ hand, his, comp, w = 250, h = 200, scale = 1 }: { hand: string | null; his: { arm: number | null }; comp?: { arm: number | null; label: string; color: string } | null; w?: number; h?: number; scale?: number }) {
   if (his.arm == null) return <NoData w={w * scale} h={h * scale} text="Arm angle not tracked" />

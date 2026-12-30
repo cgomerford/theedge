@@ -12,6 +12,7 @@
 // - ONE FONT EVER: Red Hat Display via var(--font-redhat), tabular-nums
 
 import { snapHeadshotWidth } from '@/lib/headshot-width'
+import { espnHeadshotUrl } from '@/lib/espn-headshot'
 import { playerPath } from '@/lib/player-slug'
 import Link from 'next/link'
 import type { Metric } from '@/lib/team-profile'
@@ -19,17 +20,17 @@ import { ordinal } from '@/lib/ordinal'
 
 /** Raw hex values of the light theme. Use only where CSS variables cannot be read: canvas drawing, OG images, emails, hex maths. */
 export const C_HEX = {
-  cream: '#FAF8F3',
+  cream: '#FFFFFF',
   card: '#FFFFFF',
   surface: '#FFFFFF',
-  sand: '#F5F2EB',
-  line: '#ECE8E0',
-  lineStrong: '#E2DDD3',
-  soft: '#F4F1EA',
-  ink: '#231F1B',
-  body: '#5B5347',
-  mute: '#7B7266',
-  faint: '#9A9083',
+  sand: '#F5F5F7',
+  line: '#E8E8ED',
+  lineStrong: '#D8D8DF',
+  soft: '#F9F9FB',
+  ink: '#1D1D1F',
+  body: '#4A4A4F',
+  mute: '#6E6E73',
+  faint: '#8E8E93',
   orange: '#FF5722',
   orangeText: '#C83B0E',
   orangeTint: '#FFF4EF',
@@ -704,7 +705,10 @@ export function PlayerLink({
 }
 
 export function headshot(id: number, w = 120): string {
-  return `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(w)},q_auto:best/v1/people/${id}/headshot/67/current`
+  return (
+    espnHeadshotUrl(id) ??
+    `https://img.mlbstatic.com/mlb-images/image/upload/w_${snapHeadshotWidth(w)},q_auto:best/v1/people/${id}/headshot/67/current`
+  )
 }
 export function teamLogo(id: number): string {
   return `https://www.mlbstatic.com/team-logos/${id}.svg`

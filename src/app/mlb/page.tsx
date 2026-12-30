@@ -99,7 +99,7 @@ export default async function MLBPage({ searchParams }: Props) {
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B', overflowX: 'clip' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: 'var(--x9-ink, #1D1D1F)', overflowX: 'clip' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }]} />
       {data && (
         <DatasetSchema
@@ -113,9 +113,9 @@ export default async function MLBPage({ searchParams }: Props) {
       )}
       <SiteHeader variant="page" />
       {data ? (
-        <LeagueLandscape data={data} tab={tab} calendar={calendar} tiles={tiles} leaders={leaders} age={age} rail={rail} heroImage="/images/sports/mlb-hero-1600.jpg" />
+        <LeagueLandscape data={data} tab={tab} calendar={calendar} tiles={tiles} leaders={leaders} age={age} rail={rail} />
       ) : (
-        <div style={{ maxWidth: 1800, margin: '0 auto', padding: '32px' }}>
+        <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '32px' }}>
           <h1 style={{ fontSize: 34, fontWeight: 800, margin: '0 0 12px' }}>MLB stats and standings</h1>
           <Empty>The league numbers could not be loaded right now.</Empty>
         </div>

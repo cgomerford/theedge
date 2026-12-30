@@ -63,11 +63,21 @@ function PortraitMeasureTile({ label, value, unit, pct, delta, deltaMuted }: {
 
 function PortraitPairLine({ s, W = 468 }: { s: ExportData['stats'][number]; W?: number }) {
   const a = s.a, b = s.b
+  const rawDiff = a != null && b != null ? a - b : null
+  const fmtDiff =
+    rawDiff == null
+      ? null
+      : s.label.toLowerCase().includes('whiff')
+        ? `${rawDiff >= 0 ? '+' : '-'}${Math.abs(rawDiff * 100).toFixed(1)} pts`
+        : s.label.toLowerCase().includes('runs')
+          ? `${rawDiff >= 0 ? '+' : '-'}${Math.abs(rawDiff).toFixed(2)}`
+          : `${rawDiff >= 0 ? '+' : '-'}${Math.abs(rawDiff).toFixed(3).replace(/^0/, '')}`
   const head = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
       <span style={{ fontWeight: 800, fontSize: 15, color: C.ink }}>{s.label}</span>
-      <span style={{ fontSize: 14, fontWeight: 600, color: C.mute, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: 13.5, fontWeight: 600, color: C.mute, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
         him <b style={{ fontWeight: 900, color: TONE[s.tone] }}>{s.his}</b> · shape <b style={{ fontWeight: 800, color: C.ink }}>{s.shape}</b>
+        {fmtDiff && <b style={{ fontWeight: 800, color: TONE[s.tone], marginLeft: 5 }}>({fmtDiff})</b>}
       </span>
     </div>
   )
@@ -199,7 +209,11 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
         <div style={CARD}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
             <span style={KICKER}>{map ? `Where it sits among league ${pn}s` : `How his ${pn} moves`}</span>
-            {d.ownPitches != null && d.ownPitches > 0 && <span style={{ fontSize: 13, fontWeight: 600, color: C.mute }}>n = {d.ownPitches.toLocaleString()}</span>}
+            {d.ownPitches != null && d.ownPitches > 0 && (
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: C.mute }}>
+                n={d.ownPitches.toLocaleString()}{sd?.R != null ? ` · R=${sd.R.toFixed(2)}` : ''}
+              </span>
+            )}
           </div>
           {map ? (
             <>
@@ -255,7 +269,7 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
                     {primaryRel ? `${primaryRel.z.toFixed(1)} ft` : '—'}
                     {sd?.ext != null && <span style={{ fontSize: 13, fontWeight: 700, color: C.orangeText, marginLeft: 6 }}>{sd.ext.toFixed(1)} ft ext</span>}
                   </div>
-                  <span style={{ fontSize: 12, color: C.body }}>Catcher view release height and stride extension</span>
+                  <span style={{ fontSize: 12, color: C.body }}>Pitcher&apos;s view release height and stride extension</span>
                 </div>
               )}
 
@@ -276,6 +290,8 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
               value={ph?.velo == null ? '—' : ph.velo.toFixed(1)}
               unit="mph"
               pct={ph?.dist.velo?.pct ?? null}
+              delta={d.trends?.leagueVelo != null && ph?.velo != null ? `${signed(ph.velo - d.trends.leagueVelo, 1)} vs lg` : null}
+              deltaMuted={d.trends?.leagueVelo != null && ph?.velo != null && Math.abs(ph.velo - d.trends.leagueVelo) < 0.8}
             />
             <PortraitMeasureTile
               label="Ride (IVB)"
@@ -299,7 +315,7 @@ export default function ShapeExportPortrait({ d, map }: { d: ExportData; map: Re
                 value={`${sd.approachDeg.toFixed(1)}°`}
                 unit=""
                 pct={null}
-                delta={sd.approachKind === 'VAA' ? 'Vertical plane' : 'Horizontal plane'}
+                delta={armDeg != null ? `${Math.round(armDeg)}° slot` : sd.approachKind === 'VAA' ? 'Vertical plane' : 'Horizontal plane'}
                 deltaMuted
               />
             ) : (

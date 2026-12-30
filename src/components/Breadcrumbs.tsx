@@ -12,7 +12,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label="Breadcrumb" className="x9-crumbs">
       <style>{`
-        .x9-crumbs{max-width:1800px;margin:0 auto;box-sizing:border-box;padding:12px 32px 0;font-family:var(--font-redhat),system-ui,sans-serif;font-size:13px;line-height:1.4;color:#7B7266}
+        .x9-crumbs{width:100%;margin:0 auto;box-sizing:border-box;padding:12px 32px 0;font-family:var(--font-redhat),system-ui,sans-serif;font-size:13px;line-height:1.4;color:#7B7266}
         .x9-crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 0}
         .x9-crumbs li{display:inline-flex;align-items:center;min-width:0}
         .x9-crumbs li+li::before{content:"/";margin:0 8px;color:#B5AC9D}

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ballpark flight lab</title>
+<meta name="claude:search" content="An interactive 3D viewer of all 30 MLB ballparks. Pick a park, play real 2026 home runs from Statcast as 3D ball flights, change camera, and move any hit to another park to see whether it would still leave. Dark stadium scene with an orange ball trail; also a home run simulator or ballpark comparison tool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#141210;--panel:#1f1c19;--line:#3b3631;--ink:#FAF8F3;--dim:#b9b2a8;--hot:#FF5722;--sun:#FDE047}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fraunces,Georgia,serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);min-height:44px;cursor:pointer}
+button:hover,select:hover{border-color:var(--ink)}:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+h1,h2,.big{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1;margin:0}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) 384px;height:100svh;min-height:680px}
+#stage{position:relative;overflow:hidden;background:var(--bg)}#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:pan-y}
+#title,#cams{z-index:1}#title{position:absolute;left:28px;top:24px;right:28px;pointer-events:none}#title h1{font-size:clamp(38px,5.4vw,72px)}#title p{margin:4px 0 0;color:var(--dim);max-width:34em}
+#cams{position:absolute;left:28px;bottom:24px;right:28px;display:flex;flex-wrap:wrap;gap:8px}#cams button{background:#141210d9;padding:0 14px;font-size:15px}#cams [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#play{background:var(--hot)!important;border-color:var(--hot)!important;color:#1A1A1A;font-weight:600}
+#side{background:var(--panel);border-left:1px solid var(--line);padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+#pick{display:grid;grid-template-columns:44px 1fr 44px;gap:8px}#pick select{padding:0 10px;font-size:16px;background:var(--bg)}
+@media(max-width:960px){#app{display:block;height:auto;min-height:0}#stage{height:62svh;min-height:400px}#side{border-left:0;border-top:1px solid var(--line);padding:16px}#title{left:16px;top:16px;right:16px}#cams{left:16px;right:16px;bottom:12px;gap:6px}#cams button{padding:0 10px;font-size:14px}}
+</style>
+<main id="app">
+<section id="stage" aria-label="3D ballpark"><div id="title"><h1 id="name">Loading ballparks</h1><p id="sub"></p></div>
+<div id="cams"><button id="play">Play the hit</button><button data-v="park" aria-pressed="true">Whole park</button><button data-v="ball" aria-pressed="false">Follow ball</button><button data-v="batter" aria-pressed="false">Batter</button><button data-v="seats" aria-pressed="false">Third-base seats</button><button data-v="above" aria-pressed="false">Above</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&#8722;</button></div></section>
+<aside id="side">
+<div id="pick"><button id="prev" aria-label="Previous park">&#8592;</button><select id="park" aria-label="Ballpark"></select><button id="next" aria-label="Next park">&#8594;</button></div>
+<style>
+#side h2{font-size:26px;margin-bottom:8px}#hits{display:grid;gap:4px}
+#hits button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;text-align:left;padding:6px 12px;line-height:1.25}#hits small{display:block;color:var(--dim);font-size:13px}#hits b{font:600 17px "JetBrains Mono",monospace}
+#hits [aria-pressed=true]{background:var(--ink);color:#1A1A1A;border-color:var(--ink)}#hits [aria-pressed=true] small{color:#5a534b}
+#read{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin:0}#read dt{font-size:13px;color:var(--dim)}#read dd{margin:0;font:600 19px/1.2 "JetBrains Mono",monospace}
+#verdict{font-size:16px;margin:0}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}#grid button{font:600 13px "JetBrains Mono",monospace;padding:0;color:var(--dim)}#grid .out{background:var(--hot);border-color:var(--hot);color:#1A1A1A}#grid [aria-pressed=true]{outline:3px solid var(--sun);outline-offset:-1px}
+.note{font-size:14px;color:var(--dim);margin:8px 0 0}
+</style>
+<section><h2 id="hh">2026 home runs here</h2><div id="hits"></div></section>
+<section><p id="verdict"></p></section>
+<section><h2 id="count"></h2><div id="grid"></div><p class="note">Orange means the same hit clears that park's fence in that park's air. Pick a park to move the ball there.</p></section>
+<dl id="read"></dl>
+</aside></main>
+<style>
+#how{background:var(--ink);color:#1A1A1A;padding:48px 28px 56px}#how>div{max-width:1180px;margin:auto}#how h2{font-size:clamp(32px,4vw,46px);margin-bottom:20px}
+#how ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:24px 32px}#how b{display:block;font-size:19px;margin-bottom:4px}#how p{margin:24px 0 0;font-size:14px;color:#5a534b;max-width:70em}
+</style>
+<section id="how"><div><h2>What is measured and what is drawn</h2><ul>
+<li><b>Measured: the fences</b>Five distances and five heights per park from Baseball Savant's 2026 park dimensions.</li>
+<li><b>Traced: the shape between them</b>An open outline of each park, stretched to hit the five measured points. Globe Life Field and Sutter Health Park have no outline yet, so theirs are estimated.</li>
+<li><b>Modelled: the ball's path</b>Exit speed, launch angle and distance are Statcast's. The path is physics fitted to land at that distance. No wind, temperature or roof.</li>
+<li><b>Drawn: the seating</b>The stands, lights and scoreboard are stand-ins. A laser-scan model of each park is meant to replace them.</li></ul>
+<p>Statcast distance is projected to field level, so the dashed line shows where a ball would have come down without the seats. Each park lists its four longest and two shortest home-team home runs of the 2026 regular season. Outlines: GeomMLBStadiums by Ben Dilday (MIT). Data: Baseball Savant and MLB Stats API. Not affiliated with MLB.</p></div></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="flight.js"></script><script src="ballpark.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), text = (e, s) => { e.textContent = s; return e; }, make = (t, s) => text(document.createElement(t), s ?? '');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let parks, homers, park, hit, scene;
+const byId = id => parks.find(p => p.id === id), last = n => n.split(' ').slice(1).join(' ');
+const day = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const press = (box, on) => box.forEach(b => b.setAttribute('aria-pressed', on(b)));
+const cams = [...document.querySelectorAll('[data-v]')];
+
+function choose(id, h) {
+  const moved = park !== id; park = id; const p = byId(id), here = homers.filter(x => x.park === id); hit = h || here[0];
+  const home = byId(hit.park), away = hit.park !== id; hit.cd ??= Flight.fitDrag(hit, home.elev);
+  const res = Flight.test(hit, p, hit.cd); res.home = !away;
+  // It did go out in its own park. Hit coordinates are rough, so do not let the model argue with the scorebook.
+  const all = parks.map(q => ({ q, out: q.id === hit.park || Flight.test(hit, q, hit.cd).out })), n = all.filter(a => a.out).length, out = all.find(a => a.q.id === id).out;
+  $('park').value = id; text($('name'), p.name);
+  text($('sub'), away ? `${hit.batter}'s ${hit.dist} ft homer from ${home.name}, replayed here` : `${hit.batter}, ${day(hit.date)} against ${hit.vs}`);
+  text($('hh'), away ? `2026 home runs at ${home.name}` : '2026 home runs here');
+  $('hits').replaceChildren(...homers.filter(x => x.park === hit.park).map(x => { const b = make('button'), d = make('span', x.batter); d.append(make('small', `${day(x.date)} vs ${x.vs}, ${x.ev.toFixed(1)} mph`)); b.append(d, make('b', x.dist + ' ft')); b.setAttribute('aria-pressed', x === hit); b.onclick = () => choose(id, x); return b; }));
+  const over = res.z === null ? null : res.z - res.wall;
+  text($('verdict'), !away && !res.out ? 'It went out here. The model has it right at the top of the wall, which is as close as the public hit coordinates allow.' :
+    out ? `Clears the ${res.wall.toFixed(0)} ft wall by about ${Math.round(over)} ft, ${Math.round(res.fence)} ft from home.` :
+    over === null ? `Comes down ${Math.max(1, Math.round(res.fence - res.carry))} ft short of the fence.` : `Hits the ${res.wall.toFixed(0)} ft wall about ${Math.max(0, Math.round(res.z))} ft up. Not a home run here.`);
+  $('read').replaceChildren(...[['Exit speed', hit.ev.toFixed(1) + ' mph'], ['Launch angle', hit.la + '°'], [away ? 'Distance here' : 'Distance', Math.round(res.carry) + ' ft'], ['Peak, modelled', Math.round(res.apex) + ' ft'], ['Air time, modelled', res.hang.toFixed(1) + ' s'], ['Altitude', p.elev.toLocaleString('en-US') + ' ft']].map(([a, b]) => { const d = make('div'); d.append(make('dt', a), make('dd', b)); return d; }));
+  text($('count'), n === 30 ? 'Gone in all 30 parks' : `Gone in ${n} of 30 parks`);
+  $('grid').replaceChildren(...all.slice().sort((a, b) => a.q.id < b.q.id ? -1 : 1).map(({ q, out }) => { const b = make('button', q.id); b.className = out ? 'out' : ''; b.title = b.ariaLabel = `${q.name}: ${out ? 'home run' : 'stays in'}`; b.setAttribute('aria-pressed', q.id === id); b.onclick = () => choose(q.id, hit); return b; }));
+  if (scene) { if (moved) scene.load(p); scene.sign(Math.round(res.carry) + ' FT', last(hit.batter).toUpperCase()); scene.show(res, homers.filter(x => x.park === id && x !== hit).map(x => { x.cd ??= Flight.fitDrag(x, p.elev); return Flight.test(x, p, x.cd); })); }
+  if (moved) try { history.replaceState(null, '', '#' + id.toLowerCase()); } catch (e) {}
+}
+const walk = d => { const i = parks.findIndex(p => p.id === park); choose(parks[(i + d + 30) % 30].id); };
+const look = v => { press(cams, b => b.dataset.v === v); scene && scene.view(v); if (v === 'ball') scene && scene.replay(); };
+const fromHash = () => { const p = byId(location.hash.slice(1).toUpperCase()); if (p && p.id !== park) choose(p.id); };
+
+Promise.all(['parks.json', 'homers.json'].map(u => fetch(u).then(r => { if (!r.ok) throw Error(u + ' ' + r.status); return r.json(); }))).then(async ([P, H]) => {
+  parks = P; homers = H; try { await Promise.race([document.fonts.load('40px "Bebas Neue"'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  $('park').replaceChildren(...parks.map(p => { const o = make('option', p.name); o.value = p.id; return o; }));
+  try { scene = Ballpark($('stage'), { calm, pageScroll: true, manual: window.MANUAL, ongrab: () => press(cams, () => false) }); scene.view('park', true); window.SCENE = scene; }
+  catch (e) { console.error(e); $('sub').before(make('p', 'This browser has 3D graphics turned off, so only the numbers are shown.')); }
+  $('park').onchange = e => choose(e.target.value); $('prev').onclick = () => walk(-1); $('next').onclick = () => walk(1); $('play').onclick = () => scene && scene.replay();
+  [['zin', .8], ['zout', 1.25]].forEach(([i, f]) => $(i).onclick = () => { if (scene) { scene.zoom(f); press(cams, () => false); } });
+  cams.forEach(b => b.onclick = () => look(b.dataset.v)); addEventListener('hashchange', fromHash);
+  fromHash(); if (!park) choose('PHI');
+}).catch(e => { console.error(e); text($('name'), 'The park data did not load'); text($('sub'), 'Refresh the page to try again.'); });
+}
+</script></body></html>

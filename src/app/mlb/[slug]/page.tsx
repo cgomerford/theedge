@@ -465,7 +465,7 @@ export default async function GamePreview({ params, searchParams }: Props) {
       <SiteHeader variant="page" />
       <MLBSubNav />
       <LiveTicker />
-      <div className="min-h-screen" style={{ background: '#FAF8F3' }}>
+      <div className="min-h-screen" style={{ background: 'var(--x9-cream, #FFFFFF)' }}>
         <div className="px-4 py-6" style={centered}>
           <header style={{ marginBottom: 16 }}>
             <h1 style={{ margin: 0, fontSize: 'clamp(26px, 4vw, 40px)', fontWeight: 800, letterSpacing: '-0.02em', color: '#1A1A1A' }}>{ctx.away.name} at {ctx.home.name}</h1>

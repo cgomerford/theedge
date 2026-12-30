@@ -30,6 +30,10 @@ export type MlbPerson = {
   bats?: string | null
   throws?: string | null
   age?: number | null
+  height?: string | null
+  weight?: number | null
+  number?: string | null
+  draft?: { year: number; round: string; pick: number } | null
   seasonPitching?: MlbPersonPitching | null
   seasonHitting?: MlbPersonHitting | null
 }
@@ -37,7 +41,7 @@ export type MlbPerson = {
 export async function getMlbPerson(id: number): Promise<MlbPerson | null> {
   if (!Number.isInteger(id) || id <= 0) return null
   try {
-    const url = `https://statsapi.mlb.com/api/v1/people/${id}?hydrate=currentTeam,stats(group=[hitting,pitching],type=season)`
+    const url = `https://statsapi.mlb.com/api/v1/people/${id}?hydrate=currentTeam,draft,stats(group=[hitting,pitching],type=season)`
     const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) })
     if (res.status === 404) return null
     if (!res.ok) {
@@ -88,6 +92,10 @@ export async function getMlbPerson(id: number): Promise<MlbPerson | null> {
       bats: p.batSide?.code ?? null,
       throws: p.pitchHand?.code ?? null,
       age: p.currentAge != null ? Number(p.currentAge) : null,
+      height: p.height ?? null,
+      weight: p.weight != null ? Number(p.weight) : null,
+      number: p.primaryNumber ?? null,
+      draft: p.drafts?.length ? { year: Number(p.drafts[p.drafts.length - 1].year ?? p.draftYear), round: String(p.drafts[p.drafts.length - 1].pickRound), pick: Number(p.drafts[p.drafts.length - 1].pickNumber) } : null,
       seasonPitching,
       seasonHitting,
     }

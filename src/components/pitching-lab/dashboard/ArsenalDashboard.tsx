@@ -33,7 +33,7 @@ const PANELS: { id: PanelId; title: string; q: string; wide?: boolean }[] = [
   { id: 'tracking', title: 'Pitch tracking', q: 'what has each pitch done, season by season: how much, how hard, and what happened on it?', wide: true },
   { id: 'heat', title: 'Where it goes, and what happens there', q: 'where does he throw it, and where does it miss bats or get hit?', wide: true },
   { id: 'release', title: 'Release point', q: 'where does each pitch leave his hand, and do they all look the same out of it?' },
-  { id: 'flight', title: 'How it flies to the plate', q: 'what does the hitter see on the way in?' },
+  { id: 'flight', title: '3D spin, axis and flight', q: 'how does this pitch spin out of his hand, and what does the hitter see on the way in?' },
   { id: 'season', title: 'Selection through the season', q: 'has he leaned on this pitch more or less as the season went on?', wide: true },
   { id: 'situation', title: 'Selection by situation', q: 'when does he go to it: the count, the hitter’s side, runners, the time through the order?' },
   { id: 'teams', title: 'Selection against each club', q: 'does he change his mix against certain lineups?' },
@@ -49,6 +49,7 @@ const f3 = (x: number | null | undefined) => (x == null ? '–' : x.toFixed(3).r
 const sgn = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x).toFixed(0)}`
 
 const ArsenalStoryExport = dynamic(() => import('./ArsenalStoryExport'), { ssr: false, loading: () => <p className="pd-tip">Loading export…</p> })
+const PitchSpin3D = dynamic(() => import('./PitchSpin3D'), { ssr: false, loading: () => <div className="pd-empty">Loading 3D baseball…</div> })
 
 export default function ArsenalDashboard({ playerId, season, base, subject }: { playerId: number; season: number; base: string; subject: StorySubject }) {
   const [s, setS] = useState<Settings>(DEFAULTS)
@@ -80,6 +81,16 @@ export default function ArsenalDashboard({ playerId, season, base, subject }: { 
 
   const raw = useMemo(() => (log && log !== 'error' ? realPitches(log.pitches) : []), [log])
   const L: LogSummary | null = useMemo(() => (log && log !== 'error' ? summarizeLog(log) : null), [log])
+  const axisByCode = useMemo(() => {
+    const by = new Map<string, number[]>()
+    for (const p of raw) {
+      if (p.spinAxis == null || !Number.isFinite(p.spinAxis)) continue
+      ;(by.get(p.pitchType) ?? by.set(p.pitchType, []).get(p.pitchType)!).push(p.spinAxis)
+    }
+    const out: Record<string, number | null> = {}
+    for (const [k, arr] of by) out[k] = circularMeanDeg(arr)
+    return out
+  }, [raw])
   // Until the reader picks, follow his most-thrown pitch (heatmaps need one pitch to be readable).
   const cur = picked ? sel : sel ?? L?.types[0]?.code ?? null
   const ps = useMemo(() => (cur ? raw.filter(p => p.pitchType === cur) : raw), [raw, cur])
@@ -117,7 +128,7 @@ export default function ArsenalDashboard({ playerId, season, base, subject }: { 
                     </button>
                     {L.types.map(t => (
                       <button key={t.code} role="tab" aria-selected={cur === t.code} className={`ad-pbtn${t.n < THIN_PITCHES ? ' thin' : ''}`} onClick={() => pick(t.code)}>
-                        <SpinBall code={t.code} spin={{ rpm: t.spin, ivb: t.ivb, hb: t.hb }} size={22} paused={cur !== t.code} />
+                        <SpinBall code={t.code} spin={{ rpm: t.spin, ivb: t.ivb, hb: t.hb, spinAxis: axisByCode[t.code] ?? null }} size={32} />
                         <span className="nm">{t.name}<span className="u">{pct(t.usage)} · {t.velo ?? '–'} mph{t.n < THIN_PITCHES ? ` · n ${t.n}` : ''}</span></span>
                       </button>
                     ))}
@@ -144,7 +155,7 @@ export default function ArsenalDashboard({ playerId, season, base, subject }: { 
                         {id === 'tracking' && <PitchTrackingTable playerId={playerId} sel={cur} />}
                         {id === 'heat' && <HeatPanel ps={ps} name={T?.name ?? 'all his pitches'} />}
                         {id === 'release' && <ReleasePanel raw={raw} L={L} sel={cur} onPick={pick} />}
-                        {id === 'flight' && <FlightPanel log={log} sel={cur} />}
+                        {id === 'flight' && <FlightPanel log={log} raw={raw} L={L} sel={cur} />}
                         {id === 'season' && <SeasonPanel raw={raw} order={order} sel={cur} L={L} />}
                         {id === 'situation' && <SituationPanel raw={raw} order={order} sel={cur} L={L} isPro={isPro} />}
                         {id === 'teams' && <TeamsPanel raw={raw} order={order} sel={cur} L={L} isPro={isPro} />}
@@ -207,7 +218,7 @@ export default function ArsenalDashboard({ playerId, season, base, subject }: { 
   )
 }
 
-const ARS_CSS = `
+export const ARS_CSS = `
   .ad-pick{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px;margin-bottom:12px}
   .ad-pick::-webkit-scrollbar{display:none}
   .ad-pbtn{all:unset;box-sizing:border-box;cursor:pointer;scroll-snap-align:start;flex-shrink:0;display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 12px 4px 8px;border:1px solid ${C.lineStrong};border-radius:6px;background:${C.card}}
@@ -242,7 +253,7 @@ const ARS_CSS = `
 /* ------------------------------------------------------------------ heatmaps */
 // Thermal smoothness: the Gaussian width each pitch is spread over, in feet.
 const SMOOTH = { fine: { label: 'Fine', bw: 0.2, inch: 2.5 }, mid: { label: 'Medium', bw: 0.3, inch: 3.5 }, broad: { label: 'Broad', bw: 0.45, inch: 5.5 } } as const
-function HeatPanel({ ps, name }: { ps: RawPitch[]; name: string }) {
+export function HeatPanel({ ps, name }: { ps: RawPitch[]; name: string }) {
   const [side, setSide] = useState<'all' | 'L' | 'R'>('all')
   const rows = useMemo(() => (side === 'all' ? ps : ps.filter(p => p.stand === side)), [ps, side])
   const [view, setView] = useState<'grid' | 'thermal'>('grid')
@@ -312,48 +323,109 @@ function HeatPanel({ ps, name }: { ps: RawPitch[]; name: string }) {
 }
 
 /* ------------------------------------------------------------------ release point */
-function ReleasePanel({ raw, L, sel, onPick }: { raw: RawPitch[]; L: LogSummary; sel: string | null; onPick: (c: string) => void }) {
+/** plain: labels only, without the sentence about how close his release points are (the new Profile tabs). */
+export function ReleasePanel({ raw, L, sel, onPick, plain = false }: { plain?: boolean; raw: RawPitch[]; L: LogSummary; sel: string | null; onPick: (c: string) => void }) {
   const spots = useMemo(() => releaseSpots(raw), [raw])
+  const [over, setOver] = useState<string | null>(null)
   if (!spots.length) return <div className="pd-empty">No release points in his log.</div>
   const main = spots.filter(x => x.n >= 30)
   const far = main.length > 1 ? Math.max(...main.flatMap(a => main.map(b => Math.hypot(a.x - b.x, a.z - b.z)))) * 12 : null
   return (
     <>
       <div className="ad-rel">
-        <ReleaseFigure spots={spots} throws={L.throws} sel={sel} names={Object.fromEntries(L.types.map(t => [t.code, t.name]))} />
+        <ReleaseFigure onHover={setOver} spots={spots} throws={L.throws} sel={over ?? sel} names={Object.fromEntries(L.types.map(t => [t.code, t.name]))} />
         <ul className="pd-mvlist">
           {spots.map(x => (
-            <li key={x.code}><button className={x.n < THIN_PITCHES ? 'thin' : ''} onClick={() => onPick(x.code)} aria-pressed={sel === x.code} style={sel === x.code ? { borderColor: C.orange, background: C.orangeTint } : undefined}>
+            <li key={x.code}><button className={x.n < THIN_PITCHES ? 'thin' : ''} onClick={() => onPick(x.code)} onMouseEnter={() => setOver(x.code)} onMouseLeave={() => setOver(null)} onFocus={() => setOver(x.code)} onBlur={() => setOver(null)} aria-pressed={sel === x.code} style={sel === x.code ? { borderColor: C.orange, background: C.orangeTint } : undefined}>
               <span className="pd-dot" style={{ background: pitchColor(x.code) }} />
               <span className="nm">{L.types.find(t => t.code === x.code)?.name ?? x.code}<br /><span className="u">{x.z.toFixed(1)} ft high · {x.arm?.toFixed(0) ?? '–'}° · {x.ext?.toFixed(1) ?? '–'} ft ext.</span></span>
             </button></li>
           ))}
         </ul>
       </div>
-      {far != null && <p className="pd-tip" style={{ color: C.ink }}>His main pitches ({main.length} with 30+ thrown) leave his hand within <b>{far.toFixed(1)} inches</b> of each other. The closer together, the later a hitter can tell them apart.</p>}
-      <p className="pd-tip">From the catcher’s view. Each coloured ball is a pitch’s average release point, with faint dots for single pitches. The figure is drawn to his real release height, side and arm angle on his main pitch, not to his body.</p>
+      {!plain && far != null && <p className="pd-tip" style={{ color: C.ink }}>His main pitches ({main.length} with 30+ thrown) leave his hand within <b>{far.toFixed(1)} inches</b> of each other. The closer together, the later a hitter can tell them apart.</p>}
+      <p className="pd-tip">From behind the pitcher (pitcher’s view): right-handers throw on the right, left-handers on the left. Each coloured ball is a pitch’s average release point, with faint dots for single pitches.</p>
       <p className="pd-src">Baseball Savant release_pos_x, release_pos_z, arm_angle and release_extension, {raw.length.toLocaleString()} pitches.</p>
     </>
   )
 }
 
-/* ------------------------------------------------------------------ flight (2D until the 3D model is chosen) */
-function FlightPanel({ log, sel }: { log: PitcherPitchLog; sel: string | null }) {
+/* ------------------------------------------------------------------ 3D spin & axis + 2D flight */
+function circularMeanDeg(degs: number[]): number | null {
+  if (!degs.length) return null
+  let s = 0
+  let c = 0
+  for (const d of degs) {
+    const r = (d * Math.PI) / 180
+    s += Math.sin(r)
+    c += Math.cos(r)
+  }
+  const avg = (Math.atan2(s / degs.length, c / degs.length) * 180) / Math.PI
+  return ((avg % 360) + 360) % 360
+}
+
+export function FlightPanel({ log, raw, L, sel }: { log: PitcherPitchLog; raw: RawPitch[]; L: LogSummary; sel: string | null }) {
+  const [mode, setMode] = useState<'3d' | '2d'>('3d')
   const [slow, setSlow] = useState(4)
   const paths = useMemo(() => buildPaths(log).filter(p => p.n >= 30), [log])
   const shown = sel ? paths.filter(p => p.type === sel) : paths
-  if (!shown.length) return <div className="pd-empty">{sel ? 'Too few of this pitch with flight data to draw its path.' : 'No flight data in his log.'}</div>
+
+  const activeType = useMemo(() => L.types.find(t => t.code === sel) ?? L.types[0] ?? null, [L.types, sel])
+  const spinData = useMemo(() => {
+    if (!activeType) return null
+    const subset = raw.filter(p => p.pitchType === activeType.code)
+    const axes = subset.map(p => p.spinAxis).filter((v): v is number => v != null && Number.isFinite(v))
+    const measAxis = circularMeanDeg(axes)
+    // Fallback to movement-inferred axis only when spin_axis is missing from the log
+    let spinAxis = measAxis
+    let axisSource: 'statcast' | 'movement' = 'statcast'
+    if (spinAxis == null) {
+      axisSource = 'movement'
+      const ivb = activeType.ivb ?? 10
+      const hb = activeType.hb ?? 0
+      // Statcast catcher's view: 180° = +IVB (backspin), 90° = +HB (catcher right)
+      spinAxis = (((Math.atan2(hb, -ivb) * 180) / Math.PI) % 360 + 360) % 360
+    }
+    return {
+      code: activeType.code,
+      name: activeType.name,
+      rpm: activeType.spin ?? 2200,
+      spinAxis,
+      axisSource,
+      ivb: activeType.ivb,
+      hb: activeType.hb,
+      velo: activeType.velo,
+      n: activeType.n,
+    }
+  }, [activeType, raw])
+
   return (
     <>
-      <SpeedToggle slow={slow} setSlow={setSlow} />
-      <div style={{ maxWidth: 380, margin: '8px auto 0' }}><FlightPlayer key={`${sel}-${slow}`} paths={shown} slow={slow} /></div>
-      <p className="pd-tip">From behind the plate, the hitter’s view. {sel ? 'His average path for this pitch' : 'Every pitch with 30+ thrown'}, from Statcast’s measured flight; each one lands in its own real time. A 3D view you can turn is on the way.</p>
+      <div className="pd-seg" role="tablist" aria-label="Spin and flight view" style={{ marginBottom: 12 }}>
+        <button role="tab" aria-selected={mode === '3d'} onClick={() => setMode('3d')}>3D spin &amp; axis</button>
+        <button role="tab" aria-selected={mode === '2d'} onClick={() => setMode('2d')}>2D flight path</button>
+      </div>
+      {mode === '3d' ? (
+        spinData ? (
+          <PitchSpin3D data={spinData} />
+        ) : (
+          <div className="pd-empty">No spin data in his log for this pitch.</div>
+        )
+      ) : !shown.length ? (
+        <div className="pd-empty">{sel ? 'Too few of this pitch with flight data to draw its path.' : 'No flight data in his log.'}</div>
+      ) : (
+        <>
+          <SpeedToggle slow={slow} setSlow={setSlow} />
+          <div style={{ maxWidth: 380, margin: '8px auto 0' }}><FlightPlayer key={`${sel}-${slow}`} paths={shown} slow={slow} /></div>
+          <p className="pd-tip">From behind the plate, the hitter’s view. {sel ? 'His average path for this pitch' : 'Every pitch with 30+ thrown'}, from Statcast’s measured flight; each one lands in its own real time.</p>
+        </>
+      )}
     </>
   )
 }
 
 /* ------------------------------------------------------------------ selection through the season */
-function SeasonPanel({ raw, order, sel, L }: { raw: RawPitch[]; order: string[]; sel: string | null; L: LogSummary }) {
+export function SeasonPanel({ raw, order, sel, L }: { raw: RawPitch[]; order: string[]; sel: string | null; L: LogSummary }) {
   const games = useMemo(() => gameMix(raw), [raw])
   const roll = useMemo(() => rollingMix(games, 5), [games])
   if (games.length < 3) return <div className="pd-empty">Fewer than three games in his log, so there is no season line.</div>
@@ -441,7 +513,7 @@ function MixRows({ rows, order, sel, overall, thinAt }: { rows: { key: string; l
 function ProLock({ what }: { what: string }) {
   return <div className="ad-lock"><b>Pro:</b> {what}. <Link className="pd-link" href="/pricing" style={{ minHeight: 0 }}>See Pro →</Link></div>
 }
-function SituationPanel({ raw, order, sel, L, isPro }: { raw: RawPitch[]; order: string[]; sel: string | null; L: LogSummary; isPro: boolean | null }) {
+export function SituationPanel({ raw, order, sel, L, isPro }: { raw: RawPitch[]; order: string[]; sel: string | null; L: LogSummary; isPro: boolean | null }) {
   const rows = useMemo(() => situationMix(raw), [raw])
   const game = hasGameFields(raw)
   const overall = sel ? L.types.find(t => t.code === sel)?.usage ?? null : null
@@ -462,7 +534,7 @@ function SituationPanel({ raw, order, sel, L, isPro }: { raw: RawPitch[]; order:
 }
 
 /* ------------------------------------------------------------------ selection against each club */
-function TeamsPanel({ raw, order, sel, L, isPro }: { raw: RawPitch[]; order: string[]; sel: string | null; L: LogSummary; isPro: boolean | null }) {
+export function TeamsPanel({ raw, order, sel, L, isPro }: { raw: RawPitch[]; order: string[]; sel: string | null; L: LogSummary; isPro: boolean | null }) {
   const rows = useMemo(() => opponentMix(raw), [raw])
   const overall = sel ? L.types.find(t => t.code === sel)?.usage ?? null : null
   if (!rows.length) return isPro

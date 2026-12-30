@@ -8,6 +8,7 @@ import 'server-only'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createAdminClient } from '@/lib/supabase'
+import { withStaleWhileRevalidate } from '@/lib/savant-cache'
 import { logOnce } from '@/lib/log'
 import type { LeagueRow } from './compute'
 import type { Role } from './stats'
@@ -39,25 +40,28 @@ function devFile(role: Role): { rows: LeagueRow[]; season: number; updated: stri
 }
 
 export async function getLeagueRows(role: Role, season?: number): Promise<{ rows: LeagueRow[]; season: number; updated: string | null } | null> {
-  const y = season ?? (await latestSeason())
-  if (y == null) return devFile(role)
-  const key = `${y}|${role}`
-  const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < TTL) return { rows: hit.rows, season: hit.season, updated: hit.updated }
-  const supa = createAdminClient()
-  const rows: LeagueRow[] = []
-  let updated: string | null = null
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supa.from('league_player_stats').select('player_id,name,team_abbr,position,stats,updated_at').eq('season', y).eq('role', role).order('player_id').range(from, from + 999)
-    if (error) { logOnce('dashboard.rows', 'getLeagueRows', 'Supabase error', error.message); return devFile(role) }
-    const page = (data ?? []) as unknown as { player_id: number; name: string; team_abbr: string | null; position: string | null; stats: Record<string, number>; updated_at: string }[]
-    for (const r of page) {
-      rows.push({ id: Number(r.player_id), name: r.name, team: r.team_abbr, pos: r.position, s: r.stats ?? {} })
-      if (!updated || r.updated_at > updated) updated = r.updated_at
+  const cacheKey = `me:league-rows:${season ?? 'latest'}:${role}`
+  return withStaleWhileRevalidate(cacheKey, 60 * 60, 24 * 60 * 60, async () => {
+    const y = season ?? (await latestSeason())
+    if (y == null) return devFile(role)
+    const key = `${y}|${role}`
+    const hit = cache.get(key)
+    if (hit && Date.now() - hit.at < TTL) return { rows: hit.rows, season: hit.season, updated: hit.updated }
+    const supa = createAdminClient()
+    const rows: LeagueRow[] = []
+    let updated: string | null = null
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supa.from('league_player_stats').select('player_id,name,team_abbr,position,stats,updated_at').eq('season', y).eq('role', role).order('player_id').range(from, from + 999)
+      if (error) { logOnce('dashboard.rows', 'getLeagueRows', 'Supabase error', error.message); return devFile(role) }
+      const page = (data ?? []) as unknown as { player_id: number; name: string; team_abbr: string | null; position: string | null; stats: Record<string, number>; updated_at: string }[]
+      for (const r of page) {
+        rows.push({ id: Number(r.player_id), name: r.name, team: r.team_abbr, pos: r.position, s: r.stats ?? {} })
+        if (!updated || r.updated_at > updated) updated = r.updated_at
+      }
+      if (page.length < 1000) break
     }
-    if (page.length < 1000) break
-  }
-  if (rows.length === 0) return devFile(role)
-  cache.set(key, { at: Date.now(), rows, season: y, updated })
-  return { rows, season: y, updated }
+    if (rows.length === 0) return devFile(role)
+    cache.set(key, { at: Date.now(), rows, season: y, updated })
+    return { rows, season: y, updated }
+  })
 }

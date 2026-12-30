@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: Props) {
   const error = sp.error
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#231F1B' }}>
       <style>{`
         .li-wrap { max-width: 480px; margin: 0 auto; padding: 56px 24px 80px; }
         .li-card { background: #FFFFFF; border: 1px solid #ECE8E0; border-radius: 6px; padding: 32px; }
@@ -94,7 +94,7 @@ export default async function LoginPage({ searchParams }: Props) {
                   minHeight: 48,
                   boxSizing: 'border-box',
                   padding: '12px 14px',
-                  background: '#FAF8F3',
+                  background: 'var(--x9-cream, #FFFFFF)',
                   border: '1px solid #E2DDD3',
                   borderRadius: 6,
                   fontSize: 15,

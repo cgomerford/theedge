@@ -17,6 +17,7 @@ const SECTIONS: { title: string; note: string; tools: Tool[] }[] = [
     title: 'Publish',
     note: 'Daily output for X and the site',
     tools: [
+      { href: '/admin/stories', title: 'Count Stories', tag: 'New', blurb: 'Turn MLB count data into four editable 1080x1350 pages for X. Import assistant drafts without losing your edits, write directly on the page, check sample sizes, and export crisp 2x PNGs.' },
       { href: '/admin/dashboard', title: 'Dashboard', tag: 'Daily', blurb: 'Game preview teaser video, pitcher, batter and post-game reels, player stat line graphic, scout report graphic, bracket and in-game X cards.' },
       { href: '/admin/creator', title: 'Graphic Creator', tag: 'New', blurb: 'A free canvas: choose a layout or a blank page, place text, stats, bars, headshots, team logos and pictures, drag and resize, and download in landscape, portrait, square or story size.' },
       { href: '/admin/charts', title: 'Chart builder', tag: 'New', blurb: 'Scatter, bubble, bar, column, histogram, box plot, season lines, donut, table, player comparison and radar from Savant, MLB and Fielding Bible (DRS) data. Load only the players you want, join tables, draw league average lines, colour any player, then download the PNG or the data.' },

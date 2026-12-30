@@ -172,7 +172,7 @@ export default async function GamePreviewPage({ params }: Props) {
         }
       />
 
-      <div className="min-h-screen" style={{ background: '#FAF8F3' }}>
+      <div className="min-h-screen" style={{ background: 'var(--x9-cream, #FFFFFF)' }}>
         <div className="px-4 py-6" style={centered}>
           <Suspense fallback={<BaseTrot what="game preview" />}>
             <PreviewTab

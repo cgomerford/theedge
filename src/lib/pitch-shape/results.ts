@@ -6,7 +6,7 @@ import 'server-only'
 // scripts/build_pitch_shape_results.py. Nothing is computed from Savant in a render path.
 // Data functions return null / [] on failure with a logged reason; an empty table is an empty state, never a guess.
 
-import { getGcpSqlPool } from '@/lib/gcp-sql'
+import { getGcpSqlPool, noteGcpSqlFailure, noteGcpSqlSuccess } from '@/lib/gcp-sql'
 import { createAdminClient } from '@/lib/supabase'
 import { milbDb } from '@/lib/milb-shape/dev-db'
 import { limitsFor } from '@/lib/milb-shape/limits'
@@ -54,11 +54,13 @@ async function loadRows(type: string, hand: Hand, level: Level = 'mlb', season?:
            LIMIT 20`,
           [LEAGUE_COORD_ERA, type, hand, missing.map(String)],
         )
+        noteGcpSqlSuccess()
         for (const d of res.rows) {
           rowCache.set(ck(d.span), { at: Date.now(), cells: d.cells })
           out.set(Number(d.span), d.cells)
         }
       } catch (e) {
+        noteGcpSqlFailure(e)
         logOnce('loadRows:gcp', 'getResultsPayload', 'Cloud SQL error', e instanceof Error ? e.message : String(e))
         return null
       }
@@ -219,9 +221,11 @@ async function buildShapeBoard(type: string, hand: Hand): Promise<Board | null> 
           [season, type, hand],
         ),
       ])
+      noteGcpSqlSuccess()
       shapeRows = sRes.rows
       ownRows = oRes.rows
     } catch (e) {
+      noteGcpSqlFailure(e)
       logOnce('getShapeBoard:gcp', 'getShapeBoard', 'Cloud SQL error', e instanceof Error ? e.message : String(e))
       return null
     }
@@ -298,8 +302,10 @@ async function withMatchedBaseline(rows: BoardRow[], season: number, type: strin
          LIMIT 1000`,
         [season, type, hand],
       )
+      noteGcpSqlSuccess()
       fitRows = res.rows
     } catch (e) {
+      noteGcpSqlFailure(e)
       logOnce('withMatchedBaseline:gcp', 'withMatchedBaseline', 'Cloud SQL error', e instanceof Error ? e.message : String(e))
       return rows
     }

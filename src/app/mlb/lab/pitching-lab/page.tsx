@@ -24,7 +24,7 @@ export const revalidate = 1800
 
 export default function PitchingLabPage() {
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Pitching Lab', path: '/mlb/lab/pitching-lab' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />

@@ -19,7 +19,7 @@ export default function HomeDiscovery({ articles }: { articles: Pick<ArticleSumm
   return (
     <div className="hd-wrap">
       <style>{`
-        .hd-wrap{max-width:1800px;margin:0 auto;box-sizing:border-box;padding:48px 32px 24px;font-family:var(--font-redhat),system-ui,sans-serif;color:#231F1B}
+        .hd-wrap{width:100%;margin:0 auto;box-sizing:border-box;padding:48px 32px 24px;font-family:var(--font-redhat),system-ui,sans-serif;color:#231F1B}
         .hd-kick{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#C83B0E}
         .hd-h{margin:4px 0 16px;font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
         .hd-sec+.hd-sec{margin-top:48px}

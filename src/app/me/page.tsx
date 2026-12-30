@@ -1,22 +1,33 @@
 // src/app/me/page.tsx
 //
-// My x9Lab Overview: the signed-in nerve centre. Private, never cached; signed-out visitors go to /signup.
-// Deep analytical boards (Player trends, Compare follows, League & graphs, Watchlist rules, Settings) live on their own /me/* subpages in the left sidebar.
+// My x9Lab Nerve Centre: the signed-in MLB and minor league analytics desk.
+// Built on the new Pitching Lab framework (5px top-bordered command header, 176px left rail,
+// white hairline boards) with React <Suspense> streaming + SWR Cloud SQL caching so sign-in
+// opens directly into the page without blocking on external API bursts.
+// Legacy views remain available via ?v=legacy or ?v=3.
 
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import SavedCharts from '@/components/me/SavedCharts'
+import { listSavedCharts } from '@/lib/saved-charts'
+import { listAnalysisNotes } from '@/lib/me-notes'
+import { listCardHoldings } from '@/lib/me-cards'
+import { loadMeBundle } from '@/lib/follows/me-bundle'
+import MeNerveShell from '@/components/me/nerve/MeNerveShell'
+import MeNerveV2Shell from '@/components/me/nerve/MeNerveV2Shell'
 import SiteHeader from '@/components/SiteHeader'
 import { initialsOf } from '@/components/ui/InitialsChip'
 import EmptyState, { type Suggestion } from '@/components/me/EmptyState'
 import DashboardV2, { type MeWatchAlert } from '@/components/me/v2/DashboardV2'
 import { buildCockpit } from '@/lib/gm/cockpit'
 import { isProViewer } from '@/lib/require-pro'
-import { rulesDigest } from '@/lib/watch-rules'
+import { rulesDigest, listRules } from '@/lib/watch-rules'
 import { SIGNAL_BY_ID, type WatchSignal } from '@/lib/watch-catalog'
 import { PITCH_NAMES } from '@/lib/pitch-shape/model'
 import { getJumpBack, RECENT_KINDS } from '@/lib/mlb-hub/recent'
 import type { JumpBackKind } from '@/lib/mlb-hub/types'
 import { C, SANS, dateShort } from '@/components/me/ui'
-import { getCurrentSubscriber } from '@/lib/auth'
+import { getCurrentSubscriber, type AuthSubscriber } from '@/lib/auth'
 import { getPlayerFollows } from '@/lib/follows'
 import { getFollowFeed } from '@/lib/follows/feed'
 import { getLastGameShape } from '@/lib/follows/last-game-shape'
@@ -42,7 +53,6 @@ import { buildFixtures } from '@/lib/me-workspace/fixtures'
 import { SEASONAL_MODES, type SeasonalMode, type WorkspaceBoot } from '@/lib/me-workspace/types'
 import { buildInbox, type InboxBuild } from '@/lib/me-workspace/inbox'
 import { buildInboxFixtures, buildRuleFixtures, FIXTURE_PLAYERS } from '@/lib/me-workspace/inbox-fixtures'
-import { listRules } from '@/lib/watch-rules'
 import SignalInbox from '@/components/me/v3/SignalInbox'
 import CrossFilterCanvas from '@/components/me/v3/CrossFilterCanvas'
 import RulesRail, { type RailRule } from '@/components/me/v3/RulesRail'
@@ -122,18 +132,146 @@ async function loadWatchAlerts(subscriberId: string, isPro: boolean, nameById: M
   return out
 }
 
+function MeStreamFallback({ name, initials, isPro }: { name: string; initials: string; isPro: boolean }) {
+  const block = { background: '#F5F5F7', borderRadius: 6 } as const
+  return (
+    <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '24px 16px 80px', fontFamily: SANS, background: '#FFFFFF' }}>
+      <style>{`
+        @media(min-width:640px){.msf-pad{padding-left:24px;padding-right:24px}}
+        @media(min-width:1024px){.msf-pad{padding-left:32px;padding-right:32px}}
+        .msf-grid{display:grid;grid-template-columns:196px minmax(0,1fr);gap:16px;align-items:start;margin-top:20px}
+        @media(max-width:899px){.msf-grid{grid-template-columns:minmax(0,1fr)}.msf-rail{display:none}}
+      `}</style>
+      <div
+        style={{
+          background: '#FFFFFF',
+          border: `1px solid ${C.line}`,
+          borderTop: `2px solid ${C.orange}`,
+          borderRadius: 8,
+          padding: '20px 24px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ width: 52, height: 52, borderRadius: 6, background: C.orange, color: '#fff', fontSize: 19, fontWeight: 800, display: 'grid', placeItems: 'center' }}>
+            {initials || 'x9'}
+          </div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, letterSpacing: '-0.02em', color: C.ink }}>My x9Lab</h1>
+            <div style={{ fontSize: 13, color: C.mute, marginTop: 4 }}>
+              {name} · {isPro ? 'Founding Pro' : 'Free account'} · Loading live roster desk, map and pitch shape logs…
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="msf-grid">
+        <div className="msf-rail" style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 6, padding: 12, display: 'grid', gap: 10 }}>
+          {[0, 1, 2, 3, 4, 5].map(i => (
+            <div key={i} style={{ ...block, height: 22, width: i % 3 === 0 ? '55%' : '88%' }} />
+          ))}
+        </div>
+        <div style={{ display: 'grid', gap: 16 }}>
+          {[0, 1, 2].map(i => (
+            <div key={i} style={{ background: '#FFFFFF', border: `1px solid ${C.line}`, borderRadius: 6, padding: 18, display: 'grid', gap: 12 }}>
+              <div style={{ ...block, height: 12, width: '16%' }} />
+              <div style={{ ...block, height: 20, width: '36%' }} />
+              <div style={{ ...block, height: 88, width: '100%' }} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+async function MeNerveData({ sub, useV1 }: { sub: AuthSubscriber; useV1: boolean }) {
+  const tStart = Date.now()
+  const name = sub.email.split('@')[0]
+  const initials = initialsOf(name)
+  const pickHref = sub.preferences_token ? `/preferences/${sub.preferences_token}` : null
+  const proView = await isProViewer()
+
+  // Single-key SWR bundle (<5ms warm via globalThis RAM) + RAM-cached Cloud SQL artifacts in one parallel batch
+  let bundleMs = 0
+  let chartsMs = 0
+  let notesMs = 0
+  let cardsMs = 0
+  const [bundle, savedChartsRaw, initialNotes, initialCards] = await Promise.all([
+    loadMeBundle(sub, proView).then(v => { bundleMs = Date.now() - tStart; return v }),
+    listSavedCharts(sub.id).then(v => { chartsMs = Date.now() - tStart; return v }),
+    listAnalysisNotes(sub.id).then(v => { notesMs = Date.now() - tStart; return v }),
+    listCardHoldings(sub.id).then(v => { cardsMs = Date.now() - tStart; return v }),
+  ])
+  if (process.env.NODE_ENV === 'development') {
+    console.log(
+      `[me-perf] total=${Date.now() - tStart}ms bundle=${bundleMs}ms charts=${chartsMs}ms notes=${notesMs}ms cards=${cardsMs}ms`,
+    )
+  }
+
+  const {
+    inSeason,
+    statsSeason,
+    teams,
+    players,
+    feed,
+    watchAlerts,
+    rules,
+    jumpBack,
+    playerTrends,
+    shapes,
+    pitcherStudios,
+    lockedRows,
+    cockpit,
+    geoClusters,
+    regressionWatch,
+    suggestions,
+    empty,
+  } = bundle
+
+  const primarySlug = sub.primary_team ?? teams[0]?.slug ?? null
+  const primaryTeamObj = primarySlug ? MLB_TEAMS.find(t => t.slug === primarySlug) ?? null : null
+  const primaryClub = primaryTeamObj
+    ? { id: primaryTeamObj.id, slug: primaryTeamObj.slug, name: primaryTeamObj.name, primary_color: primaryTeamObj.primary_color }
+    : null
+
+  const firstTeam = teams[0]
+  const nextAny = (firstTeam?.next ?? players.find(p => p.next)?.next) ?? null
+
+  const sharedProps = {
+    name,
+    initials,
+    isPro: proView,
+    statsSeason,
+    inSeason,
+    nextLine: nextAny ? `Next: ${dateShort(nextAny.date)} ${nextAny.label}` : null,
+    pickHref,
+    primaryClub,
+    cockpit,
+    players,
+    teams,
+    feed,
+    shapes,
+    pitcherStudios,
+    lockedRows,
+    followingPitchers: players.filter(p => p.isPitcher).length,
+    watchAlerts,
+    rules,
+    jumpBack,
+    playerTrends,
+    regressionWatch,
+    savedCharts: savedChartsRaw ?? [],
+    initialNotes,
+    geoClusters,
+    emptyNode: empty ? <EmptyState items={suggestions} isPro={proView} /> : null,
+  }
+
+  return useV1 ? <MeNerveShell {...sharedProps} /> : <MeNerveV2Shell {...sharedProps} initialCards={initialCards} />
+}
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
-export default async function MePage({ searchParams }: { searchParams: SearchParams }) {
-  const sp = await searchParams
-  // /me?v=3 is the Nerve Center (Section 1). Without it the page is unchanged.
-  // Tolerant: a pasted link often carries trailing punctuation ("?v=3,"), which used to silently show v1.
-  const v3 = /^3\b/.test(one(sp.v) ?? '')
-  const sub = await getCurrentSubscriber()
-  if (!sub) redirect(signupHref('me'))
+async function LegacyMeView({ sub, sp, v3 }: { sub: AuthSubscriber; sp: Record<string, string | string[] | undefined>; v3: boolean }) {
   const isPro = sub.is_pro === true
-
   const [
     seasonState,
     follows,
@@ -144,6 +282,7 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
     aroundRaw,
     regressionWatch,
     v3RulesRaw,
+    savedCharts,
   ] = await Promise.all([
     getSeasonState(),
     getPlayerFollows(sub.id),
@@ -154,6 +293,7 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
     getAllRecentTransactions(7, ['TRADE', 'SIGNING', 'DFA', 'RELEASE', 'SUSPENSION', 'IL']),
     getRegressionWatch(todayIso()).catch(() => null),
     v3 ? listRules(sub.id) : Promise.resolve(null),
+    listSavedCharts(sub.id),
   ])
   const inSeason = seasonState.state === 'regular' || seasonState.state === 'postseason'
   const statsSeason = !inSeason && seasonState.nextStart && seasonState.nextStart.slice(0, 4) === String(seasonState.year)
@@ -181,48 +321,14 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
   const pickHref = sub.preferences_token ? `/preferences/${sub.preferences_token}` : null
   const initials = initialsOf(sub.email.split('@')[0])
 
-  let suggestions: Suggestion[] = []
-  if (empty) {
-    const [sTeams, sPlayers] = await Promise.all([
-      getFollowedTeams(['phillies']),
-      getFollowedPlayers(
-        [
-          { player_id: 547180, player_name: 'Bryce Harper' },
-          { player_id: 681082, player_name: 'Bryson Stott' },
-        ],
-        statsSeason
-      ),
-    ])
-    suggestions = [
-      ...sTeams.map(t => ({
-        kind: 'team' as const,
-        refId: t.slug,
-        name: t.name,
-        id: t.id,
-        abbr: t.abbrev,
-        line: `Team · ${t.record ?? 'pending'} in ${statsSeason}`,
-      })),
-      ...sPlayers.map(p => ({
-        kind: 'player' as const,
-        refId: String(p.id),
-        name: p.name,
-        id: p.id,
-        abbr: p.teamAbbrev ?? '',
-        line: `${p.teamAbbrev ?? 'Team pending'} · ${p.raw.ops && p.raw.ops !== 'pending' ? `${p.raw.ops} OPS` : 'season line pending'}`,
-      })),
-    ]
-  }
-
   const [blocks, allShapes] = await Promise.all([
     empty ? Promise.resolve(new Map()) : getPercentileBlocks(players.map(p => ({ id: p.id, isPitcher: p.isPitcher, n: p.seasonN })), statsSeason, isPro),
     empty ? Promise.resolve([]) : getLastGameShape(players.filter(p => p.isPitcher).map(p => ({ id: p.id, name: p.name })), statsSeason),
   ])
   const playerTrends = rawTrends.filter((t): t is TrendData => t !== null && t.games.length >= 2)
-
   const firstTeam = teams[0]
   const teamLine = firstTeam ? `${MLB_TEAMS.find(x => x.slug === firstTeam.slug)?.short ?? firstTeam.name} ${firstTeam.record ?? 'pending'}` : null
   const nextAny = (firstTeam?.next ?? players.find(p => p.next)?.next) ?? null
-
   const shapes = proView ? allShapes : allShapes.map(x => ({ ...x, rows: x.rows.slice(0, 1), extension: null, moved: [] }))
   const lockedRows = Object.fromEntries(allShapes.map(x => [x.pitcherId, proView ? 0 : Math.max(0, x.rows.length - 1)]))
   const fantasyLines = players
@@ -241,19 +347,15 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
   const cockpit = empty
     ? { members: [], flags: [], gauges: { rating: null, rated: 0, heating: 0, cooling: 0, flags: 0 } }
     : await buildCockpit(players, blocks, feed, isPro)
-
   const around = aroundRaw.filter(t => !t.is_milb_move).slice(0, 40)
 
-  // ── v3 Nerve Center boot (separate from the Promise.all above so nothing there shifts) ──
   let boot: WorkspaceBoot | null = null
   if (v3) {
     const today = seasonState.today
     const detectedMode = detectSeasonalMode(seasonState.state, today)
-    // Fixtures and the mode switcher: next dev, or an admin who adds ?preview=<mode>. Never anyone else.
     const previewAllowed = process.env.NODE_ENV === 'development' || (await isAdmin())
     const previewParam = one(sp.preview)
     const preview = previewAllowed && SEASONAL_MODES.includes(previewParam as SeasonalMode)
-    // getSeasonState already read next season's calendar (no extra request).
     const calendar = detectedMode === 'offseason_lockout' ? { springStart: seasonState.nextSpringStart ?? null, openingDay: seasonState.nextStart } : null
     const games = [
       ...players.filter(p => p.next).map(p => ({ id: `p${p.id}`, who: p.name, g: p.next! })),
@@ -289,7 +391,6 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
     }
   }
 
-  // ── v3 Section 2: triage inbox, canvas and rules rail (separate awaits; nothing above shifts) ──
   let inbox: InboxBuild | null = null
   let railRules: RailRule[] = []
   if (boot) {
@@ -343,13 +444,10 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
       cutoffDate={thirtyDaysAgo()}
       playerTrends={playerTrends}
       regressionWatch={regressionWatch}
-      emptyNode={empty ? <EmptyState items={suggestions} isPro={isPro} /> : null}
+      emptyNode={null}
       around={around}
-      v3Top={
-        boot ? (
-          <NerveCenterTop boot={boot} isPro={proView} name={sub.email.split('@')[0]} initials={initials} pickHref={pickHref} jumpBack={jumpBack} />
-        ) : null
-      }
+      v3Top={boot ? <NerveCenterTop boot={boot} isPro={proView} name={sub.email.split('@')[0]} initials={initials} pickHref={pickHref} jumpBack={jumpBack} /> : null}
+      savedNode={savedCharts ? <SavedCharts initial={savedCharts} /> : null}
       v3Schedule={boot ? <SeasonalSchedule boot={boot} /> : null}
       v3Alerts={
         inbox ? (
@@ -359,30 +457,46 @@ export default async function MePage({ searchParams }: { searchParams: SearchPar
           </>
         ) : null
       }
-      v3Rules={
-        boot ? (
-          <RulesRail initialRules={railRules} followIds={builderPlayers.map(p => p.id)} players={builderPlayers} isPro={proView} preview={boot.preview} />
-        ) : null
-      }
+      v3Rules={boot ? <RulesRail initialRules={railRules} followIds={builderPlayers.map(p => p.id)} players={builderPlayers} isPro={proView} preview={boot.preview} /> : null}
     />
   )
 
   return (
+    <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '20px 16px 70px' }}>
+      {boot ? (
+        <WorkspaceProvider
+          detectedMode={boot.detectedMode}
+          previewAllowed={boot.preview}
+          initialQuery={new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(x => [k, x])))).toString()}
+        >
+          {dashboard}
+        </WorkspaceProvider>
+      ) : (
+        dashboard
+      )}
+    </div>
+  )
+}
+
+export default async function MePage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams
+  const vParam = one(sp.v) ?? ''
+  const v3 = /^3\b/.test(vParam)
+  const legacy = vParam === 'legacy' || v3
+  const useV1 = vParam === '1'
+
+  const sub = await getCurrentSubscriber()
+  if (!sub) redirect(signupHref('me'))
+
+  const name = sub.email.split('@')[0]
+  const initials = initialsOf(name)
+
+  return (
     <main style={{ minHeight: '100vh', background: C.cream, color: C.ink, fontFamily: SANS }}>
       <SiteHeader variant="page" />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '20px 16px 70px' }}>
-        {boot ? (
-          <WorkspaceProvider
-            detectedMode={boot.detectedMode}
-            previewAllowed={boot.preview}
-            initialQuery={new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(x => [k, x])))).toString()}
-          >
-            {dashboard}
-          </WorkspaceProvider>
-        ) : (
-          dashboard
-        )}
-      </div>
+      <Suspense fallback={<MeStreamFallback name={name} initials={initials} isPro={sub.is_pro === true} />}>
+        {legacy ? <LegacyMeView sub={sub} sp={sp} v3={v3} /> : <MeNerveData sub={sub} useV1={useV1} />}
+      </Suspense>
     </main>
   )
 }

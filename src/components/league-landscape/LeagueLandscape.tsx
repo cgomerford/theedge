@@ -1,18 +1,13 @@
 // src/components/league-landscape/LeagueLandscape.tsx
 //
-// The league dashboard: /mlb now, then AAA / AA / High-A / FSL / AFL with the same component.
-// It behaves like the team pages (src/app/mlb/teams/[slug]/page.tsx): a header card with the KPI strip and the
-// tab bar, then a two-column desk: the active tab on the left (server-rendered, ?tab=, cross-slide via
-// TeamTabStage) and a persistent sticky rail on the right. One tab at a time, no long scroll.
-//
-// Hairline borders only (no shadows, no blur): CLAUDE.md §10.1.
-// Every lead sentence is built only from the numbers on that tab. Tabs whose data a league does not have
-// (ABS, pitching, batted balls at untracked levels) are left out, never filled.
+// The league dashboard (/mlb, and reusable for MiLB levels), aligned to the rebuilt Pitching Lab & Batting Lab shell:
+//   - Crisp hairline command header + grouped 2-section KPI strip (no photo banner, no thick left borders)
+//   - 176px left vertical section rail (.ld-nav, mirroring LabRail / .ov-rail; horizontal snap-scroll on mobile)
+//   - Center analytical canvas with hairline tables, sand-tray segmented controls, and zero-shadow cards
+//   - Right standings & news rail on wide screens (stacks cleanly underneath on tablet/mobile)
 
-import { Suspense } from 'react'
 import Link from 'next/link'
 import { C, SANS, DISPLAY, Empty, teamLogo } from '@/components/team/ui'
-import Tabs from '@/components/ui/Tabs'
 import TeamTabStage from '@/components/team/TeamTabStage'
 import { MLB_TEAMS } from '@/lib/teams'
 import type { LandscapeData, StandingRow, LeagueKey } from '@/lib/league-landscape/data'
@@ -48,41 +43,76 @@ const mlbTeam = (lk: LeagueKey, id: number) => (lk === 'mlb' ? MLB_TEAMS.find((t
 
 const CSS = `
 .ld-root{font-family:${SANS};font-variant-numeric:tabular-nums;color:${C.ink}}
-.ld-shell{max-width:1800px;margin:0 auto;padding:16px 16px 72px;box-sizing:border-box}
-.ld-head{background:${C.card};border:1px solid ${C.line};border-radius:6px;overflow:hidden}
-.ld-stage{position:relative;overflow:hidden}
-.ld-stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%}
-.ld-stage-wash{position:absolute;inset:0;background:linear-gradient(95deg,rgba(250,248,243,.95) 0%,rgba(250,248,243,.86) 50%,rgba(250,248,243,.7) 100%);pointer-events:none}
-.ld-head-top{position:relative;z-index:1;padding:22px 20px 20px;display:flex;flex-direction:column;gap:18px}
-.ld-team{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.ld-id-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
-.ld-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ld-kpi{background:rgba(255,255,255,.92);border:1px solid ${C.line};border-radius:6px;padding:10px 14px;min-width:0}
-.ld-tabs{padding:0 12px;border-top:1px solid ${C.line};background:${C.card}}
-.ld-tabs .x9-tabs{background:${C.card};border-bottom:0}
-.ld-tabs{padding:0 20px}
-.ld-tabs .x9-tab-indicator{display:none}
-.ld-tabs .x9-tab[aria-selected="true"]{border-bottom-color:${C.orange}}
-.ld-desk{margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-.ld-desk>*,.ld-main>*,.ld-rail>*{min-width:0;max-width:100%}
-.ld-main,.ld-rail{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
-.ld-panel{background:${C.card};border:1px solid ${C.line};border-radius:6px;padding:20px;box-sizing:border-box;min-width:0}
+.ld-root *{box-sizing:border-box}
+.ld-shell{width:100%;margin:0 auto;padding:16px 16px 72px}
+/* Lab-parity command header (Apple OS crisp white + subtle orange/blue ambient corner washes) */
+.ld-head{background:${C.card};border:1px solid ${C.line};border-top:2px solid ${C.orange};border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(35,31,27,.03)}
+.ld-head-top{padding:20px 20px 18px;background:linear-gradient(105deg,color-mix(in srgb,${C.orangeTint} 65%,${C.card}) 0%,${C.card} 52%,color-mix(in srgb,${C.blueTint} 55%,${C.card}) 100%);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px}
+.ld-kick{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${C.orangeText}}
+.ld-title{font-family:${DISPLAY};font-weight:800;font-size:clamp(28px,3.2vw,38px);letter-spacing:-.02em;line-height:1.05;margin:4px 0 0;color:${C.ink}}
+.ld-sub{font-size:13px;color:${C.mute};margin-top:6px;line-height:1.45}
+.ld-sub strong{color:${C.ink};font-weight:700}
+.ld-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ld-btn{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid ${C.lineStrong};background:${C.card};font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:${C.ink};text-decoration:none;transition:background .15s,border-color .15s,transform .1s ease-out}
+.ld-btn:hover{background:${C.sand};border-color:${C.stone}}
+.ld-btn:active{transform:scale(.98)}
+.ld-btn.pri{border-color:${C.orangeBorder};background:${C.orangeTint};color:${C.orangeText}}
+.ld-btn.pri:hover{background:${C.orange};border-color:${C.orange};color:#FFFFFF}
+/* Grouped hairline KPI strip: warm subtle orange left group, cool subtle blue right group */
+.ld-strip{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid ${C.lineStrong};background:${C.card}}
+.ld-strip-grp{min-width:0;background:color-mix(in srgb,${C.orangeTint} 42%,${C.card})}
+.ld-strip-grp + .ld-strip-grp{border-top:1px solid ${C.line};background:color-mix(in srgb,${C.blueTint} 44%,${C.card})}
+.ld-strip-h{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${C.orangeText};padding:12px 16px 2px}
+.ld-strip-grp + .ld-strip-grp .ld-strip-h{color:${C.blueText}}
+.ld-strip-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ld-kpi{padding:8px 16px 14px;min-width:0}
+.ld-kpi + .ld-kpi{border-left:1px solid ${C.line}}
+.ld-kpi-l{font-size:12px;font-weight:700;color:${C.body};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-kpi-v{font-family:${DISPLAY};font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:${C.ink};margin-top:4px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.ld-kpi-s{font-size:11px;color:${C.mute};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 3-zone Lab shell: 176px left rail + fluid canvas + contextual right rail */
+.ld-desk{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.ld-desk>*,.ld-main>*,.ld-aside>*{min-width:0;max-width:100%}
+/* Left vertical section rail mirroring LabRail / .ov-rail (Apple sidebar restraint) */
+.ld-nav{background:${C.card};border:1px solid ${C.line};border-radius:6px;padding:8px;min-width:0;box-shadow:0 1px 2px rgba(35,31,27,.03)}
+.ld-nav h2{margin:12px 8px 4px;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${C.orangeText}}
+.ld-nav>div:nth-child(2) h2{color:${C.blueText}}
+.ld-nav>div:first-child h2{margin-top:4px}
+.ld-nav a{display:flex;align-items:center;min-height:36px;padding:0 8px;border-radius:6px;border:1px solid transparent;font-size:13px;font-weight:600;color:${C.ink};text-decoration:none;white-space:nowrap;transition:background .15s,transform .1s ease-out}
+.ld-nav a:hover{background:${C.sand}}
+.ld-nav a:active{transform:scale(.985)}
+.ld-nav a[aria-current="page"]{background:${C.orangeTint};border-color:${C.orangeBorder};color:${C.orangeText};font-weight:800}
+.ld-nav a:focus-visible,.ld-btn:focus-visible,.ld-chip:focus-visible,.ld-go:focus-visible{outline:2px solid ${C.orange};outline-offset:-2px}
+/* Main canvas & right rail */
+.ld-main,.ld-aside{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+.ld-panel{background:${C.card};border:1px solid ${C.line};border-radius:6px;padding:18px 20px;min-width:0;box-shadow:0 1px 2px rgba(35,31,27,.03)}
+.ld-lead{background:color-mix(in srgb,${C.blueTint} 32%,${C.card});border:1px solid color-mix(in srgb,${C.blue} 22%,${C.line});border-radius:6px;padding:16px 20px;min-width:0;box-shadow:0 1px 2px rgba(35,31,27,.03)}
+.ld-lead .ld-kick{color:${C.blueText}}
+.ld-brief-list{margin:8px 0 0;padding:0;list-style:none;display:grid}
+.ld-brief-list li{padding:9px 0;border-top:1px solid ${C.line};font-size:14px;line-height:1.55;color:${C.ink}}
+.ld-brief-list li:last-child{padding-bottom:2px}
+.ld-team{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .ld-two,.ld-three{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .ld-race{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 20px}
-.ld-tbl{width:100%;border-collapse:collapse;font-size:12px}
-.ld-tbl th{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:${C.mute};font-weight:700;text-align:right;padding:6px 8px;background:${C.sand}}
-.ld-tbl th:first-child,.ld-tbl td:first-child{text-align:left;position:sticky;left:0;background:inherit}
-.ld-tbl td{padding:7px 8px;border-top:1px solid ${C.line};text-align:right;color:${C.body}}
-.ld-tbl tr{background:${C.card}}
+/* Lab-parity hairline tables (.ov-tbl aesthetic) */
+.ld-tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ld-tbl thead th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:${C.body};font-weight:800;text-align:right;padding:8px 10px;border-bottom:1.5px solid ${C.lineStrong};background:${C.sand};white-space:nowrap}
+.ld-tbl th:first-child,.ld-tbl td:first-child{text-align:left;position:sticky;left:0;background:inherit;padding-left:4px}
+.ld-tbl thead th:first-child{z-index:2}
+.ld-tbl td{padding:8px 10px;border-top:1px solid ${C.line};text-align:right;color:${C.body};white-space:nowrap}
+.ld-tbl tbody tr{background:${C.card}}
+.ld-tbl tbody tr:nth-child(even){background:${C.soft}}
+.ld-tbl tbody tr:hover{background:${C.cream}}
 .ld-tbl a{color:${C.ink};font-weight:700;text-decoration:none}
 .ld-tbl a:hover{color:${C.orangeText}}
-.ld-scroll{overflow-x:auto}
+.ld-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .ld-more summary{cursor:pointer;font-size:12px;font-weight:700;color:${C.orangeText};min-height:44px;display:flex;align-items:center;list-style:none}
 .ld-more summary::-webkit-details-marker{display:none}
-.ld-go{font-size:12px;font-weight:800;color:${C.orangeText};text-decoration:none;white-space:nowrap}
+.ld-go{font-size:12px;font-weight:700;color:${C.orangeText};text-decoration:none;white-space:nowrap}
 .ld-go:hover{color:${C.orange}}
 .ld-clubs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.ld-clubs a{display:block;font-size:13px;color:${C.body};text-decoration:none;padding:8px 0;min-height:28px}
+.ld-clubs a{display:block;font-size:13px;color:${C.body};text-decoration:none;padding:7px 0;min-height:28px;border-top:1px solid ${C.line}}
+.ld-clubs a:first-of-type{border-top:0}
 .ld-clubs a:hover{color:${C.orangeText}}
 .ld-mini{width:100%;border-collapse:collapse;font-size:12px}
 .ld-mini td{padding:5px 0;border-top:1px solid ${C.line};color:${C.body};text-align:right}
@@ -91,23 +121,27 @@ const CSS = `
 .ld-mini a:hover{color:${C.orangeText}}
 .ld-sort{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;white-space:nowrap}
 .ld-sort span{color:${C.faint};font-size:9px}
-.ld-sort[data-on] {color:${C.orangeText}}
+.ld-sort[data-on]{color:${C.orangeText}}
 .ld-sort[data-on] span{color:${C.orangeText}}
 .ld-sort:focus-visible{outline:2px solid ${C.orange};outline-offset:2px;border-radius:2px}
 .ld-tbl th:first-child .ld-sort{justify-content:flex-start}
 .ld-tbl-free th:first-child,.ld-tbl-free td:first-child{position:static}
-.ld-tbl tr.ld-grp th{background:${C.card};text-align:left;color:${C.mute};padding-top:14px}
-.ld-showall{margin-top:8px;min-height:44px;background:${C.card};border:1px solid ${C.lineStrong};border-radius:6px;padding:0 14px;font:inherit;font-size:12px;font-weight:700;color:${C.orangeText};cursor:pointer}
-.ld-filters{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
-.ld-chips{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;padding-bottom:2px}
-.ld-chip{scroll-snap-align:start;flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid ${C.lineStrong};border-radius:6px;background:${C.card};font:inherit;font-size:12px;font-weight:700;color:${C.body};cursor:pointer}
-.ld-chip[aria-pressed="true"]{background:${C.orangeTint};border-color:${C.orangeBorder};color:${C.orangeText}}
+.ld-tbl tr.ld-grp th{background:${C.card};text-align:left;color:${C.orangeText};font-size:10px;letter-spacing:.12em;padding-top:14px;border-bottom:1px solid ${C.lineStrong}}
+.ld-showall{margin-top:10px;min-height:44px;background:${C.card};border:1px solid ${C.lineStrong};border-radius:6px;padding:0 14px;font:inherit;font-size:12px;font-weight:700;color:${C.ink};cursor:pointer}
+.ld-showall:hover{background:${C.sand}}
+/* Lab-parity sand-tray segmented controls (.ov-seg aesthetic) */
+.ld-filters{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px;align-items:center}
+.ld-chips{display:inline-flex;gap:4px;padding:4px;background:${C.sand};border-radius:6px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%}
+.ld-chip{scroll-snap-align:start;flex:0 0 auto;min-height:36px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:12px;font-weight:700;color:${C.body};cursor:pointer;transition:background .15s,color .15s}
+.ld-chip:hover{color:${C.ink}}
+.ld-chip[aria-pressed="true"]{background:${C.card};color:${C.ink};outline:1px solid ${C.lineStrong}}
 .ld-spray{overflow:hidden;max-width:100%}
-.ld-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ld-tile{background:${C.card};border:1px solid ${C.line};border-radius:6px;padding:12px 14px;min-width:0}
+.ld-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ld-tile{background:${C.card};border:1px solid ${C.line};border-radius:6px;padding:12px 14px;min-width:0;transition:border-color .15s,background .15s}
+.ld-tile:hover,.ld-tile:focus-visible{border-color:${C.orangeBorder};background:${C.cream};outline:none}
 .ld-lead-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.ld-lead-card ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}
-.ld-lead-card li{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:${C.body};padding:4px 0;border-top:1px solid ${C.line}}
+.ld-lead-card ol{margin:8px 0 0;padding:0;list-style:none;display:grid}
+.ld-lead-card li{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:${C.body};padding:6px 0;border-top:1px solid ${C.line}}
 .ld-lead-card a{color:${C.ink};font-weight:700;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ld-lead-card a:hover{color:${C.orangeText}}
 .ld-cal-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -127,12 +161,48 @@ const CSS = `
 .ld-cal-game{border:1px solid ${C.line};border-radius:6px;padding:8px 10px;font-size:13px}
 .ld-cal-game:hover{background:${C.soft}}
 .ld-cal-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-@media (min-width:640px){.ld-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.ld-lead-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:900px){.ld-cal-wrap{grid-template-columns:340px minmax(0,1fr)}.ld-cal-list ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:1024px){.ld-lead-cards{grid-template-columns:repeat(4,minmax(0,1fr))}.ld-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:640px){.ld-shell{padding:24px 24px 90px}.ld-head-top{padding:26px 28px 22px}.ld-tabs{padding:0 28px}.ld-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ld-race{grid-template-columns:repeat(2,minmax(0,1fr))}.ld-clubs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:1024px){.ld-shell{padding:24px 32px 96px}.ld-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.ld-two{grid-template-columns:repeat(2,minmax(0,1fr))}.ld-three{grid-template-columns:repeat(3,minmax(0,1fr))}.ld-race{grid-template-columns:repeat(3,minmax(0,1fr))}.ld-clubs{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media (min-width:1180px){.ld-desk{grid-template-columns:minmax(0,1fr) 370px;gap:24px}.ld-rail{position:sticky;top:76px}}
+@media (prefers-reduced-motion:reduce){.ld-btn,.ld-nav a,.ld-chip{transition:none;transform:none}}
+@media (max-width:899px){
+  .ld-nav{display:flex;overflow-x:auto;gap:4px;scroll-snap-type:x proximity;scrollbar-width:none}
+  .ld-nav::-webkit-scrollbar{display:none}
+  .ld-nav>div{display:flex;gap:4px;flex:0 0 auto}
+  .ld-nav h2{display:none}
+  .ld-nav a{min-height:44px;padding:0 12px;scroll-snap-align:start}
+  .ld-strip-cells{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ld-kpi{padding:8px 10px 12px}
+  .ld-kpi-v{font-size:19px}
+  .ld-chip{min-height:44px}
+}
+@media (min-width:640px){
+  .ld-shell{padding:20px 24px 88px}
+  .ld-head-top{padding:24px 24px 20px}
+  .ld-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ld-lead-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ld-race{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ld-clubs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:900px){
+  .ld-strip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ld-strip-grp + .ld-strip-grp{border-top:0;border-left:1px solid ${C.lineStrong}}
+  .ld-desk{grid-template-columns:176px minmax(0,1fr);gap:16px}
+  .ld-nav{position:sticky;top:76px}
+  .ld-aside{grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .ld-cal-wrap{grid-template-columns:340px minmax(0,1fr)}
+  .ld-cal-list ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1080px){
+  .ld-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ld-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ld-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ld-lead-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ld-race{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ld-clubs{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (min-width:1360px){
+  .ld-shell{padding:24px 32px 96px}
+  .ld-desk{grid-template-columns:176px minmax(0,1fr) 316px;gap:20px}
+  .ld-aside{grid-column:auto;grid-template-columns:minmax(0,1fr);position:sticky;top:76px}
+}
 `
 
 /* ------------------------------------------------------------------ small pieces */
@@ -145,9 +215,9 @@ function Logo({ id, size = 18 }: { id: number; size?: number }) {
 function Kpi({ label, value, sub, icon }: { label: string; value: string; sub: string; icon?: React.ReactNode }) {
   return (
     <div className="ld-kpi">
-      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase', color: C.mute }}>{label}</div>
-      <div style={{ fontFamily: DISPLAY, fontSize: 24, fontWeight: 800, color: C.ink, marginTop: 2, display: 'flex', alignItems: 'center', gap: 8 }}>{icon}{value}</div>
-      <div style={{ fontSize: 12, color: C.mute }}>{sub}</div>
+      <div className="ld-kpi-l">{label}</div>
+      <div className="ld-kpi-v">{icon}{value}</div>
+      <div className="ld-kpi-s">{sub}</div>
     </div>
   )
 }
@@ -156,21 +226,21 @@ function Panel({ title, note, go, children, style }: { title: string; note?: Rea
   return (
     <section className="ld-panel" aria-label={title} style={style}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: note ? 4 : 12 }}>
-        <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 18, fontWeight: 800, letterSpacing: '-.01em', color: C.ink, lineHeight: 1.25 }}>{title}</h2>
+        <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 18, fontWeight: 700, letterSpacing: '-.01em', color: C.ink, lineHeight: 1.25 }}>{title}</h2>
         {go && <Link className="ld-go" href={`?tab=${go.tab}`} scroll={false}>{go.label} →</Link>}
       </div>
-      {note && <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.5, color: C.body, maxWidth: 1000 }}>{note}</p>}
+      {note && <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.5, color: C.body, maxWidth: 960 }}>{note}</p>}
       {children}
     </section>
   )
 }
 
-/** The tab's question and its dated, numbers-only answer. */
+/** The tab's question and its dated, numbers-only answer (clean hairline card, zero thick left border). */
 function Lead({ question, children }: { question: string; children: React.ReactNode }) {
   return (
-    <section aria-label="The question" style={{ background: C.card, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.orange}`, borderRadius: 6, padding: '16px 20px' }}>
-      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: C.orangeText, marginBottom: 4 }}>{question}</div>
-      <div style={{ fontSize: 15, lineHeight: 1.6, color: C.ink, maxWidth: 1000 }}>{children}</div>
+    <section className="ld-lead" aria-label="The question">
+      <div className="ld-kick" style={{ marginBottom: 6 }}>{question}</div>
+      <div style={{ fontSize: 14.5, lineHeight: 1.6, color: C.ink, maxWidth: 960 }}>{children}</div>
     </section>
   )
 }
@@ -270,9 +340,9 @@ function OverviewTab({ data, f, calendar, tiles, age }: { data: LandscapeData; f
   return (
     <div className="ld-main">
       {things.length > 0 && (
-        <section aria-label="Season snapshot" style={{ background: C.card, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.orange}`, borderRadius: 6, padding: '18px 22px' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: C.orangeText, marginBottom: 6 }}>Three things to know</div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 15, lineHeight: 1.65, color: C.ink }}>
+        <section className="ld-lead" aria-label="Season snapshot">
+          <div className="ld-kick">Season snapshot</div>
+          <ul className="ld-brief-list">
             {things.map((t, i) => <li key={i}>{t}</li>)}
           </ul>
         </section>
@@ -741,20 +811,27 @@ export function availableTabs(data: LandscapeData): { id: TabId; label: string }
   ]
 }
 
-export default function LeagueLandscape({ data, tab, calendar, tiles, leaders, age, rail, heroImage }: {
+export default function LeagueLandscape({ data, tab, calendar, tiles, leaders, age, rail }: {
   data: LandscapeData
   tab: TabId
   calendar: React.ReactNode | null   // games calendar on the Overview tab
   tiles: Tile[]                      // "Numbers people miss" (Overview)
   leaders: { hitting: PlayerLine[]; pitching: PlayerLine[] } | null   // loaded only when tab === 'leaders'
   age: AgeView | null                // club age and age-group panels (Overview)
-  heroImage: string | null        // header background photo, under a cream wash (team-page pattern)
-  rail: React.ReactNode           // articles + news, under the standings in the rail
+  heroImage?: string | null          // retained optional for caller compatibility; Lab shell uses pure hairline surfaces
+  rail: React.ReactNode              // articles + news, under the standings in the rail
 }) {
   const f = facts(data)
   const name = LEAGUE_NAMES[data.league]
   const tabs = availableTabs(data)
   const asOf = data.standings?.asOf ?? data.lastGameDate
+  const basePath = data.league === 'mlb' ? '/mlb' : `/mlb/${data.league}`
+  const tabHref = (id: TabId) => (id === 'overview' ? basePath : `${basePath}?tab=${id}`)
+
+  const leagueNavIds = new Set<TabId>(['overview', 'leaders', 'standings', 'clubs'])
+  const envNavIds = new Set<TabId>(['scoring', 'pitching', 'batted-balls', 'abs'])
+  const leagueTabs = tabs.filter((t) => leagueNavIds.has(t.id))
+  const envTabs = tabs.filter((t) => envNavIds.has(t.id))
 
   const panel =
     tab === 'leaders' ? <LeadersTab data={data} leaders={leaders} />
@@ -766,53 +843,102 @@ export default function LeagueLandscape({ data, tab, calendar, tiles, leaders, a
     : tab === 'clubs' ? <ClubsTab />
     : <OverviewTab data={data} f={f} calendar={calendar} tiles={tiles} age={age} />
 
+  type KpiItem = { key: string; label: string; icon?: React.ReactNode; value: string; sub: string }
+  const runEnvKpis: KpiItem[] = ([
+    f.cur ? { key: 'rpg', label: 'Runs per game', value: f.cur.rpg.toFixed(2), sub: f.prev ? `${signed(Number((f.cur.rpg - f.prev.rpg).toFixed(2)))} vs ${f.prev.season}` : `${f.cur.teamGames.toLocaleString()} team games` } : null,
+    f.cur ? { key: 'k', label: 'Strikeout rate', value: pct(f.cur.kPct), sub: f.prev ? `${f.prev.season}: ${pct(f.prev.kPct)}` : `of ${f.cur.pa.toLocaleString()} PA` } : null,
+    f.cur ? { key: 'hr', label: 'HR per PA', value: pct(f.cur.hrPct, 2), sub: f.prev ? `${f.prev.season}: ${pct(f.prev.hrPct, 2)}` : 'per plate appearance' } : null,
+  ] as (KpiItem | null)[]).filter((x): x is KpiItem => x != null)
+
+  const leagueSnapKpis: KpiItem[] = ([
+    f.best ? { key: 'best', label: 'Best record', icon: <Logo id={f.best.teamId} size={20} />, value: `${f.best.w}–${f.best.l}`, sub: mlbTeam(data.league, f.best.teamId)?.short ?? f.best.name } : null,
+    f.ffMean != null ? { key: 'ff', label: 'Avg four-seam', value: `${f.ffMean.toFixed(1)} mph`, sub: `${f.ffN.toLocaleString()} pitches` } : null,
+    f.abs ? { key: 'abs', label: 'ABS overturned', value: pct(f.absRate, 0), sub: `of ${f.abs.total.toLocaleString()} reviews` } : null,
+  ] as (KpiItem | null)[]).filter((x): x is KpiItem => x != null)
+
   return (
     <div className="ld-root">
       <style>{CSS}</style>
       <div className="ld-shell">
         <header className="ld-head">
-          <div style={{ height: 5, background: C.orange }} aria-hidden="true" />
-          <div className="ld-stage">
-          {heroImage && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={heroImage} alt="" aria-hidden="true" className="ld-stage-bg" decoding="async" fetchPriority="low" />
-          )}
-          {heroImage && <div className="ld-stage-wash" aria-hidden="true" />}
           <div className="ld-head-top">
-            <div className="ld-id-row">
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: C.orangeText }}>
-                  {name.long} · {data.season} regular season
+            <div style={{ minWidth: 0 }}>
+              <div className="ld-kick">{name.long} · {data.season} regular season</div>
+              <h1 className="ld-title">{name.short} stats and standings, {data.season}</h1>
+              <div className="ld-sub">
+                {asOf && <>Through <strong>{nice(asOf)}</strong> · </>}
+                {data.games.toLocaleString()} games{data.updatedAt ? ` · updated ${short(data.updatedAt.slice(0, 10))}` : ''}
+              </div>
+            </div>
+            {data.league === 'mlb' && (
+              <div className="ld-acts">
+                <Link className="ld-btn pri" href="/mlb/scores">Scores</Link>
+                <Link className="ld-btn" href="/mlb/lab/pitching-lab">Pitching Lab</Link>
+                <Link className="ld-btn" href="/mlb/lab/batting-lab">Batting Lab</Link>
+                <Link className="ld-btn" href="/mlb/lab/pitch-shape">Pitch Shape</Link>
+              </div>
+            )}
+          </div>
+
+          {(runEnvKpis.length > 0 || leagueSnapKpis.length > 0) && (
+            <div className="ld-strip">
+              {runEnvKpis.length > 0 && (
+                <div className="ld-strip-grp">
+                  <div className="ld-strip-h">Run environment</div>
+                  <div className="ld-strip-cells">
+                    {runEnvKpis.map((k) => <Kpi key={k.key} label={k.label} value={k.value} sub={k.sub} />)}
+                  </div>
                 </div>
-                <h1 style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 'clamp(30px, 4.4vw, 46px)', letterSpacing: '-.02em', lineHeight: 1.05, margin: '6px 0 0' }}>
-                  {name.short} stats and standings, {data.season}
-                </h1>
-              </div>
-              <div style={{ fontSize: 12, color: C.mute, textAlign: 'right', lineHeight: 1.5 }}>
-                {asOf && <div>Through <strong style={{ color: C.ink }}>{nice(asOf)}</strong></div>}
-                <div>{data.games.toLocaleString()} games{data.updatedAt ? ` · updated ${short(data.updatedAt.slice(0, 10))}` : ''}</div>
-              </div>
+              )}
+              {leagueSnapKpis.length > 0 && (
+                <div className="ld-strip-grp">
+                  <div className="ld-strip-h">League snapshot</div>
+                  <div className="ld-strip-cells">
+                    {leagueSnapKpis.map((k) => <Kpi key={k.key} label={k.label} icon={k.icon} value={k.value} sub={k.sub} />)}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="ld-kpis">
-              {f.best && <Kpi label="Best record" icon={<Logo id={f.best.teamId} size={24} />} value={`${f.best.w}–${f.best.l}`} sub={mlbTeam(data.league, f.best.teamId)?.short ?? f.best.name} />}
-              {f.cur && <Kpi label="Runs per game" value={f.cur.rpg.toFixed(2)} sub={f.prev ? `${signed(Number((f.cur.rpg - f.prev.rpg).toFixed(2)))} vs ${f.prev.season}` : `${f.cur.teamGames.toLocaleString()} team games`} />}
-              {f.cur && <Kpi label="Strikeout rate" value={pct(f.cur.kPct)} sub={f.prev ? `${f.prev.season}: ${pct(f.prev.kPct)}` : `of ${f.cur.pa.toLocaleString()} PA`} />}
-              {f.cur && <Kpi label="Home runs per PA" value={pct(f.cur.hrPct, 2)} sub={f.prev ? `${f.prev.season}: ${pct(f.prev.hrPct, 2)}` : 'per plate appearance'} />}
-              {f.ffMean != null && <Kpi label="Avg four-seam" value={`${f.ffMean.toFixed(1)} mph`} sub={`${f.ffN.toLocaleString()} pitches`} />}
-              {f.abs && <Kpi label="ABS overturned" value={pct(f.absRate, 0)} sub={`of ${f.abs.total.toLocaleString()} challenges`} />}
-            </div>
-          </div>
-          </div>
-          <div className="ld-tabs">
-            <Suspense fallback={<div style={{ height: 46 }} />}>
-              <Tabs label="League sections" defaultTab="overview" sticky={false} tabs={tabs} />
-            </Suspense>
-          </div>
+          )}
         </header>
 
         <div className="ld-desk">
-          <TeamTabStage activeTab={tab} tabOrder={tabs.map((t) => t.id)}><ChartTips>{panel}</ChartTips></TeamTabStage>
-          <aside className="ld-rail" aria-label="Around the league">
+          <nav className="ld-nav" aria-label={`${name.short} sections`}>
+            <div>
+              <h2>League</h2>
+              {leagueTabs.map((t) => (
+                <Link key={t.id} href={tabHref(t.id)} scroll={false} aria-current={t.id === tab ? 'page' : undefined}>
+                  {t.label}
+                </Link>
+              ))}
+            </div>
+            {envTabs.length > 0 && (
+              <div>
+                <h2>Environment</h2>
+                {envTabs.map((t) => (
+                  <Link key={t.id} href={tabHref(t.id)} scroll={false} aria-current={t.id === tab ? 'page' : undefined}>
+                    {t.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+            {data.league === 'mlb' && (
+              <div>
+                <h2>Labs &amp; Live</h2>
+                <Link href="/mlb/scores">Scores</Link>
+                <Link href="/mlb/lab/pitching-lab">Pitching Lab</Link>
+                <Link href="/mlb/lab/batting-lab">Batting Lab</Link>
+                <Link href="/mlb/lab/pitch-shape">Pitch Shape</Link>
+                <Link href="/mlb/stats">Leaderboards</Link>
+              </div>
+            )}
+          </nav>
+
+          <TeamTabStage activeTab={tab} tabOrder={tabs.map((t) => t.id)}>
+            <ChartTips>{panel}</ChartTips>
+          </TeamTabStage>
+
+          <aside className="ld-aside" aria-label="Around the league">
             <StandingsRail data={data} f={f} />
             {rail}
           </aside>

@@ -1,30 +1,49 @@
-// src/app/mlb/lab/pitching-lab/[playerId]/arsenal/page.tsx — Pitching Lab Arsenal
+// src/app/mlb/lab/pitching-lab/[playerId]/arsenal/page.tsx
 //
-// 2026-12-08: the Arsenal tab is a dashboard in the Overview's frame (ArsenalDashboard): pitch picker, location heatmaps, release point,
-// flight, selection over the season / by situation / against each club, and a Pro 9:16 story card. Rendered on the server with no cookies,
-// headers or search params, so it is cached per player like the Overview; Pro is asked of the server in the browser, and Pro-only game
-// fields are gated in /api/mlb/pitch-log.
-// A pitcher with no MLB season line (minor leaguers) keeps the earlier Arsenal view (ArsenalLegacy.tsx).
-import { notFound } from 'next/navigation'
-import { getPlayerPageData } from '@/lib/player-page'
-import { getPitcherKpis } from '@/lib/pitching-lab/kpis'
-import { labPath } from '@/lib/player-slug'
-import { MLB_TEAMS } from '@/lib/teams'
-import ArsenalDashboard from '@/components/pitching-lab/dashboard/ArsenalDashboard'
-import ArsenalLegacy from './ArsenalLegacy'
+// Canonical Pitching Lab Arsenal tab. Free for everyone, indexable with dedicated canonical metadata;
+// Pro game fields stay gated server-side inside /api/mlb/pitch-log.
 
-export const revalidate = 86400
-export async function generateStaticParams() { return [] }
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import ArsenalBoard from '@/components/lab-profile/ArsenalBoard'
+import ShapeFrame from '@/components/lab-profile/ShapeFrame'
+import { getSeasonProfile, getStoredPitches } from '@/lib/lab-profile/data'
+import { getPitchContext, runValues } from '@/lib/lab-profile/arsenal-context'
+import { getPitcherReport } from '@/lib/pitch-shape/report'
+import { getMlbPerson } from '@/lib/mlb-person.server-fetch-allowed'
+import { labPath, playerIdFromParam } from '@/lib/player-slug'
+import { pitchingSubPageMeta } from '../seo'
+
+export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ playerId: string }> }): Promise<Metadata> {
+  const { playerId } = await params
+  return pitchingSubPageMeta(playerId, {
+    seg: 'arsenal',
+    title: (name, year) => `${name} Pitch Arsenal, Movement, Velocity & Spin (${year})`,
+    description: (name, team, year) =>
+      `${name}${team ? ` (${team})` : ''} ${year} pitch arsenal breakdown: velocity, IVB/HB movement, spin, whiff rate, run values, and count usage by pitch type.`,
+  })
+}
 
 export default async function PitchingLabArsenal({ params }: { params: Promise<{ playerId: string }> }) {
-  const rawId = (await params).playerId
-  if (!/^\d{5,7}$/.test(rawId)) notFound()
-  const playerId = Number(rawId)
-  const data = await getPlayerPageData(playerId)
-  if (!data) notFound()
-  const kpis = await getPitcherKpis(playerId)
-  if (!kpis) return <ArsenalLegacy />
-  const club = MLB_TEAMS.find(t => t.id === data.identity.currentTeam?.id)
-  const subject = { id: playerId, name: data.identity.fullName ?? '', age: data.identity.currentAge ?? null, teamId: club?.id ?? null, teamName: club?.name ?? null, teamColor: club?.primary_color ?? null, teamText: club?.text_on_primary ?? null }
-  return <ArsenalDashboard playerId={playerId} season={kpis.season} base={labPath('pitching', playerId, data.identity.fullName)} subject={subject} />
+  const id = playerIdFromParam((await params).playerId)
+  if (!Number.isInteger(id) || id < 100000 || id > 9999999) notFound()
+  const [person, log] = await Promise.all([getMlbPerson(id), getStoredPitches('pitching', id)])
+  const base = labPath('pitching', id, person?.fullName)
+  if (!log) {
+    return (
+      <ShapeFrame base={base} active="arsenal">
+        <p style={{ fontSize: 14, color: '#7B7266' }}>No tracked MLB pitches stored for him yet.</p>
+      </ShapeFrame>
+    )
+  }
+  const [context, report, line] = await Promise.all([
+    log.raw ? getPitchContext(id, [...new Set(log.raw.pitches.flatMap(p => (p.gamePk == null ? [] : [p.gamePk])))]) : null,
+    getPitcherReport(id, log.season),
+    getSeasonProfile('pitching', id),
+  ])
+  // Ride and run against what his arm angle and speed usually bring: the same stored figures the Shape tab shows.
+  const vsSlot = Object.fromEntries((report?.pitches ?? []).map(p => [p.type, { ride: p.ivbVsExp, run: p.hbVsExp }]))
+  return <ArsenalBoard vsSlot={vsSlot} line={line?.season === log.season ? line.stats : null} rv={context ? runValues(context) : null} playerId={id} season={log.season} base={base} />
 }

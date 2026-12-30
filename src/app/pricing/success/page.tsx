@@ -16,7 +16,7 @@ export default async function ProSuccessPage() {
   const active = !!subscriber?.is_pro
   const F = { fontFamily: 'var(--font-redhat), system-ui, sans-serif' }
   return (
-    <main className="min-h-screen bg-[#FAF8F3]">
+    <main className="min-h-screen bg-white">
       <SiteHeader variant="page" />
       <div className="max-w-[640px] mx-auto px-6 py-20">
         <div style={{ fontFamily: 'var(--font-redhat), sans-serif', fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: '#FF5722' }}>Pro</div>

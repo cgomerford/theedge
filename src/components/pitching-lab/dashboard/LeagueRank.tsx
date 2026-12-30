@@ -171,7 +171,8 @@ function Swarm({ rows, me, m, median }: { rows: { id: number; name: string; v: n
 }
 
 /* ------------------------------------------------------------------ league map panel */
-export function LeagueMap({ k }: { k: PitcherKpis }) {
+/** plain: numbers and labels only, without the sentence that reads his gap out (the new Profile tabs). */
+export function LeagueMap({ k, plain = false }: { k: PitcherKpis; plain?: boolean }) {
   const me = { id: k.playerId, name: k.name, x: k.values.kbb.value, y: k.values.xwoba.value }
   const pts = k.pool.filter(p => p.id !== k.playerId && p.v.kbb != null && p.v.xwoba != null).map(p => ({ id: p.id, name: p.name, x: p.v.kbb!, y: p.v.xwoba! }))
   if (me.x == null || me.y == null || pts.length < 30) {
@@ -263,7 +264,7 @@ export function LeagueMap({ k }: { k: PitcherKpis }) {
         <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.mute}>K−BB% → more strikeouts than walks</text>
         <text transform={`translate(12 ${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.mute}>xwOBA allowed · softer contact ↑</text>
       </svg>
-      {gap != null && expY != null && (
+      {!plain && gap != null && expY != null && (
         <p style={{ fontSize: 13, color: C.body, margin: '8px 0 0' }}>
           For his K−BB% ({pctF(mx0)}), the league trend line sits at a <b style={{ color: C.ink }}>{f3(expY)}</b> xwOBA. His is <b style={{ color: C.ink }}>{f3(my0)}</b>:{' '}
           <b style={{ color: Math.abs(gap) < 0.005 ? C.body : gap < 0 ? C.goodText : C.badText }}>{Math.abs(gap) < 0.005 ? 'right on the line' : `${f3(Math.abs(gap))} ${gap < 0 ? 'softer' : 'harder'} contact than the line`}</b>.

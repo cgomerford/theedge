@@ -104,10 +104,12 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     : `${formatPrice(FOUNDING)} or ${formatPrice(FOUNDING_MONTHLY)}`
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <style>{`
-        .pr-wrap { max-width: 1020px; margin: 0 auto; padding: 36px 16px 80px; }
-        .pr-panel { background: #FFFFFF; border: 1px solid #E7E2D8; border-radius: 6px; padding: 22px 24px; min-width: 0; }
+        .pr-wrap { width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 16px 80px; }
+        @media (min-width: 640px) { .pr-wrap { padding: 32px 24px 84px; } }
+        @media (min-width: 1024px) { .pr-wrap { padding: 32px 32px 96px; } }
+        .pr-panel { background: #FFFFFF; border: 1px solid var(--x9-line, #E8E8ED); border-radius: 6px; padding: 22px 24px; min-width: 0; box-shadow: 0 1px 2px rgba(35,31,27,.03); }
         .pr-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 32px; align-items: stretch; }
         .pr-plan { display: flex; flex-direction: column; gap: 14px; }
         .pr-list { margin: 0; padding: 0; list-style: none; }

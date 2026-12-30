@@ -92,7 +92,7 @@ export default async function HomePage() {
   ].filter((d): d is SeasonDoor => d != null)
 
   return (
-    <div style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: 'var(--x9-ink, #1D1D1F)' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }]} />
       <SiteHeader variant="home" />
       <main id="main-content">

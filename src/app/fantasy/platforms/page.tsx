@@ -23,7 +23,7 @@ export default async function PlatformsPage() {
   })
 
   return (
-    <main className="min-h-screen bg-[#FAF8F3] text-stone-900 overflow-x-hidden">
+    <main className="min-h-screen bg-white text-stone-900 overflow-x-hidden">
       <SiteHeader variant="page" />
 
       {/* ════ MASTHEAD ════════════════════════════════════════════════ */}

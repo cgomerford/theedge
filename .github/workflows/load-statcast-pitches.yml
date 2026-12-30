@@ -43,6 +43,18 @@ jobs:
           GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}
         run: python scripts/backfill_statcast_play_ids.py --days "${{ github.event.inputs.recent_days || '3' }}" --abort-seconds 0
 
+      # After the loader: pitch_swing joins to its rows. Sole writer of pitch_swing. Five days back, because Savant fills in bat tracking late.
+      - name: Upsert recent bat tracking (pitch_swing)
+        env:
+          GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}
+        run: python scripts/load_pitch_swing.py --seasons "$(date -u +%Y)" --recent 5 --yes
+
+      # After pitch_swing. Sole writer of hitter_visual_season and hitter_visual_league (Batting Lab, Swing and Contact tabs).
+      - name: Build the Swing and Contact tab rows
+        env:
+          GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}
+        run: python scripts/build_hitter_visual.py --seasons "$(date -u +%Y)" --yes
+
       - name: Warm shared Savant leaderboard caches in GCP Cloud SQL
         env:
           GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}

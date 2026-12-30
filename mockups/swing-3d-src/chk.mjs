@@ -1,0 +1,12 @@
+import{makeSwing,V,S,deg,batPlane}from './motion.mjs'
+import fs from 'fs'
+const s=fs.readFileSync('/Users/georgecomerford/Documents/theedge/mockups/swing-from-above.html','utf8'),g=(a,b)=>s.slice(s.indexOf(a)+a.length,s.indexOf(b,s.indexOf(a)))
+const D=JSON.parse(g('const D=',';\n')),W=JSON.parse(g('const WHO=',';\n'))
+const at=(h,d,k)=>{const b=h.path.filter(x=>x.n>=10);if(d<=b[0].d)return b[0][k];for(let i=1;i<b.length;i++)if(d<=b[i].d){const f=(d-b[i-1].d)/(b[i].d-b[i-1].d);return b[i-1][k]+f*(b[i][k]-b[i-1][k])}return b.at(-1)[k]}
+const ang=(a,b,c)=>180-deg(Math.acos(Math.max(-1,Math.min(1,V.dot(V.un(V.sub(a,b)),V.un(V.sub(c,b)))))))
+const f=x=>x.toFixed(0).padStart(5)
+for(const h of D.players){const w=W[h.id];for(const d of(process.argv[2]?h.meet.map(m=>m.depth):[h.usual])){const F=w.feet,ad=at(h,d,'ad'),aa=at(h,d,'aa'),sw=makeSwing({feet:F,off:F.off,depth:F.depth,ball:[F.off-at(h,d,'cx'),F.depth+d,h.z],ad,aa,tilt:h.tilt,H:w.size*73,ref:{ad:at(h,h.usual,'ad'),aa:at(h,h.usual,'aa')}})
+ console.log('\n'+h.name,'d',d.toFixed(0),'hands miss before fit',sw.D.map(x=>x.toFixed(1)).join(','),'H',(w.size*73).toFixed(0));console.log('   ms  Lkn  Bkn  Lel  Bel  lag hipz hipY hipX headz gripx gripy gripz batel | target Lkn Bkn Lel Bel lag')
+ for(const t of[-600,-340,-250,-170,-130,-93,-60,-40,-20,0,20,40,100,200,340]){const p=sw.pose(t),lag=deg(Math.acos(V.dot(V.un(V.sub(p.grip,p.sc)),p.bat)));console.log(f(t),f(ang(p.hj[0],p.kn[0],p.foot.lead.ank)),f(ang(p.hj[1],p.kn[1],p.foot.back.ank)),f(ang(p.sj[0],p.el[0],p.bot)),f(ang(p.sj[1],p.el[1],p.top)),f(lag),f(p.hip[2]),f(p.hip[1]),f(p.hip[0]),f(p.head[2]),...p.grip.map(f),f(deg(Math.asin(p.bat[2]))),'|',f(S.lk(t)),f(S.bk(t)),f(S.lel(t)),f(S.bel(t)),f(S.lag(t)))}
+ const a=sw.pose(-.5),b=sw.pose(.5),v=V.un(V.sub(b.sweet,a.sweet)),q=sw.pose(0);let mj=0,mk='';for(let t=-640;t<350;t+=4){const p=sw.pose(t),n=sw.pose(t+4),o=sw.pose(t+8);for(const k of['hip','sc','head','grip']){const j=V.len(V.add(V.add(o[k],n[k],-2),p[k]));if(j>mj){mj=j;mk=k+'@'+t}}for(const k of[0,1])for(const q of['kn','el']){const j=V.len(V.add(V.add(o[q][k],n[q][k],-2),p[q][k]));if(j>mj){mj=j;mk=q+k+'@'+t}}}
+ console.log(' sweet-ball',V.len(V.sub(q.sweet,[F.off-at(h,d,'cx'),F.depth+d,h.z])).toFixed(2),'travel aa',deg(Math.asin(v[2])).toFixed(1),'want',aa.toFixed(1),'ad',deg(Math.atan2(-v[0],v[1])).toFixed(1),'want',ad.toFixed(1),'barrel mph',(V.len(V.sub(b.sweet,a.sweet))*1000/17.6).toFixed(0),'jerk',mj.toFixed(2),mk)}}

@@ -72,7 +72,7 @@ export default async function MilbTeamSlugPage({ params }: Props) {
   const recentOps = Object.fromEntries(recentMap.entries())
 
   return (
-    <div style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#231F1B' }}>
       <SportsTeamSchema name={team.name} path={`/milb/teams/${team.slug}`} />
       <BreadcrumbSchema
         items={[

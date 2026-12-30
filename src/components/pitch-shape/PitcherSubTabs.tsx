@@ -255,8 +255,8 @@ export function PitcherOverall({ id, name, level, openType, line, role, season }
     <div style={{ display: 'grid', gap: 22 }}>
       <SpinBallStyles />
       <div className="psl-ovl" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(300px,430px)', gap: 28, alignItems: 'start' }}>
-        <style>{'@media(max-width:1000px){.psl-ovl{grid-template-columns:1fr !important}}'}</style>
-        <div style={{ minWidth: 0, display: 'grid', gap: 22 }}>
+        <style>{'@media(max-width:1000px){.psl-ovl{grid-template-columns:minmax(0,1fr) !important}}'}</style>
+        <div style={{ minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 22 }}>
       <div>
         <h3 style={{ margin: '0 0 2px', fontSize: 17, fontWeight: 800 }}>{name}: the season at a glance</h3>
         <p style={{ margin: '0 0 8px', fontSize: 13.5, color: 'var(--x9-body, #5b5347)', lineHeight: 1.5 }}>His {season} season across all his pitches.</p>

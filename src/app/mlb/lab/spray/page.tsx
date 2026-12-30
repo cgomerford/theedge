@@ -33,12 +33,12 @@ export default async function SprayLabPage({ searchParams }: { searchParams: Pro
   const pid = Number(sp.p)
   const initialId = data && Number.isInteger(pid) && data.rows.some(r => r.batterId === pid) ? pid : null
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <RecordView kind="lab" refId="spray" label="Spray Lab" href="/mlb/lab/spray" />
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Spray Lab', path: '/mlb/lab/spray' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <style>{'.spl-page{max-width:1800px;margin:0 auto;padding:22px 32px 100px}@media(max-width:640px){.spl-page{padding:16px 16px 80px}}'}</style>
+      <style>{'.spl-page{width: 100%; box-sizing: border-box;margin:0 auto;padding:22px 32px 100px}@media(max-width:640px){.spl-page{padding:16px 16px 80px}}'}</style>
       <div className="spl-page">
         {!data ? <Empty>The Spray Lab could not load its numbers just now. Try again shortly.</Empty>
           : data.rows.length === 0 ? <Empty>Spray numbers load with the next data refresh.</Empty>

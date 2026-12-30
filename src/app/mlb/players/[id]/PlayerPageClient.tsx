@@ -389,7 +389,7 @@ function SeasonProgressionCard({ playerId, playerName, teamAbbr, subject, color,
             src={headshotUrl(playerId)}
             alt={playerName}
             className="w-full h-full rounded-full object-cover"
-            style={{ background: '#FAF8F3' }}
+            style={{ background: 'var(--x9-cream, #FFFFFF)' }}
             onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
           />
         </div>
@@ -996,7 +996,7 @@ const [statcastRanks, setStatcastRanks] = useState<Record<string, number | null>
   return (
     <div className="tp-root" style={{ background: C.cream, fontFamily: SANS }}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '24px 32px 80px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '24px 32px 80px' }}>
         <div style={{ marginBottom: 14, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
           <Link href="/mlb/stats" style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: C.orange, textDecoration: 'none' }}>← All players</Link>
           {teamMeta && <Link href={`/mlb/teams/${teamMeta.slug}`} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: C.ink, textDecoration: 'none' }}>{teamMeta.name} →</Link>}
@@ -1043,14 +1043,14 @@ const [statcastRanks, setStatcastRanks] = useState<Record<string, number | null>
             <>
               <div className="mt-8 mb-4">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-2">Share card preview</p>
-                <div ref={cardRef} className="w-full max-w-md mx-auto" style={{ background: '#FAF8F3', border: '1px solid #1A1A1A', padding: 28, fontFamily: 'Red Hat Display, sans-serif' }}>
+                <div ref={cardRef} className="w-full max-w-md mx-auto" style={{ background: 'var(--x9-cream, #FFFFFF)', border: '1px solid #1A1A1A', padding: 28, fontFamily: 'Red Hat Display, sans-serif' }}>
                   <div style={{ fontFamily: 'Red Hat Display, sans-serif', fontSize: 10, letterSpacing: '0.15em', color: '#FF5722', textTransform: 'uppercase', marginBottom: 10 }}>
                     x9Lab · Last {windowSize} Games
                   </div>
                   <div style={{ height: 3, background: teamColor, width: 48, marginBottom: 14, borderRadius: 2 }} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
                     <div style={{ width: 56, height: 56, borderRadius: '50%', background: teamColor, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 4 }}>
-                      <img src={headshotUrl(identity.id)} alt={identity.fullName} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#FAF8F3' }} />
+                      <img src={headshotUrl(identity.id)} alt={identity.fullName} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: 'var(--x9-cream, #FFFFFF)' }} />
                     </div>
                     <div>
                       <div style={{ fontSize: 20, fontWeight: 700 }}>{identity.fullName}</div>

@@ -8,6 +8,7 @@ const LINKS: { href: string; label: string }[] = [
   { href: '/about', label: 'About' },
   { href: '/faq', label: 'FAQ' },
   { href: '/mlb/glossary', label: 'Glossary' },
+  { href: '/called-shot', label: 'Called Shot, the daily game' },
   { href: '/privacy', label: 'Privacy' },
   { href: '/terms', label: 'Terms' },
   { href: signupHref('footer_signup'), label: 'Create a free account' },
@@ -16,7 +17,7 @@ const LINKS: { href: string; label: string }[] = [
 // Rendered once from the root layout. Server component; HideOnPaths only decides visibility.
 export default function SiteFooter() {
   return (
-    <HideOnPaths prefixes={['/admin', '/dev', '/maintenance']}>
+    <HideOnPaths prefixes={['/admin', '/dev', '/maintenance', '/called-shot']}>
       <footer style={{ borderTop: '1px solid var(--x9-dk-line2, #e7e2d8)', padding: '28px 16px 40px', textAlign: 'center' }}>
         <nav aria-label="Footer" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 16px' }}>
           {LINKS.map(l => (

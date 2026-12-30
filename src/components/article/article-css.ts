@@ -25,7 +25,7 @@ export const ARTICLE_CSS = `
 .article-body figure.w-full img{border-radius:0}
 .article-body .pull{border-left:4px solid #FF5722;padding:4px 0 4px 18px;margin:1.8em 0;font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.3}
 .article-body .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:1.8em 0}
-.article-body .stats div{background:#faf8f3;border:1px solid #e7e2d8;border-radius:6px;padding:14px 12px;text-align:center}
+.article-body .stats div{background:#F5F5F7;border:1px solid #E8E8ED;border-radius:6px;padding:14px 12px;text-align:center}
 .article-body .stats b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
 .article-body .stats span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5b5347;margin-top:4px}
 .article-body .stats small{display:block;font-size:11.5px;color:#8a8275;margin-top:2px}
@@ -35,8 +35,8 @@ export const ARTICLE_CSS = `
 .article-body .pcard span{font-size:13px;color:#5b5347}
 .article-body .tbl-wrap{overflow-x:auto;margin:1.8em 0;border:1px solid #e7e2d8;border-radius:6px}
 .article-body table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-.article-body th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a8275;text-align:left;padding:9px 12px;border-bottom:1px solid #e7e2d8;background:#faf8f3}
-.article-body td{padding:9px 12px;border-bottom:1px solid #f1eee6}
+.article-body th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#4A4A4F;text-align:left;padding:9px 12px;border-bottom:1.5px solid #D8D8DF;background:#F5F5F7}
+.article-body td{padding:9px 12px;border-bottom:1px solid #E8E8ED}
 .article-body tr:last-child td{border-bottom:0}
 .article-body .gallery{display:grid;gap:8px;margin:1.8em 0}
 .article-body .gallery.n2{grid-template-columns:1fr 1fr}.article-body .gallery.n3{grid-template-columns:1fr 1fr 1fr}.article-body .gallery.n4{grid-template-columns:1fr 1fr}

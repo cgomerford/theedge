@@ -53,11 +53,11 @@ const SOURCES: [string, string][] = [
 
 export default function HowShapeIsBuilt() {
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <style>{`.hsb-grid{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:36px;align-items:start}@media(max-width:1050px){.hsb-grid{grid-template-columns:minmax(0,1fr)}}`}</style>
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '22px 32px 100px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '22px 32px 100px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 22px' }}>
           <Link href="/mlb/lab/pitch-shape" style={{ fontSize: 13, fontWeight: 700, color: C.orange, textDecoration: 'none' }}>← Back to the pitch shape maps</Link>
           <Link href="/mlb/lab/pitch-shape/guide" style={{ fontSize: 13, fontWeight: 700, color: C.orange, textDecoration: 'none' }}>How to read the lab →</Link>

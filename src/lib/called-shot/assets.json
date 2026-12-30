@@ -1,0 +1,20 @@
+{
+  "three": "/called-shot/assets/three.90327cc01f.js",
+  "engine": "/called-shot/assets/game.095f240eab.js",
+  "css": "/called-shot/assets/game.27c7e48f00.css",
+  "font": "/called-shot/assets/redhat.39d2ddd137.woff2",
+  "figure": "/called-shot/assets/figure.6d4d0009f7.bin",
+  "bat": "/called-shot/assets/bat.8473db5f81.js",
+  "batcss": "/called-shot/assets/bat.615432cb68.css",
+  "sound": {
+    "bat": "/called-shot/assets/bat.c26208d84a.mp3",
+    "beep": "/called-shot/assets/beep.244a3d4e13.mp3",
+    "cheer": "/called-shot/assets/cheer.8047694de2.mp3",
+    "clap": "/called-shot/assets/clap.adae6e5b8b.mp3",
+    "glove": "/called-shot/assets/glove.8fabb19bb4.mp3",
+    "groan": "/called-shot/assets/groan.a1b44f61e5.mp3",
+    "murmur": "/called-shot/assets/murmur.86781b40ba.mp3",
+    "roar": "/called-shot/assets/roar.8130676cc2.mp3",
+    "voice": "/called-shot/assets/voice.5bccd9f9c1.mp3"
+  }
+}

@@ -30,6 +30,8 @@ import { handsOf, mergeBoards, type ViewHand } from '@/components/pitch-shape/bo
 import { limitsFor } from '@/lib/milb-shape/limits'
 import { isMilb, parseLevel } from '@/lib/milb-shape/levels'
 import { latestMlbSeason } from '@/lib/pitch-shape/season'
+import { getLineupMatchup, type LineupMatchupPayload } from '@/lib/pitch-shape/matchups'
+import type { ShapeTolKey } from '@/lib/pitch-shape/shape-pool'
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback }
 const cleanFilter = (f: Partial<BinFilter> | undefined): BinFilter => ({
@@ -403,4 +405,25 @@ export async function shapeCardData(pitcherId: number, pitchType: string): Promi
     console.error('[shapeCardData] failed:', e instanceof Error ? e.message : e)
     return null
   }
+}
+
+/** Server action for the Lineup Matchups tab: dials in any of the 30 MLB teams against one pitch type + pitcher hand + optional +-1.0"/+-1.5"/+-2.0" shape pocket. */
+export async function lineupMatchupAction(
+  team: string,
+  pitchType: string,
+  hand: Hand,
+  season: number,
+  shape?: { ivb: number; hb: number; tol?: ShapeTolKey },
+): Promise<LineupMatchupPayload | null> {
+  const abbr = team.trim().toUpperCase()
+  const pt = pitchType.trim().toUpperCase()
+  if (!/^[A-Z]{2,3}$/.test(abbr) || !(pt in PITCH_NAMES)) return null
+  if (!(FREE_SANDBOX_TYPES as readonly string[]).includes(pt) && !(await isProViewer())) return null
+  const yr = Number.isInteger(season) && season >= 2024 ? season : await latestMlbSeason()
+  const tol: ShapeTolKey = shape?.tol === '1.0' || shape?.tol === '2.0' ? shape.tol : '1.5'
+  const shapeCtx =
+    shape && Number.isFinite(shape.ivb) && Number.isFinite(shape.hb)
+      ? { ivb: shape.ivb, hb: shape.hb, tol }
+      : undefined
+  return getLineupMatchup(abbr, pt, hand, yr, shapeCtx)
 }

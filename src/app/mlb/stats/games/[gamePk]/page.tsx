@@ -21,10 +21,10 @@ export default async function GamePage({ params }: { params: Promise<{ gamePk: s
   const [game, isPro] = await Promise.all([getGameExplorer(pk), isProViewer()])
   if (!game) notFound()
   return (
-    <main className="min-h-screen bg-[#FAF8F3]">
+    <main className="min-h-screen bg-white">
       <SiteHeader variant="page" />
       <MLBSubNav isPro={isPro} />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '18px 32px 80px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '18px 32px 80px' }}>
         <nav aria-label="Breadcrumb" style={{ fontFamily: 'var(--font-redhat), system-ui, sans-serif', fontSize: 13, color: '#8a8275', marginBottom: 10 }}>
           <Link href="/mlb/stats" style={{ color: '#FF5722', textDecoration: 'none', fontWeight: 700 }}>The Stats</Link> <span aria-hidden>›</span>{' '}
           <Link href={`/mlb/stats/games?date=${game.date}`} style={{ color: '#FF5722', textDecoration: 'none', fontWeight: 700 }}>Games</Link> <span aria-hidden>›</span> {game.away.abbr} at {game.home.abbr}

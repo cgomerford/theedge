@@ -38,8 +38,8 @@ URL = ('https://baseballsavant.mlb.com/statcast_search/csv?all=true&type=details
        '&game_date_gt={d}&game_date_lt={d}&player_type=pitcher')
 CORE = ['release_speed', 'release_pos_x', 'release_pos_y', 'release_pos_z', 'vx0', 'vy0', 'vz0', 'ax', 'ay', 'az',
         'plate_x', 'plate_z', 'sz_top', 'sz_bot', 'pfx_x', 'pfx_z']
-SWING = {'swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'hit_into_play', 'foul_bunt', 'missed_bunt'}
-WHIFF = {'swinging_strike', 'swinging_strike_blocked', 'missed_bunt'}
+SWING = {'swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'hit_into_play', 'foul_bunt', 'missed_bunt', 'bunt_foul_tip'}
+WHIFF = {'swinging_strike', 'swinging_strike_blocked', 'foul_tip', 'missed_bunt', 'bunt_foul_tip'}
 USECOLS = CORE + ['pitch_type', 'p_throws', 'pitcher', 'game_date', 'release_spin_rate', 'release_extension',
                   'description', 'estimated_woba_using_speedangle', 'launch_speed_angle']
 SUMS = ['n_swings', 'n_whiffs', 'n_csw', 'n_bbe', 'xwoba_con_sum', 'n_weak']

@@ -8,6 +8,7 @@
 
 import LabShell from './LabShell'
 import { getLabScope } from '@/lib/lab-scope'
+import { getHeadline } from '@/lib/lab-profile/career'
 import FollowIsland from '@/components/signup/FollowIsland'
 import { latestMlbSeason } from '@/lib/pitch-shape/season'
 import type { Metadata } from 'next'
@@ -53,6 +54,7 @@ export default async function BattingLabGate({ children, params }: { children: R
   const person = await getMlbPerson(Number(playerId))
   if (!person) notFound()
   const scope = await getLabScope(Number(playerId))
+  const headline = !scope.minorsOnly ? await getHeadline('hitting', Number(playerId)) : null
   const team = MLB_TEAMS.find(t => t.id === person.teamId)
   const canonicalPath = labPath('batting', Number(playerId), person.fullName)
   // one list feeds both the BreadcrumbList JSON-LD and the visible trail, so they cannot disagree
@@ -68,7 +70,7 @@ export default async function BattingLabGate({ children, params }: { children: R
       <PersonSchema name={person.fullName} path={canonicalPath} teamName={team?.name ?? null} position={person.position ?? null} mlbId={person.id} />
       <BreadcrumbSchema items={crumbs} />
       <RecordView kind="lab" refId={`batting-${playerId}`} label={`${person.fullName} · Batting Lab`} href={canonicalPath} />
-      <LabShell crumbsSlot={<Breadcrumbs items={crumbs} />} playerName={person.fullName} initialPerson={person} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbLog={scope.hasMilbLog}>{children}</LabShell>
+      <LabShell crumbsSlot={<Breadcrumbs items={crumbs} />} playerName={person.fullName} initialPerson={person} followSlot={follow} minorsOnly={scope.minorsOnly} hasMilbLog={scope.hasMilbLog} headline={headline}>{children}</LabShell>
     </>
   )
 }

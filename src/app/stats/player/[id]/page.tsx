@@ -69,7 +69,7 @@ export default async function PlayerSharePage({ params, searchParams }: PageProp
   const subscriber = await getCurrentSubscriber()
 
   return (
-    <main className="min-h-screen bg-[#FAF8F3]">
+    <main className="min-h-screen bg-white">
       <SiteHeader />
       <PlayerShareBuilder
         playerId={Number(id)}

@@ -85,10 +85,13 @@ export default function PitchCompare({ field, pitchName, hand, season, isPro }: 
   const replay = () => apis.current.forEach(a => a.setSel(0))
   const swap = (slot: number, id: number) => setChosen(cs => cs.map((c, i) => (i === slot ? id : c)))
   const sw = four.map(swingPct), wh = four.map(whiffPct), gi = four.map(giftPct), mi = four.map(missPct)
-  const L = { sw: lead(sw), wh: lead(wh), gi: lead(gi), mi: lead(mi, true) }
+  const exts = four.map(p => p.flight?.extension ?? null)
+  const dists = exts.map(e => (e != null ? Math.round((60.5 - e) * 100) / 100 : null))
+  const L = { sw: lead(sw), wh: lead(wh), gi: lead(gi), mi: lead(mi, true), ext: lead(exts), dist: lead(dists, true) }
   const gold = (k: keyof typeof L, i: number) => (L[k] === i ? ' pc-gold' : '')
   const star = (k: keyof typeof L, i: number) => (L[k] === i ? '' : '')
   const f1 = (v: number | null) => (v == null ? '—' : v.toFixed(1))
+  const f2 = (v: number | null) => (v == null ? '—' : v.toFixed(2))
   const callouts: [string, number | null, (number | null)[]][] = [
     ['Most swings', L.sw, sw], ['Most whiffs per swing', L.wh, wh], ['Most gifted strikes', L.gi, gi], ['Fewest missed strikes', L.mi, mi],
   ]
@@ -115,6 +118,7 @@ export default function PitchCompare({ field, pitchName, hand, season, isPro }: 
             <MiniPitch p={p} hand={hand} register={register} />
             <div className="pc-nums">
               <span><b>{p.velo.toFixed(1)}</b> mph</span><span><b>{p.ivb.toFixed(1)}</b> IVB</span><span><b>{p.hb.toFixed(1)}</b> HB</span><span><b>{Math.round(p.slot)}°</b> arm</span>
+              {p.flight?.extension != null && <><span><b>{p.flight.extension.toFixed(2)}</b> ft ext</span><span><b>{(60.5 - p.flight.extension).toFixed(2)}</b> ft to base</span></>}
             </div>
             {i > 0 && (
               <select className="pc-select" value={p.pitcherId} onChange={e => swap(i - 1, Number(e.target.value))} aria-label={`Swap pitcher ${i}`}>
@@ -142,6 +146,9 @@ export default function PitchCompare({ field, pitchName, hand, season, isPro }: 
           <thead><tr><th>Measure</th>{four.map(p => <th key={p.pitcherId}>{last(p.name)}</th>)}</tr></thead>
           <tbody>
             <tr><td>Pitches</td>{four.map(p => <td key={p.pitcherId}>{p.nPitches.toLocaleString()}</td>)}</tr>
+            <tr><td>Arm angle <span className="pc-hint">release slot</span></td>{four.map(p => <td key={p.pitcherId}>{Math.round(p.slot)}°</td>)}</tr>
+            <tr><td>Extension <span className="pc-hint">ft toward home plate</span></td>{four.map((p, i) => <td key={p.pitcherId} className={gold('ext', i).trim()}>{exts[i] != null ? `${f2(exts[i])} ft` : '—'}</td>)}</tr>
+            <tr><td>Distance to base <span className="pc-hint">60.5 ft minus extension · shorter gives less reaction time</span></td>{four.map((p, i) => <td key={p.pitcherId} className={gold('dist', i).trim()}>{dists[i] != null ? `${f2(dists[i])} ft` : '—'}</td>)}</tr>
             <tr><td>Swing rate <span className="pc-hint">swings ÷ pitches</span></td>{four.map((p, i) => <td key={p.pitcherId} className={gold('sw', i).trim()}>{star('sw', i)}{f1(sw[i])}%</td>)}</tr>
             <tr><td>Whiffs per swing <span className="pc-hint">100+ swings</span></td>{four.map((p, i) => <td key={p.pitcherId} className={gold('wh', i).trim()}>{star('wh', i)}{f1(wh[i])}{wh[i] != null ? '%' : ''}</td>)}</tr>
             <tr><td>Gifted strikes <span className="pc-hint">called strike off the zone, % of taken pitches</span></td>{four.map((p, i) => <td key={p.pitcherId} className={gold('gi', i).trim()}>{star('gi', i)}{f1(gi[i])}{gi[i] != null ? '%' : ''}{gi[i] != null && p.nGift != null ? <span className="pc-n"> ({p.nGift})</span> : null}</td>)}</tr>

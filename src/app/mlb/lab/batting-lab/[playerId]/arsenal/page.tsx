@@ -1,18 +1,18 @@
-'use client'
-
-// src/app/mlb/lab/batting-lab/[playerId]/arsenal/page.tsx: "vs pitch type"
+// src/app/mlb/lab/batting-lab/[playerId]/arsenal/page.tsx
 //
-// The pitches this hitter has seen and what he does with each, built in BatterArsenal from his per-pitch log. Open to everyone.
-// (The older stat table and zone grid, BatterArsenalFullTable and BatterZoneArsenalGrid, are no longer used here.)
+// Canonical Batting Lab "vs pitch type" tab: 3D spinning baseballs, animated 2D pitch flight & 3D spin axis,
+// and complete batting details (production, expected, discipline, contact quality, and Hawk-Eye swing mechanics).
 
-import BatterArsenal from '@/components/batting-lab/BatterArsenal'
-import { useBattingLabData } from '@/lib/batting-lab-context'
+import HitterArsenalBoard from '@/components/lab-profile/HitterArsenalBoard'
+import { getHitterArsenal } from '@/lib/lab-profile/hitter-arsenal'
+import { playerIdFromParam } from '@/lib/player-slug'
+import { isProViewer } from '@/lib/require-pro'
 
-export default function VsArsenalPage() {
-  const { data, failed } = useBattingLabData()
+export const dynamic = 'force-dynamic'
 
-  if (failed) return <div className="text-[12px] text-[#8A8577] text-center py-16">Couldn&apos;t load this batter&apos;s data right now.</div>
-  if (data === null) return <div className="text-[12px] text-[#8A8577] text-center py-16">Loading…</div>
-
-  return <BatterArsenal batterId={data.id} />
+export default async function VsArsenalPage({ params }: { params: Promise<{ playerId: string }> }) {
+  const id = playerIdFromParam((await params).playerId)
+  const [data, isPro] = await Promise.all([getHitterArsenal(id), isProViewer()])
+  if (!data) return <p style={{ fontSize: 14, color: '#6E6E73' }}>No tracked MLB pitches stored for him yet.</p>
+  return <HitterArsenalBoard data={data} isPro={isPro} />
 }

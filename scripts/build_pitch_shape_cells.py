@@ -38,8 +38,8 @@ COORD_ERA = '2026'
 FIRST_SEASON = 2024
 CONCURRENCY = 4
 PITCH_TYPES = {'FF', 'SI', 'FC', 'SL', 'ST', 'CU', 'KC', 'CH', 'FS', 'SV'}
-SWING = {'swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'hit_into_play', 'foul_bunt', 'missed_bunt'}
-WHIFF = {'swinging_strike', 'swinging_strike_blocked', 'missed_bunt'}
+SWING = {'swinging_strike', 'swinging_strike_blocked', 'foul', 'foul_tip', 'hit_into_play', 'foul_bunt', 'missed_bunt', 'bunt_foul_tip'}
+WHIFF = {'swinging_strike', 'swinging_strike_blocked', 'foul_tip', 'missed_bunt', 'bunt_foul_tip'}
 USECOLS = ['pitch_type', 'p_throws', 'release_speed', 'pfx_x', 'pfx_z', 'description', 'game_date']
 KEYS = ['season', 'pitch_type', 'p_throws', 'hb10', 'ivb10']
 URL = ('https://baseballsavant.mlb.com/statcast_search/csv?all=true&type=details&hfGT=R%7C'

@@ -36,6 +36,9 @@ import PitcherReport from './PitcherReport'
 import PitcherV2 from './PitcherV2'
 import { getPitcherV2 } from '@/lib/pitch-shape/v2'
 import { getPitcherReport } from '@/lib/pitch-shape/report'
+import { buildShapeDossier } from '@/lib/pitch-shape/dossier'
+import ShapeDossier from '../dossier/ShapeDossier'
+import FollowControl from '@/components/signup/FollowControl'
 import { BAND_SOLID, binsNear, contact, locSummary, slotBands, veloBands, type Band, type ContactRow } from './dashCharts'
 import DashMap from './DashMap'
 import ShapePicker from './ShapePicker'
@@ -179,11 +182,12 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
   if (pitcherId && !milb && isPro && !locked(type)) warmWhy(pitcherId, type)
   const [board, gridHit, bins] = await Promise.all([milb ? getMilbBoard(level, season, type, hand) : getShapeBoard(type, hand), levelGrid(type, hand, level, season), getBinsFor(type, hand, level)])
   const pick = pitcherId && board ? board.rows.find(r => r.pitcherId === pitcherId) ?? null : null
-  // the Pitcher report (the default pitcher view, George approved the four-job mockup 2026-12-10); the older story stays at ?pv=story. MLB only: the fit has no minor-league rows.
+  // New Pitching Lab-style Shape Dossier is the default pitcher view; legacy views stay reachable via ?pv=classic|v2|story|pitch|overall|season|levels|why|fantasy
+  const dossierOn = Boolean(pick && board && !sp.pv)
   const story = sp.pv === 'story'
   const pitchStoryOn = sp.pv === 'pitch'   // the tabbed pitch story (src/components/pitch-story), one question per tab
-  const v2on = sp.pv === 'v2'   // the v2 view (Now / Could / Why not, George 2026-12-11): reached from the pitcher nav, the Report stays the default
-  const report = pick && !milb && !pv && !story ? await getPitcherReport(pick.pitcherId, board?.season ?? season) : null   // separate await: needs the board's season
+  const v2on = sp.pv === 'v2'   // the v2 view (Now / Could / Why not, George 2026-12-11): reached from the pitcher nav
+  const report = pick && !milb && !dossierOn && !pv && !story ? await getPitcherReport(pick.pitcherId, board?.season ?? season) : null   // separate await: needs the board's season
   const v2data = report && v2on ? await getPitcherV2(report.pitcherId, report.season) : null   // v2 only: stored pitch_events rows, computed in src/lib/pitch-shape/v2.ts
   // The selected shape: from the address (a tap on the map, the dial or a link), else the chosen pitcher's average shape, else the league's average shape.
   const centre = gridHit ? centreOf(gridHit.grid) : { hb: 0, ivb: 0 }
@@ -191,6 +195,9 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
   const ivb = inches(sp.ivb) ?? Math.round((pick?.ivb ?? centre.ivb) * 10) / 10
   // plate locations are stored for MLB only (pitch_shape_locations)
   const [locPayload] = await Promise.all([milb ? Promise.resolve(null) : getLocationWindow(type, hand, hb, ivb, w)])
+  const dossierData = dossierOn && pick && board
+    ? await buildShapeDossier({ pick, board, gridHit, bins, locPayload, level, season, type, hand, measure, w, isPro })
+    : null
 
   const href = (o: Partial<DashSP>) => {
     const v: DashSP = { level, type, hand, pitcher: pitcherId ? String(pitcherId) : undefined, hb: sp.hb, ivb: sp.ivb, w: String(w), m: measure, ...o }
@@ -588,10 +595,11 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
         ]} />
       {actions}
       <nav className="psd-pvnav" aria-label={`${pick.name}: views`}>
-        {!milb && <Link aria-current={!pv && !story && !v2on && !pitchStoryOn ? 'page' : undefined} href={href({ view: undefined, pv: undefined })}>Report</Link>}
+        <Link href={href({ view: undefined, pv: undefined })}>Dossier (New)</Link>
+        {!milb && <Link aria-current={sp.pv === 'classic' ? 'page' : undefined} href={href({ view: undefined, pv: 'classic' })}>Report</Link>}
         {!milb && <Link aria-current={v2on ? 'page' : undefined} href={href({ view: undefined, pv: 'v2' })}>v2: now, could, why not</Link>}
         {!milb && <Link aria-current={pitchStoryOn ? 'page' : undefined} href={href({ view: undefined, pv: 'pitch', tab: 'how' })}>Pitch story</Link>}
-        <Link aria-current={(milb && !pv) || story ? 'page' : undefined} href={href({ view: undefined, pv: milb ? undefined : 'story' })}>Story</Link>
+        <Link aria-current={story ? 'page' : undefined} href={href({ view: undefined, pv: 'story' })}>Story</Link>
         {PITCHER_VIEW_LIST.map(([k, label]) => <Link key={k} aria-current={pv === k ? 'page' : undefined} href={href({ view: undefined, pv: k })}>{label}</Link>)}
       </nav>
       {pv ? (
@@ -646,6 +654,41 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
     )
   })() : null
 
+  const dossierNode = dossierData && pick ? (
+    <ShapeDossier
+      data={dossierData}
+      isPro={isPro}
+      measure={measure}
+      mapScale={map?.scale ?? null}
+      mapSlot={
+        map && exactRead ? (
+          <DashMap
+            data={map}
+            dots={dots}
+            sel={{ hb, ivb }}
+            base={href({ pitcher: undefined, hb: undefined, ivb: undefined, pv: undefined })}
+            focusId={pick.pitcherId}
+            exactRead={exactRead}
+            pitchLabel={`${handText}' ${lc}s`}
+            finder={finder.rows.length ? finder : null}
+            gapRule={{ M: STATS[measure].M, level: STATS[measure].level }}
+            findInit={findMode}
+            finderDefaults={{ slot: pick.slot != null ? Math.floor(pick.slot / 10) * 10 : null, velo: pick.velo != null ? Math.floor(pick.velo / 2) * 2 : null }}
+            label={`League ${MEASURE_INFO[measure].label} for ${handText}' ${lc}s by ride and run, ±${w} in`}
+          />
+        ) : null
+      }
+      followSlot={<FollowControl kind="player" refId={String(pick.pitcherId)} name={pick.name} />}
+      actionsSlot={actions}
+      pitchHrefTemplate={href({ type: '__T__', hb: undefined, ivb: undefined, view: undefined, pv: undefined })}
+      pitcherHrefTemplate={href({ pitcher: '__ID__', hb: undefined, ivb: undefined, view: undefined, pv: undefined })}
+      mlbPitcherHrefTemplate={href({ level: 'mlb', pitcher: '__ID__', hb: undefined, ivb: undefined, view: undefined, pv: undefined })}
+      shapeHrefTemplate={href({ pitcher: undefined, hb: '__HB__', ivb: '__IVB__', view: undefined, pv: undefined })}
+      mapHref={href({ pitcher: undefined, hb: undefined, ivb: undefined, view: undefined, pv: undefined })}
+      classicHref={href({ pv: 'classic' })}
+    />
+  ) : null
+
   return (
     <div className="psd">
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
@@ -653,7 +696,7 @@ export default async function PitchShapeDashboard({ sp, isPro }: { sp: DashSP; i
       {side}
       <div className="psd-main">
         {bar}
-        <main className="psd-body" id="psd-export"><ThemeScope>{pitcherId ? pitcher : sp.view === 'dial' ? dialScreen : sp.view === 'leaders' ? leaders : lv ? leagueClassic : league}</ThemeScope></main>
+        <main className="psd-body" id="psd-export"><ThemeScope>{dossierNode ? dossierNode : pitcherId ? pitcher : sp.view === 'dial' ? dialScreen : sp.view === 'leaders' ? leaders : lv ? leagueClassic : league}</ThemeScope></main>
         <footer className="psd-foot"><span>Statcast pitch data via Baseball Savant · league shapes {LEAGUE_SPAN} · pitchers’ own results {board?.season ?? season}</span><span>Descriptions of what has happened, with the sample behind every number</span></footer>
       </div>
     </div>

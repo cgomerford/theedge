@@ -1,0 +1,79 @@
+name: build-league-zone17
+
+# Single writer of league_zone17, batter_zone17 and league_zone17_days (scripts/sql/create_league_zone17_gcp.sql) in Cloud SQL: every MLB pitch counted
+# into the Location Lab's 17 zones, league-wide and per hitter. Reads Baseball Savant's public CSV, one game day per request. No upstream dependency on our other crons.
+#
+# MANUAL ONLY until the table exists and the first backfill succeeds. Then uncomment the schedule: 11:00 UTC, after the last West Coast
+# game of the previous day is final and on Savant. A nightly run only fetches days not yet in league_zone17_days.
+#
+# Needs these repo secrets:
+#   GCP_SA_KEY        service account JSON with the "Cloud SQL Client" role
+#   GCP_DATABASE_URL  postgresql://USER:PASSWORD@127.0.0.1:5432/x9lab  (through the proxy below)
+
+on:
+  # schedule:
+  #   - cron: '0 11 * 3-11 *'
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Season (blank = this year)'
+        required: false
+        default: ''
+      start:
+        description: 'YYYY-MM-DD (blank = March 1)'
+        required: false
+        default: ''
+      end:
+        description: 'YYYY-MM-DD (blank = yesterday)'
+        required: false
+        default: ''
+      rebuild:
+        description: 'Clear the season and load it again'
+        type: boolean
+        required: false
+        default: false
+      dry_run:
+        description: 'Fetch and count the first day with games, write nothing'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: pip install requests python-dotenv psycopg2-binary
+
+      - name: Authenticate to Google Cloud
+        if: ${{ !inputs.dry_run }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Start Cloud SQL Auth Proxy
+        if: ${{ !inputs.dry_run }}
+        run: |
+          curl -sSfLo cloud-sql-proxy https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.14.1/cloud-sql-proxy.linux.amd64
+          chmod +x cloud-sql-proxy
+          ./cloud-sql-proxy x9lab-prod:us-central1:x9lab-db --port 5432 &
+          sleep 5
+
+      - name: Build league zones
+        env:
+          GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}
+        run: |
+          SEASON="${{ inputs.season }}"; if [ -z "$SEASON" ]; then SEASON=$(date -u +%Y); fi
+          ARGS="--season $SEASON --yes"
+          if [ -n "${{ inputs.start }}" ]; then ARGS="$ARGS --start ${{ inputs.start }}"; fi
+          if [ -n "${{ inputs.end }}" ]; then ARGS="$ARGS --end ${{ inputs.end }}"; fi
+          if [ "${{ inputs.rebuild }}" = "true" ]; then ARGS="$ARGS --rebuild"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          python scripts/build_league_zone17.py $ARGS

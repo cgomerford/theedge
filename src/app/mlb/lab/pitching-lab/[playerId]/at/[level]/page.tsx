@@ -1,11 +1,16 @@
 // src/app/mlb/lab/pitching-lab/[playerId]/at/[level]/page.tsx
 //
-// The Pitching Lab overview at one level (aaa, aa, higha, a, rk, winter). Visitors never see this address: next.config.ts rewrites <lab address>?level=<key> to it, so the level is a path segment and the page can be cached.
-// An unknown level goes to the lab's own overview (and never caches one page per made-up value).
+// The Pitching Lab overview at one level (aaa, aa, higha, a, rk, winter).
+// next.config.ts rewrites <lab address>?level=<key> here; marked noindex so level query variants
+// never compete with the canonical Overview in search engines.
+
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LEVELS } from '@/lib/levels'
+import { noindex } from '@/lib/seo'
 import PitchingLabOverviewView from '../../OverviewView'
 
+export const metadata: Metadata = noindex()
 export const revalidate = 86400
 export async function generateStaticParams() { return [] }
 

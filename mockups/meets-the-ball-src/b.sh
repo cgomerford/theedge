@@ -1,0 +1,1 @@
+cd /private/tmp/claude-501/s/237257151831/scratchpad/contact; E=/Users/georgecomerford/Documents/theedge; NODE_PATH=$E/node_modules $E/node_modules/.bin/esbuild $1.mjs --bundle --minify --outfile=$1.js --log-level=warning

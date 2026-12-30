@@ -19,6 +19,7 @@ import { inferVisit, pushLocalRecent } from '@/lib/recent-local'
 import { signupHref } from '@/lib/site'
 import { SIGNUP_BUTTON } from '@/components/signup/copy'
 import { LABS_MENU, LAB_GROUPS, STATUS_LABEL } from '@/lib/nav/labsMenu'
+import { GREYED_OUT_LABS, PRERELEASE_HIDDEN } from '@/lib/release-flags'
 import { MLB_TEAMS } from '@/lib/teams'
 import { MILB_TEAMS, type MilbLevel } from '@/lib/milb-teams'
 import { teamLogoUrl } from '@/lib/mlb'
@@ -95,15 +96,22 @@ function GamesPanel({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      <div style={{ background: 'var(--x9-cream, #FAF8F3)', borderTop: `1px solid ${LINE}`, padding: '10px 12px 12px' }}>
+      <div style={{ background: 'var(--x9-sand, #F5F5F7)', borderTop: `1px solid ${LINE}`, padding: '10px 12px 12px' }}>
         <div style={{ fontFamily: FONT, fontSize: 11, fontWeight: 800, letterSpacing: '0.11em', textTransform: 'uppercase', color: FAINT, padding: '2px 10px 6px' }}>
           Query
         </div>
         {GAMES_RESEARCH_LINKS.map(item => (
-          <Link key={item.href} href={item.href} onClick={onClose} className="x9h-menu-card">
-            <span style={{ display: 'block', fontFamily: FONT, fontSize: 14, fontWeight: 800, color: INK }}>{item.label}</span>
-            <span style={{ display: 'block', fontFamily: FONT, fontSize: 12, fontWeight: 500, color: MUTED, marginTop: 1 }}>{item.desc}</span>
-          </Link>
+          <div
+            key={item.href}
+            aria-disabled="true"
+            style={{ padding: '8px 10px', opacity: 0.52, cursor: 'not-allowed', userSelect: 'none' }}
+          >
+            <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, fontFamily: FONT, fontSize: 14, fontWeight: 700, color: MUTED }}>
+              <span>{item.label}</span>
+              <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: FAINT }}>Coming soon</span>
+            </span>
+            <span style={{ display: 'block', fontFamily: FONT, fontSize: 12, fontWeight: 500, color: FAINT, marginTop: 1 }}>{item.desc}</span>
+          </div>
         ))}
       </div>
     </div>
@@ -426,7 +434,7 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
 
           <div style={sectionHead}>Games</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0 6px' }}>
-            {[...GAMES_SLATE_LINKS, ...GAMES_RESEARCH_LINKS].map(item => (
+            {GAMES_SLATE_LINKS.map(item => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -435,6 +443,15 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
               >
                 {item.label}
               </Link>
+            ))}
+            {GAMES_RESEARCH_LINKS.map(item => (
+              <span
+                key={item.href}
+                aria-disabled="true"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', borderRadius: 6, background: 'var(--x9-sand, #F5F5F7)', border: `1px solid ${LINE}`, fontFamily: FONT, fontSize: 13.5, fontWeight: 600, color: FAINT, opacity: 0.65, cursor: 'not-allowed' }}
+              >
+                {item.label}
+              </span>
             ))}
           </div>
 
@@ -455,11 +472,30 @@ function MobileDrawer({ open, onClose, signedIn }: { open: boolean; onClose: () 
           {soon.length > 0 && (
             <details style={{ marginTop: 6 }}>
               <summary style={{ cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: MUTED, padding: '8px 0' }}>In development</summary>
-              {soon.map(item => (
-                <Link key={item.href} href={item.href} onClick={onClose} style={{ ...linkStyle, fontSize: 15, fontWeight: 600, color: MUTED }}>
-                  {item.label} <span style={{ marginLeft: 8, fontSize: 10, letterSpacing: '.1em' }}>{item.badge ?? STATUS_LABEL[item.status]}</span>
-                </Link>
-              ))}
+              {soon.map(item => {
+                const isGreyed = GREYED_OUT_LABS.includes(item.href)
+                if (isGreyed && PRERELEASE_HIDDEN) {
+                  return (
+                    <span
+                      key={item.href}
+                      aria-disabled="true"
+                      style={{ ...linkStyle, fontSize: 15, fontWeight: 600, color: FAINT, opacity: 0.55, cursor: 'not-allowed', userSelect: 'none' }}
+                    >
+                      {item.label} <span style={{ marginLeft: 8, fontSize: 10, letterSpacing: '.1em' }}>{item.badge ?? STATUS_LABEL[item.status]}</span>
+                    </span>
+                  )
+                }
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    style={{ ...linkStyle, fontSize: 15, fontWeight: 600, color: isGreyed ? FAINT : MUTED, opacity: isGreyed ? 0.62 : 1 }}
+                  >
+                    {item.label} <span style={{ marginLeft: 8, fontSize: 10, letterSpacing: '.1em' }}>{item.badge ?? STATUS_LABEL[item.status]}</span>
+                  </Link>
+                )
+              })}
             </details>
           )}
 
@@ -679,15 +715,21 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
             position: sticky;
             top: 0;
             z-index: 50;
-            background: var(--x9-cream, #FAF8F3);
+            background: color-mix(in srgb, var(--x9-card, #FFFFFF) 86%, transparent);
+            backdrop-filter: saturate(180%) blur(18px);
+            -webkit-backdrop-filter: saturate(180%) blur(18px);
             border-bottom: 1px solid ${LINE};
+          }
+          @media (prefers-reduced-transparency: reduce) {
+            .x9h-saas { background: var(--x9-card, #FFFFFF); backdrop-filter: none; -webkit-backdrop-filter: none; }
           }
           .x9h-saas-row {
             position: relative;
-            max-width: 1600px;
+            width: 100%;
+            box-sizing: border-box;
             margin: 0 auto;
             height: 60px;
-            padding: 0 20px;
+            padding: 0 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -879,9 +921,10 @@ export default function SiteHeader({ variant = 'page', theme = 'default' }: Prop
     <>
       <style>{`
         ${sharedStyles}
-        .x9h{position:sticky;top:0;z-index:50;background:var(--x9-cream, #FAF8F3);border-bottom:1px solid ${LINE}}
-        .x9h-ed{background:var(--x9-card, #FFFFFF);border-top:3px solid var(--x9-orange, #FF5722);border-bottom:1px solid var(--x9-dk-hdr-line, #DFDCD4);box-shadow:0 1px 0 rgba(24,23,21,0.03)}
-        .x9h-row{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;max-width:1800px;margin:0 auto}
+        .x9h{position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--x9-card, #FFFFFF) 84%, transparent);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid ${LINE}}
+        .x9h-ed{background:color-mix(in srgb, var(--x9-card, #FFFFFF) 88%, transparent);border-top:2px solid var(--x9-orange, #FF5722);border-bottom:1px solid var(--x9-dk-hdr-line, #DFDCD4);box-shadow:0 1px 0 rgba(24,23,21,0.03)}
+        @media (prefers-reduced-transparency: reduce){.x9h,.x9h-ed{background:var(--x9-card, #FFFFFF);backdrop-filter:none;-webkit-backdrop-filter:none}}
+        .x9h-row{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;width:100%;box-sizing:border-box;margin:0 auto}
         .x9h-ed .x9h-row{height:60px}
         .x9h-wm{display:flex;align-items:center;flex-shrink:0;text-decoration:none;color:${INK}}
         .x9h-ed .x9h-wm{color:var(--x9-dk-ink2, #181715)}

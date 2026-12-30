@@ -74,7 +74,7 @@ export default async function SignupPage({ searchParams }: Props) {
   const sent = first('sent') === '1'
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#231F1B' }}>
       <style>{`
         .su-wrap { max-width: 1080px; margin: 0 auto; padding: 48px 24px 72px; }
         .su-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 440px); gap: 32px 48px; align-items: start; }

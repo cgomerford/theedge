@@ -37,7 +37,7 @@ export default async function PreferencesPage({ params, searchParams }: Props) {
     .filter((t): t is NonNullable<typeof t> => t !== undefined)
 
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#231F1B' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#231F1B' }}>
       <style>{`
         .pref-wrap { max-width: 1040px; margin: 0 auto; padding: 36px 24px 80px; }
         .pref-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }

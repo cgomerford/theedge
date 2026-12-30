@@ -1,0 +1,77 @@
+name: sync-league-landscape
+
+# Single writer of the league landscape tables (scripts/sql/create_league_landscape_gcp.sql) in Cloud SQL.
+# Reads the public MLB Stats API only. No upstream dependency on our other crons.
+#
+# MANUAL ONLY until the first run succeeds. Then uncomment the schedule: 10:30 UTC, after the last
+# West Coast MLB games and every MiLB / AFL game of the previous day are final.
+#
+# Needs these repo secrets:
+#   GCP_SA_KEY            (exists) service account JSON; the account needs the "Cloud SQL Client" role
+#   GCP_DATABASE_URL      (new)    postgresql://USER:PASSWORD@127.0.0.1:5432/x9lab  (through the proxy below)
+
+on:
+  # schedule:
+  #   - cron: '30 10 * * *'
+  workflow_dispatch:
+    inputs:
+      league:
+        description: 'mlb | aaa | aa | higha | fsl | afl | all (comma list allowed)'
+        required: false
+        default: 'all'
+      start_date:
+        description: 'YYYY-MM-DD (blank = yesterday)'
+        required: false
+        default: ''
+      end_date:
+        description: 'YYYY-MM-DD (blank = start date)'
+        required: false
+        default: ''
+      season_env:
+        description: 'e.g. 2008-2026: write season run-environment rows only'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Fetch and print samples, write nothing'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: pip install requests python-dotenv psycopg2-binary
+
+      - name: Authenticate to Google Cloud
+        if: ${{ !inputs.dry_run }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Start Cloud SQL Auth Proxy
+        if: ${{ !inputs.dry_run }}
+        run: |
+          curl -sSfLo cloud-sql-proxy https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.14.1/cloud-sql-proxy.linux.amd64
+          chmod +x cloud-sql-proxy
+          ./cloud-sql-proxy x9lab-prod:us-central1:x9lab-db --port 5432 &
+          sleep 5
+
+      - name: Sync league landscape
+        env:
+          GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}
+        run: |
+          ARGS="--league ${{ inputs.league || 'all' }} --yes"
+          if [ -n "${{ inputs.start_date }}" ]; then ARGS="$ARGS --start-date ${{ inputs.start_date }}"; fi
+          if [ -n "${{ inputs.end_date }}" ]; then ARGS="$ARGS --end-date ${{ inputs.end_date }}"; fi
+          if [ -n "${{ inputs.season_env }}" ]; then ARGS="$ARGS --season-env ${{ inputs.season_env }}"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          python scripts/sync_league_landscape.py $ARGS

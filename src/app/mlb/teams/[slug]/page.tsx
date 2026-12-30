@@ -1,17 +1,17 @@
 // src/app/mlb/teams/[slug]/page.tsx
 //
-// Original x9Lab club page layout (1800px wide, matching SiteHeader and MLBSubNav):
-// full-width Club Command Header with real ballpark backdrop + integrated 9-tab rail
-// above a 2-column asymmetric workspace (leaders, circular-dot unit percentiles,
-// transactions, MiLB affiliates on left; My x9Lab CTA, staff pitch mix, next game,
-// and club articles on right). Server-rendered with NO session read (static/ISR).
+// MLB club hub, aligned to the rebuilt Pitching Lab, Batting Lab, and /mlb shell:
+//   - Crisp hairline command header + grouped 2-section KPI strip (no photo banner, no thick left borders)
+//   - 176px left vertical section rail (.tm-nav, mirroring LabRail / .ld-nav; horizontal snap-scroll on mobile)
+//   - Center analytical canvas with hairline tables, flat percentile bars, and zero-shadow 6px cards
+//   - Sticky contextual right rail on wide screens (wraps into 2-col grid underneath on tablet/mobile)
+// Server-rendered with NO session read (static/ISR).
 import { labPath, playerPath } from '@/lib/player-slug'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import SiteHeader from '@/components/SiteHeader'
-import Tabs from '@/components/ui/Tabs'
 import FollowIsland from '@/components/signup/FollowIsland'
 import TeamArticles from '@/components/TeamArticles'
 import SeasonSection from '@/components/team/SeasonSection'
@@ -23,6 +23,7 @@ import RosterSection from '@/components/team/RosterSection'
 import ContractsSection from '@/components/team/ContractsSection'
 import { ScheduleSection, NewsSection } from '@/components/team/ScheduleNewsSection'
 import { TEAM_CSS } from '@/components/team/TeamPage'
+import { C, DISPLAY, SANS } from '@/components/team/ui'
 import {
   AffiliateLogo,
   TeamBottomConversionCard,
@@ -70,34 +71,25 @@ const TABS = [
   { id: 'contracts', label: 'Contracts' },
   { id: 'schedule', label: "What's next" },
   { id: 'news', label: 'News' },
-]
+] as const
 const TAB_IDS = TABS.map(t => t.id)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const team = findTeamBySlug(slug)
   if (!team) return { title: 'Team not found', ...noindex() }
-  const season = await latestMlbSeason()   // the active data season (a calendar year would say the new year in January, before any of its data exists)
+  const season = await latestMlbSeason()
   const description = fitDescription(
     `${team.name} ${season}: MLB percentile rankings, record, run differential, batting and pitching leaders, transactions, MiLB affiliates, park index, and staff pitch mix.`,
     ['Free account.'],
   )
-  return pageMeta({ title: `${team.name} ${season}`, description, path: `/mlb/teams/${slug}`, image: { path: `/mlb/teams/${slug}/opengraph-image`, alt: `${team.name} on x9Lab` } })
+  return pageMeta({
+    title: `${team.name} ${season}`,
+    description,
+    path: `/mlb/teams/${slug}`,
+    image: { path: `/mlb/teams/${slug}/opengraph-image`, alt: `${team.name} on x9Lab` },
+  })
 }
-
-const CREAM = '#FAF8F3'
-const SURFACE = '#FFFFFF'
-const SAND = '#F3EFE6'
-const LINE = '#E7E2D8'
-const INK = '#231F1B'
-const BODY = '#5B5347'
-const MUTE = '#7B7266'
-const ORANGE = '#FF5722'
-const ORANGE_TEXT = '#C83B0E'
-const ORANGE_TINT = '#FFF2EC'
-const ORANGE_BORDER = '#FFD4C2'
-const COOL_BLUE = '#3F7CC4'
-const MID_STONE = '#B5AC9D'
 
 const num: React.CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 const ord = (n: number) => {
@@ -106,14 +98,17 @@ const ord = (n: number) => {
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`
 }
 const ops3 = (v: number) => v.toFixed(3).replace(/^0/, '')
-const barTone = (pct: number) => (pct >= 67 ? ORANGE : pct >= 34 ? MID_STONE : COOL_BLUE)
+const barTone = (pct: number) => (pct >= 67 ? C.orange : pct >= 34 ? C.stone : C.blue)
+const pctTextTone = (pct: number) => (pct >= 67 ? C.orangeText : pct >= 34 ? C.mute : C.blueText)
 
-function txBadgeStyle(cat: TeamTransaction['category']): { bg: string; fg: string; label: string } {
-  if (cat === 'IL') return { bg: '#FBEAE4', fg: '#9E3119', label: 'IL' }
-  if (cat === 'CALLUP' || cat === 'ACTIVATION' || cat === 'SIGNING') return { bg: '#E3F4EC', fg: '#137959', label: cat === 'CALLUP' ? 'Call-up' : cat === 'ACTIVATION' ? 'Active' : 'Signed' }
-  if (cat === 'TRADE') return { bg: ORANGE_TINT, fg: ORANGE_TEXT, label: 'Trade' }
-  if (cat === 'OPTION') return { bg: SAND, fg: BODY, label: 'Option' }
-  return { bg: SAND, fg: BODY, label: cat }
+function txCategoryMeta(cat: TeamTransaction['category']): { fg: string; label: string } {
+  if (cat === 'IL') return { fg: C.badText, label: 'IL' }
+  if (cat === 'CALLUP') return { fg: C.goodText, label: 'Call-up' }
+  if (cat === 'ACTIVATION') return { fg: C.goodText, label: 'Active' }
+  if (cat === 'SIGNING') return { fg: C.goodText, label: 'Signed' }
+  if (cat === 'TRADE') return { fg: C.orangeText, label: 'Trade' }
+  if (cat === 'OPTION') return { fg: C.mute, label: 'Option' }
+  return { fg: C.mute, label: cat }
 }
 
 async function TeamTab({
@@ -229,25 +224,33 @@ function UnitPercentileCard({
   href: string
   linkLabel: string
 }) {
+  const avgPct = axes.length > 0 ? axes.reduce((s, a) => s + a.pct, 0) / axes.length : 50
+  const topTone = barTone(avgPct)
+  const softWash =
+    avgPct >= 67
+      ? `color-mix(in srgb, ${C.orangeTint} 40%, ${C.card})`
+      : avgPct >= 34
+        ? C.card
+        : `color-mix(in srgb, ${C.blueTint} 42%, ${C.card})`
   return (
-    <div className="tm-unit-card">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
-        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: INK }}>{title}</h3>
-        <Link href={href} style={{ fontSize: 12.5, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}>
+    <div className="tm-unit-card" style={{ borderTop: `2px solid ${topTone}`, background: softWash }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: C.ink }}>{title}</h3>
+        <Link href={href} className="tm-go" style={{ color: avgPct < 34 ? C.blueText : C.orangeText }}>
           {linkLabel} →
         </Link>
       </div>
-      <div style={{ display: 'grid', gap: 11 }}>
+      <div style={{ display: 'grid', gap: 10 }}>
         {axes.map(axis => {
-          const pct = Math.max(8, Math.min(100, axis.pct))
+          const pct = Math.max(4, Math.min(100, axis.pct))
           const tone = barTone(axis.pct)
           return (
             <div key={axis.label} className="tm-pct-row" style={num}>
               <span
                 style={{
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: BODY,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: C.body,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -255,20 +258,39 @@ function UnitPercentileCard({
               >
                 {axis.label}
               </span>
-              <div className="tm-pct-track">
-                <div className="tm-pct-fill" style={{ width: `${pct}%`, background: tone }}>
-                  <span className="tm-pct-dot" style={{ background: tone }}>
-                    {axis.pct}
-                  </span>
-                </div>
+              <div className="tm-pct-track" aria-hidden="true">
+                <div className="tm-pct-fill" style={{ width: `${pct}%`, background: tone }} />
               </div>
-              <span style={{ fontSize: 12.5, fontWeight: 800, color: INK, textAlign: 'right' }}>
+              <span style={{ fontSize: 11.5, fontWeight: 800, color: pctTextTone(axis.pct), textAlign: 'right' }}>
+                {axis.pct}
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.ink, textAlign: 'right' }}>
                 {axis.display}
               </span>
             </div>
           )
         })}
       </div>
+    </div>
+  )
+}
+
+function KpiCell({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string
+  value: string
+  sub: string
+  tone?: string
+}) {
+  return (
+    <div className="tm-kpi">
+      <div className="tm-kpi-l">{label}</div>
+      <div className="tm-kpi-v" style={tone ? { color: tone } : undefined}>{value}</div>
+      <div className="tm-kpi-s">{sub}</div>
     </div>
   )
 }
@@ -291,7 +313,7 @@ export default async function TeamRoute({ params, searchParams }: Props) {
     getTeamTransactions(mlbId, 90).catch(() => [] as TeamTransaction[]),
   ])
   const r = b.record
-  const diff = r ? `${r.diff > 0 ? '+' : r.diff < 0 ? '−' : ''}${Math.abs(r.diff)}` : ''
+  const diff = r ? `${r.diff > 0 ? '+' : r.diff < 0 ? '-' : ''}${Math.abs(r.diff)}` : ''
   const divText = r ? `${ord(r.divRank)} in the ${r.division}` : ''
   const affiliates = affiliatesForOrg(mlbId)
 
@@ -321,22 +343,15 @@ export default async function TeamRoute({ params, searchParams }: Props) {
   const pitchingAxes = radarAxes.filter(a => a.group === 'Pitching')
   const defenseAxes = radarAxes.filter(a => a.group === 'Defense')
 
-  const th: React.CSSProperties = {
-    padding: '10px 10px',
-    textAlign: 'right',
-    fontSize: 11.5,
-    fontWeight: 800,
-    letterSpacing: '0.06em',
-    textTransform: 'uppercase',
-    color: MUTE,
-    whiteSpace: 'nowrap',
-  }
+  const baseHref = `/mlb/teams/${slug}`
+  const tabHref = (id: string) => (id === 'overview' ? baseHref : `${baseHref}?tab=${id}`)
 
   // one list feeds both the BreadcrumbList JSON-LD and the visible trail, so they cannot disagree
-  const crumbs = [{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: team.name, path: `/mlb/teams/${slug}` }]
+  const crumbs = [{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: team.name, path: baseHref }]
+
   return (
-    <div style={{ minHeight: '100vh', background: CREAM, color: INK, overflowX: 'clip' }}>
-      <SportsTeamSchema name={team.name} path={`/mlb/teams/${slug}`} />
+    <div style={{ minHeight: '100vh', background: C.cream, color: C.ink, overflowX: 'clip' }}>
+      <SportsTeamSchema name={team.name} path={baseHref} />
       <BreadcrumbSchema items={crumbs} />
       <SiteHeader variant="page" />
       <Breadcrumbs items={crumbs} />
@@ -344,23 +359,26 @@ export default async function TeamRoute({ params, searchParams }: Props) {
       <main className="tm-shell" id="main-content">
         <style>{`
           .tm-shell {
-            max-width: 1800px;
             width: 100%;
             box-sizing: border-box;
             margin: 0 auto;
-            padding: 20px 16px 88px;
+            padding: 16px 16px 72px;
             overflow-x: clip;
-            font-family: var(--font-redhat), system-ui, sans-serif;
+            font-family: ${SANS};
             font-variant-numeric: tabular-nums;
+            color: ${C.ink};
           }
-          .tm-header-card {
-            background: ${SURFACE};
-            border: 1px solid ${LINE};
-            border-radius: 12px;
-            box-shadow: 0 8px 28px rgba(92, 68, 42, 0.06);
+          .tm-shell * { box-sizing: border-box; }
+          /* Lab-parity command header with subtle club-tinted ballpark backdrop (Apple crisp elevation) */
+          .tm-head {
+            background: ${C.card};
+            border: 1px solid ${C.line};
+            border-top: 2px solid ${team.primary_color};
+            border-radius: 6px;
             overflow: hidden;
+            box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
           }
-          .tm-header-stage {
+          .tm-head-stage {
             position: relative;
             overflow: hidden;
           }
@@ -378,55 +396,110 @@ export default async function TeamRoute({ params, searchParams }: Props) {
             inset: 0;
             background: linear-gradient(
               95deg,
-              rgba(250, 248, 243, 0.94) 0%,
-              rgba(250, 248, 243, 0.84) 46%,
-              rgba(250, 248, 243, 0.66) 100%
+              color-mix(in srgb, ${team.primary_color} 5%, rgba(255, 255, 255, 0.96)) 0%,
+              rgba(255, 255, 255, 0.86) 48%,
+              rgba(255, 255, 255, 0.64) 100%
             );
             pointer-events: none;
           }
-          .tm-header-top {
+          .tm-head-top {
             position: relative;
             z-index: 1;
-            padding: 24px 20px 22px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-          }
-          .tm-id-row {
+            padding: 20px 20px 18px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 16px 24px;
+            gap: 14px 24px;
           }
-          .tm-kpi-strip {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
+          .tm-kick {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: ${C.orangeText};
           }
-          .tm-kpi-tile {
-            background: rgba(255, 255, 255, 0.91);
-            backdrop-filter: blur(6px);
-            border: 1px solid rgba(231, 226, 216, 0.95);
-            border-radius: 8px;
-            padding: 11px 14px;
+          .tm-title {
+            margin: 3px 0 0;
+            font-family: ${DISPLAY};
+            font-size: clamp(26px, 3vw, 36px);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.05;
+            color: ${C.ink};
           }
-          .tm-header-tabs {
-            padding: 0 20px;
-            border-top: 1px solid ${LINE};
-            background: ${SURFACE};
-          }
-          .tm-header-tabs .x9-tabs {
-            background: ${SURFACE};
-            border-bottom: 0;
-          }
-
-          /* Original x9Lab 2-column asymmetric desk */
-          .tm-desk {
-            margin-top: 22px;
+          /* Grouped hairline KPI strip: warm subtle orange left, cool subtle blue right */
+          .tm-strip {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
-            gap: 22px;
+            border-top: 1px solid ${C.lineStrong};
+            background: ${C.card};
+          }
+          .tm-strip-grp {
+            min-width: 0;
+            background: color-mix(in srgb, ${C.orangeTint} 42%, ${C.card});
+          }
+          .tm-strip-grp + .tm-strip-grp {
+            border-top: 1px solid ${C.line};
+            background: color-mix(in srgb, ${C.blueTint} 44%, ${C.card});
+          }
+          .tm-strip-h {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: ${C.orangeText};
+            padding: 10px 16px 2px;
+          }
+          .tm-strip-grp + .tm-strip-grp .tm-strip-h {
+            color: ${C.blueText};
+          }
+          .tm-strip-cells-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+          .tm-strip-cells-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          .tm-kpi {
+            padding: 6px 16px 13px;
+            min-width: 0;
+          }
+          .tm-kpi + .tm-kpi { border-left: 1px solid ${C.line}; }
+          .tm-kpi-l {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: ${C.body};
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .tm-kpi-v {
+            font-family: ${DISPLAY};
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            color: ${C.ink};
+            margin-top: 4px;
+            white-space: nowrap;
+          }
+          .tm-kpi-s {
+            font-size: 11px;
+            color: ${C.mute};
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          /* 3-zone Lab shell: 176px left rail + fluid canvas + 316px contextual right rail */
+          .tm-desk {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
             align-items: start;
             width: 100%;
             min-width: 0;
@@ -437,159 +510,278 @@ export default async function TeamRoute({ params, searchParams }: Props) {
             min-width: 0;
             max-width: 100%;
           }
+          /* Left vertical section rail mirroring LabRail / .ld-nav */
+          .tm-nav {
+            background: ${C.card};
+            border: 1px solid ${C.line};
+            border-radius: 6px;
+            padding: 8px;
+            min-width: 0;
+            box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
+          }
+          .tm-nav h2 {
+            margin: 12px 8px 4px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: ${C.orangeText};
+          }
+          .tm-nav > div:nth-child(2) h2 { color: ${C.blueText}; }
+          .tm-nav > div:first-child h2 { margin-top: 4px; }
+          .tm-nav a {
+            display: flex;
+            align-items: center;
+            min-height: 36px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 13px;
+            font-weight: 600;
+            color: ${C.ink};
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background 150ms ease, transform 100ms ease-out;
+          }
+          .tm-nav a:hover { background: ${C.sand}; }
+          .tm-nav a:active { transform: scale(0.985); }
+          .tm-nav a[aria-current="page"] {
+            background: ${C.orangeTint};
+            border-color: ${C.orangeBorder};
+            color: ${C.orangeText};
+            font-weight: 800;
+          }
+          .tm-nav a:focus-visible,
+          .tm-go:focus-visible,
+          .tm-row-link:focus-visible {
+            outline: 2px solid ${C.orange};
+            outline-offset: -2px;
+          }
+
           .tm-main {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
-            gap: 22px;
+            gap: 16px;
             min-width: 0;
-            max-width: 100%;
           }
           .tm-rail {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
-            gap: 18px;
+            gap: 16px;
             min-width: 0;
-            max-width: 100%;
           }
           .tm-panel {
-            background: ${SURFACE};
-            border: 1px solid ${LINE};
-            border-radius: 12px;
-            padding: 22px;
+            background: ${C.card};
+            border: 1px solid ${C.line};
+            border-radius: 6px;
+            padding: 18px 20px;
             min-width: 0;
-            max-width: 100%;
-            box-sizing: border-box;
-            box-shadow: 0 8px 26px rgba(92, 68, 42, 0.045);
-            min-width: 0;
+            box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
           }
+          .tm-card-band {
+            margin: -18px -20px 14px;
+            padding: 13px 20px 11px;
+            border-bottom: 1px solid ${C.line};
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+          }
+          .tm-card-band.warm {
+            background: color-mix(in srgb, ${C.orangeTint} 48%, ${C.card});
+          }
+          .tm-card-band.cool {
+            background: color-mix(in srgb, ${C.blueTint} 48%, ${C.card});
+          }
+          .tm-brief-list {
+            margin: 8px 0 0;
+            padding: 0;
+            list-style: none;
+            display: grid;
+          }
+          .tm-brief-list li {
+            padding: 8px 0;
+            border-top: 1px solid ${C.line};
+            font-size: 14px;
+            line-height: 1.55;
+            color: ${C.ink};
+          }
+          .tm-brief-list li:last-child { padding-bottom: 2px; }
           .tm-two {
             display: grid;
-            grid-template-columns: 1fr;
-            gap: 20px;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
           }
           .tm-units {
             display: grid;
-            grid-template-columns: 1fr;
-            gap: 16px;
-            margin-top: 16px;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+            margin-top: 14px;
           }
           .tm-unit-card {
-            background: ${CREAM};
-            border: 1px solid ${LINE};
-            border-radius: 10px;
-            padding: 18px;
+            background: #FCFBF8;
+            border: 1px solid ${C.line};
+            border-radius: 6px;
+            padding: 14px 16px;
             min-width: 0;
           }
           .tm-pct-row {
             display: grid;
-            grid-template-columns: 82px minmax(0, 1fr) 44px;
+            grid-template-columns: 78px minmax(0, 1fr) 22px 46px;
             align-items: center;
-            gap: 9px;
+            gap: 8px;
           }
           .tm-pct-track {
-            position: relative;
-            height: 17px;
-            border-radius: 999px;
-            background: ${SAND};
-            overflow: visible;
+            height: 6px;
+            border-radius: 3px;
+            background: ${C.sand};
+            overflow: hidden;
           }
           .tm-pct-fill {
             height: 100%;
-            border-radius: 999px;
-            position: relative;
-            min-width: 22px;
+            border-radius: 3px;
           }
-          .tm-pct-dot {
-            position: absolute;
-            right: -1px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 21px;
-            height: 21px;
-            border-radius: 50%;
-            border: 2px solid ${SURFACE};
-            color: #FFFFFF;
-            font-size: 10px;
+
+          /* Lab-parity hairline tables (.ov-tbl / .ld-tbl aesthetic) */
+          .tm-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+          }
+          .tm-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+          }
+          .tm-tbl thead th {
+            font-size: 11px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: ${C.body};
             font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 1px 4px rgba(35, 31, 27, 0.16);
+            text-align: right;
+            padding: 8px 10px;
+            border-bottom: 1.5px solid ${C.lineStrong};
+            background: ${C.sand};
+            white-space: nowrap;
           }
-          .tm-leader-card {
-            background: ${SURFACE};
-            border: 1px solid ${LINE};
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(92, 68, 42, 0.04);
-            overflow: hidden;
-            min-width: 0;
+          .tm-tbl th:first-child,
+          .tm-tbl td:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            background: inherit;
+            padding-left: 4px;
           }
-          .tm-leader-head {
+          .tm-tbl thead th:first-child { z-index: 2; }
+          .tm-tbl td {
+            padding: 8px 10px;
+            border-top: 1px solid ${C.line};
+            text-align: right;
+            color: ${C.body};
+            white-space: nowrap;
+          }
+          .tm-tbl tbody tr { background: ${C.card}; }
+          .tm-tbl tbody tr:nth-child(even) { background: ${C.soft}; }
+          .tm-tbl tbody tr:hover { background: ${C.cream}; }
+          .tm-tbl a {
+            color: ${C.ink};
+            font-weight: 700;
+            text-decoration: none;
+          }
+          .tm-tbl a:hover { color: ${C.orangeText}; }
+          .tm-go {
+            font-size: 12px;
+            font-weight: 700;
+            color: ${C.orangeText};
+            text-decoration: none;
+            white-space: nowrap;
+          }
+          .tm-go:hover { color: ${C.orange}; }
+          .tm-row-link {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 14px 18px;
-            background: ${CREAM};
-            border-bottom: 1px solid ${LINE};
+            padding: 10px 4px;
+            min-height: 44px;
+            border-top: 1px solid ${C.line};
+            text-decoration: none;
+            color: ${C.ink};
+            transition: background 140ms ease;
           }
-          .tm-lab-pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 9px;
-            border-radius: 6px;
-            background: ${ORANGE_TINT};
-            color: ${ORANGE_TEXT};
-            font-size: 12px;
+          .tm-row-link:first-child { border-top: 0; }
+          .tm-row-link:hover { background: ${C.cream}; }
+          .tm-mini {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            font-variant-numeric: tabular-nums;
+          }
+          .tm-mini thead th {
+            font-size: 10.5px;
             font-weight: 800;
-            text-decoration: none;
-            white-space: nowrap;
-            transition: background-color 140ms ease, color 140ms ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: ${C.body};
+            text-align: right;
+            padding: 6px 6px;
+            background: ${C.sand};
+            border-bottom: 1.5px solid ${C.lineStrong};
           }
-          .tm-lab-pill:hover {
-            background: ${ORANGE};
-            color: #FFFFFF;
+          .tm-mini thead th:first-child { text-align: left; padding-left: 2px; }
+          .tm-mini td {
+            padding: 7px 6px;
+            border-top: 1px solid ${C.line};
+            text-align: right;
+            color: ${C.body};
           }
-          .tm-aff-link {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-radius: 10px;
-            background: ${CREAM};
-            border: 1px solid ${LINE};
-            text-decoration: none;
-            color: ${INK};
-            transition: border-color 150ms ease, transform 150ms ease;
+          .tm-mini td:first-child { text-align: left; padding-left: 2px; }
+
+          @media (prefers-reduced-motion: reduce) {
+            .tm-nav a, .tm-row-link { transition: none; transform: none; }
           }
-          .tm-aff-link:hover {
-            border-color: ${ORANGE};
-            transform: translateY(-1px);
+          @media (max-width: 899px) {
+            .tm-nav {
+              display: flex;
+              overflow-x: auto;
+              gap: 4px;
+              scroll-snap-type: x proximity;
+              scrollbar-width: none;
+            }
+            .tm-nav::-webkit-scrollbar { display: none; }
+            .tm-nav > div { display: flex; gap: 4px; flex: 0 0 auto; }
+            .tm-nav h2 { display: none; }
+            .tm-nav a { min-height: 44px; padding: 0 12px; scroll-snap-align: start; }
+            .tm-kpi { padding: 6px 10px 12px; }
+            .tm-kpi-v { font-size: 18px; }
           }
           @media (min-width: 640px) {
-            .tm-shell { padding: 24px 24px 90px; }
-            .tm-header-top { padding: 28px 28px 24px; }
-            .tm-header-tabs { padding: 0 28px; }
-            .tm-kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .tm-shell { padding: 20px 24px 88px; }
+            .tm-head-top { padding: 22px 24px 18px; }
           }
-          @media (min-width: 1024px) {
-            .tm-shell { padding: 24px 32px 96px; }
-            .tm-kpi-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+          @media (min-width: 900px) {
+            .tm-strip { grid-template-columns: 3fr 2fr; }
+            .tm-strip-grp + .tm-strip-grp { border-top: 0; border-left: 1px solid ${C.lineStrong}; }
+            .tm-desk { grid-template-columns: 176px minmax(0, 1fr); gap: 16px; }
+            .tm-nav { position: sticky; top: 76px; }
+            .tm-rail { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+          }
+          @media (min-width: 1080px) {
             .tm-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .tm-units { grid-template-columns: repeat(3, minmax(0, 1fr)); }
           }
-          @media (min-width: 1180px) {
-            .tm-desk { grid-template-columns: minmax(0, 1fr) 370px; gap: 24px; }
-            .tm-rail { position: sticky; top: 76px; }
+          @media (min-width: 1360px) {
+            .tm-shell { padding: 24px 32px 96px; }
+            .tm-desk { grid-template-columns: 176px minmax(0, 1fr) 316px; gap: 20px; }
+            .tm-rail { grid-column: auto; grid-template-columns: minmax(0, 1fr); position: sticky; top: 76px; }
           }
         `}</style>
         <style dangerouslySetInnerHTML={{ __html: TEAM_CSS }} />
 
-        {/* FULL-WIDTH CLUB COMMAND HEADER WITH REAL BALLPARK PHOTO */}
-        <header className="tm-header-card">
-          <div style={{ height: 5, background: team.primary_color }} aria-hidden="true" />
-          <div className="tm-header-stage">
+        {/* LAB-PARITY CLUB COMMAND HEADER WITH STADIUM BANNER */}
+        <header className="tm-head">
+          <div className="tm-head-stage">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/images/ballparks/${slug}.jpg`}
@@ -598,506 +790,438 @@ export default async function TeamRoute({ params, searchParams }: Props) {
               className="tm-ballpark-bg"
             />
             <div className="tm-ballpark-wash" aria-hidden="true" />
-
-            <div className="tm-header-top">
-              <div className="tm-id-row">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
-                  <div
-                    style={{
-                      width: 64,
-                      height: 64,
-                      borderRadius: '50%',
-                      background: SURFACE,
-                      border: `1px solid ${LINE}`,
-                      boxShadow: '0 4px 14px rgba(35, 31, 27, 0.08)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: 10,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={teamLogoUrl(mlbId)}
-                      alt={team.name}
-                      width={44}
-                      height={44}
-                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                    />
-                  </div>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE_TEXT }}>
-                        {team.league} {team.division} · {season}
+            <div className="tm-head-top">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={teamLogoUrl(mlbId)}
+                  alt={team.name}
+                  width={48}
+                  height={48}
+                  style={{ width: 48, height: 48, objectFit: 'contain', flexShrink: 0 }}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span className="tm-kick">
+                      {team.league} {team.division} · {season}
+                    </span>
+                    {r && (
+                      <span style={{ fontSize: 12, fontWeight: 700, color: C.body }}>
+                        · {ord(r.divRank)} in division{r.divRank > 1 && r.gb && r.gb !== '-' ? ` (${r.gb} GB)` : ''}
                       </span>
-                      {r && (
-                        <span style={{ fontSize: 12.5, fontWeight: 700, color: BODY }}>
-                          · {ord(r.divRank)} in division{r.divRank > 1 && r.gb && r.gb !== '-' ? ` (${r.gb} GB)` : ''}
-                        </span>
-                      )}
-                    </div>
-                    <h1
-                      style={{
-                        margin: '3px 0 0',
-                        fontSize: 'clamp(28px, 3.2vw, 44px)',
-                        fontWeight: 800,
-                        letterSpacing: '-0.025em',
-                        lineHeight: 1.05,
-                        color: INK,
-                      }}
-                    >
-                      {team.name}
-                    </h1>
+                    )}
                   </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <TeamSwitcher currentSlug={slug} />
-                  <FollowIsland kind="team" refId={slug} name={team.name} />
+                  <h1 className="tm-title">{team.name}</h1>
                 </div>
               </div>
 
-              {/* Full-width horizontal KPI strip */}
-              <div className="tm-kpi-strip" style={num}>
-                <div className="tm-kpi-tile">
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: MUTE }}>
-                    Record
-                  </div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: INK, marginTop: 2 }}>
-                    {r ? `${r.w}-${r.l}` : '—'}
-                  </div>
-                  <div style={{ fontSize: 12, color: MUTE }}>
-                    {r && r.home && r.road ? `Home ${r.home} · Road ${r.road}` : 'Season record'}
-                  </div>
-                </div>
-
-                <div className="tm-kpi-tile">
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: MUTE }}>
-                    Run Differential
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 24,
-                      fontWeight: 800,
-                      color: r && r.diff > 0 ? ORANGE_TEXT : r && r.diff < 0 ? COOL_BLUE : INK,
-                      marginTop: 2,
-                    }}
-                  >
-                    {r ? diff : '—'}
-                  </div>
-                  <div style={{ fontSize: 12, color: MUTE }}>
-                    {r && r.games > 0 ? `${(r.rs / r.games).toFixed(2)} RS/G · ${(r.ra / r.games).toFixed(2)} RA/G` : 'Scoring margin'}
-                  </div>
-                </div>
-
-                <div className="tm-kpi-tile">
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: MUTE }}>
-                    Last 10
-                  </div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: INK, marginTop: 2 }}>
-                    {r?.lastTen ?? '—'}
-                  </div>
-                  <div style={{ fontSize: 12, color: MUTE }}>
-                    {r ? `${r.games} games played` : 'Recent stretch'}
-                  </div>
-                </div>
-
-                <div className="tm-kpi-tile">
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: MUTE }}>
-                    Park Index
-                  </div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: INK, marginTop: 2 }}>
-                    {b.park ? b.park.index : '—'}
-                  </div>
-                  <div style={{ fontSize: 12, color: MUTE }}>
-                    {b.park ? `${b.park.homeGames} home · 100 avg` : 'Park environment'}
-                  </div>
-                </div>
-
-                <div className="tm-kpi-tile">
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: MUTE }}>
-                    Team Defense
-                  </div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: INK, marginTop: 2 }}>
-                    {oaaMetric ? `${oaaMetric.display} OAA` : '—'}
-                  </div>
-                  <div style={{ fontSize: 12, color: MUTE }}>
-                    {oaaMetric?.rank ? `${ord(oaaMetric.rank)} of ${oaaMetric.of} MLB clubs` : 'Outs above avg'}
-                  </div>
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <TeamSwitcher currentSlug={slug} />
+                <FollowIsland kind="team" refId={slug} name={team.name} />
               </div>
             </div>
           </div>
 
-          <div className="tm-header-tabs">
-            <Suspense fallback={<div style={{ height: 46 }} />}>
-              <Tabs label="Team sections" defaultTab="overview" sticky={false} tabs={TABS} />
-            </Suspense>
+          {/* Grouped 2-section hairline KPI strip mirroring ProfileHeader .ph-strip */}
+          <div className="tm-strip" style={num}>
+            <div className="tm-strip-grp">
+              <div className="tm-strip-h">Season record</div>
+              <div className="tm-strip-cells-3">
+                <KpiCell
+                  label="Record"
+                  value={r ? `${r.w}-${r.l}` : '-'}
+                  sub={r && r.home && r.road ? `Home ${r.home} · Road ${r.road}` : 'Season record'}
+                />
+                <KpiCell
+                  label="Run differential"
+                  value={r ? diff : '-'}
+                  sub={r && r.games > 0 ? `${(r.rs / r.games).toFixed(2)} RS/G · ${(r.ra / r.games).toFixed(2)} RA/G` : 'Scoring margin'}
+                  tone={r && r.diff > 0 ? C.orangeText : r && r.diff < 0 ? C.blueText : undefined}
+                />
+                <KpiCell
+                  label="Last 10"
+                  value={r?.lastTen ?? '-'}
+                  sub={r ? `${r.games} games played` : 'Recent stretch'}
+                />
+              </div>
+            </div>
+
+            <div className="tm-strip-grp">
+              <div className="tm-strip-h">Environment &amp; defense</div>
+              <div className="tm-strip-cells-2">
+                <KpiCell
+                  label="Park index"
+                  value={b.park ? String(b.park.index) : '-'}
+                  sub={b.park ? `${b.park.homeGames} home · 100 avg` : 'Park environment'}
+                />
+                <KpiCell
+                  label="Team defense"
+                  value={oaaMetric ? `${oaaMetric.display} OAA` : '-'}
+                  sub={oaaMetric?.rank ? `${ord(oaaMetric.rank)} of ${oaaMetric.of} MLB clubs` : 'Outs above avg'}
+                />
+              </div>
+            </div>
           </div>
         </header>
 
-        {/* WORKSPACE BODY: persistent right rail across all tabs; left column cross-slides */}
+        {/* 3-ZONE LAB WORKSPACE: Left 176px section rail + center canvas + right contextual rail */}
         <div className="tm-desk tp-root">
-          <TeamTabStage activeTab={tab} tabOrder={TAB_IDS}>
+          <nav className="tm-nav" aria-label="Team sections">
+            <div>
+              <h2>Club</h2>
+              <Link href={tabHref('overview')} scroll={false} aria-current={tab === 'overview' ? 'page' : undefined}>Overview</Link>
+              <Link href={tabHref('season')} scroll={false} aria-current={tab === 'season' ? 'page' : undefined}>Season</Link>
+              <Link href={tabHref('identity')} scroll={false} aria-current={tab === 'identity' ? 'page' : undefined}>Identity</Link>
+              <Link href={tabHref('roster')} scroll={false} aria-current={tab === 'roster' ? 'page' : undefined}>Roster</Link>
+              <Link href={tabHref('contracts')} scroll={false} aria-current={tab === 'contracts' ? 'page' : undefined}>Contracts</Link>
+            </div>
+            <div>
+              <h2>Units</h2>
+              <Link href={tabHref('pitching')} scroll={false} aria-current={tab === 'pitching' ? 'page' : undefined}>Pitching</Link>
+              <Link href={tabHref('offense')} scroll={false} aria-current={tab === 'offense' ? 'page' : undefined}>Offense</Link>
+              <Link href={tabHref('defense')} scroll={false} aria-current={tab === 'defense' ? 'page' : undefined}>Defense &amp; running</Link>
+            </div>
+            <div>
+              <h2>Live &amp; League</h2>
+              <Link href={tabHref('schedule')} scroll={false} aria-current={tab === 'schedule' ? 'page' : undefined}>What&apos;s next</Link>
+              <Link href={tabHref('news')} scroll={false} aria-current={tab === 'news' ? 'page' : undefined}>News</Link>
+              <Link href="/mlb">MLB overview</Link>
+              <Link href="/mlb/scores">Scores</Link>
+            </div>
+          </nav>
+
+          <TeamTabStage activeTab={tab} tabOrder={[...TAB_IDS]}>
             {tab === 'overview' ? (
               <div className="tm-main">
-              {sentences.length > 0 && (
-                <section
-                  aria-label="Season snapshot"
-                  style={{
-                    background: SURFACE,
-                    border: `1px solid ${LINE}`,
-                    borderLeft: `4px solid ${ORANGE}`,
-                    borderRadius: 12,
-                    padding: '18px 22px',
-                    boxShadow: '0 6px 20px rgba(92, 68, 42, 0.04)',
-                  }}
-                >
-                  <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE_TEXT, marginBottom: 6 }}>
-                    Three things to know
-                  </div>
-                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 15.5, lineHeight: 1.65, color: INK }}>
-                    {sentences.map(t => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {/* Batting & Pitching Leaders */}
-              <section className="tm-two" aria-label="Club leaders">
-                <div className="tm-leader-card">
-                  <div className="tm-leader-head">
-                    <div>
-                      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: INK }}>Batting leaders</h2>
-                      <div style={{ fontSize: 12, color: MUTE }}>Ranked by OPS · Min 50 PA</div>
-                    </div>
-                    <Link
-                      href={`/mlb/teams/${slug}?tab=offense`}
-                      style={{ fontSize: 13, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}
-                    >
-                      Full offense →
-                    </Link>
-                  </div>
-                  {b.batters.length === 0 ? (
-                    <div style={{ padding: 18 }}>
-                      <PendingBlock label="Batting leaders" />
-                    </div>
-                  ) : (
-                    <div style={{ overflowX: 'auto' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5, ...num }}>
-                        <thead>
-                          <tr>
-                            <th style={{ ...th, textAlign: 'left', paddingLeft: 18 }}>Player</th>
-                            <th style={th}>OPS</th>
-                            <th style={th}>HR</th>
-                            <th style={th}>PA</th>
-                            <th style={{ ...th, paddingRight: 16 }}>Lab</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {b.batters.map(p => (
-                            <tr key={p.id} style={{ borderTop: `1px solid ${LINE}`, textAlign: 'right' }}>
-                              <td style={{ textAlign: 'left', padding: '10px 10px 10px 18px', whiteSpace: 'nowrap' }}>
-                                <Link
-                                  href={labPath('batting', p.id, p.name)}
-                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: INK, textDecoration: 'none' }}
-                                >
-                                  <Headshot id={p.id} name={p.name} size={34} />
-                                  <b style={{ fontWeight: 800 }}>{p.name}</b>
-                                </Link>
-                              </td>
-                              <td style={{ padding: '10px 10px', fontWeight: 800, color: INK }}>{ops3(p.ops)}</td>
-                              <td style={{ padding: '10px 10px', color: BODY }}>{p.hr}</td>
-                              <td style={{ padding: '10px 10px', color: MUTE }}>{p.pa}</td>
-                              <td style={{ padding: '10px 14px 10px 6px' }}>
-                                <Link href={labPath('batting', p.id, p.name)} className="tm-lab-pill">
-                                  Lab →
-                                </Link>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-
-                <div className="tm-leader-card">
-                  <div className="tm-leader-head">
-                    <div>
-                      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: INK }}>Pitching leaders</h2>
-                      <div style={{ fontSize: 12, color: MUTE }}>Ranked by ERA · Min 50 BF</div>
-                    </div>
-                    <Link
-                      href={`/mlb/teams/${slug}?tab=pitching`}
-                      style={{ fontSize: 13, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}
-                    >
-                      Full staff →
-                    </Link>
-                  </div>
-                  {b.pitchers.length === 0 ? (
-                    <div style={{ padding: 18 }}>
-                      <PendingBlock label="Pitching leaders" />
-                    </div>
-                  ) : (
-                    <div style={{ overflowX: 'auto' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5, ...num }}>
-                        <thead>
-                          <tr>
-                            <th style={{ ...th, textAlign: 'left', paddingLeft: 18 }}>Player</th>
-                            <th style={th}>ERA</th>
-                            <th style={th}>K%</th>
-                            <th style={th}>IP</th>
-                            <th style={{ ...th, paddingRight: 16 }}>Lab</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {b.pitchers.map(p => (
-                            <tr key={p.id} style={{ borderTop: `1px solid ${LINE}`, textAlign: 'right' }}>
-                              <td style={{ textAlign: 'left', padding: '10px 10px 10px 18px', whiteSpace: 'nowrap' }}>
-                                <Link
-                                  href={labPath('pitching', p.id, p.name)}
-                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: INK, textDecoration: 'none' }}
-                                >
-                                  <Headshot id={p.id} name={p.name} size={34} />
-                                  <b style={{ fontWeight: 800 }}>{p.name}</b>
-                                </Link>
-                              </td>
-                              <td style={{ padding: '10px 10px', fontWeight: 800, color: INK }}>{p.era.toFixed(2)}</td>
-                              <td style={{ padding: '10px 10px', color: BODY }}>{p.kpct.toFixed(1)}%</td>
-                              <td style={{ padding: '10px 10px', color: MUTE }}>{p.ip}</td>
-                              <td style={{ padding: '10px 14px 10px 6px' }}>
-                                <Link href={labPath('pitching', p.id, p.name)} className="tm-lab-pill">
-                                  Lab →
-                                </Link>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </section>
-
-              {/* 3-Unit MLB Percentile Rankings Matrix with circular percentile dots */}
-              <section className="tm-panel" aria-label="MLB percentile rankings by unit">
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <div>
-                    <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE_TEXT }}>
-                      {season} MLB percentile rankings
-                    </div>
-                    <h2 style={{ margin: '4px 0 0', fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', color: INK }}>
-                      How the {team.short} rank across MLB
-                    </h2>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-                    <span style={{ fontSize: 12.5, color: MUTE }}>
-                      Orange = top third · Blue = bottom third (among 30 clubs)
-                    </span>
-                    <TeamXExportCard
-                      buttonLabel="Export card"
-                      payload={{
-                        kind: 'overview',
-                        teamId: mlbId,
-                        teamName: team.name,
-                        teamShort: team.short,
-                        abbrev: team.abbrev,
-                        season,
-                        record: r
-                          ? {
-                              w: r.w,
-                              l: r.l,
-                              pct: r.w + r.l > 0 ? r.w / (r.w + r.l) : 0,
-                              games: r.games,
-                              diff: r.diff,
-                              divText,
-                              rsPerG: (r.rs / Math.max(r.games, 1)).toFixed(2),
-                              raPerG: (r.ra / Math.max(r.games, 1)).toFixed(2),
-                            }
-                          : null,
-                        offenseAxes: offenseAxes.map(a => ({ label: a.label, pct: a.pct, display: a.display })),
-                        pitchingAxes: pitchingAxes.map(a => ({ label: a.label, pct: a.pct, display: a.display })),
-                        defenseAxes: defenseAxes.map(a => ({ label: a.label, pct: a.pct, display: a.display })),
-                        batters: b.batters.slice(0, 3).map(p => ({ name: p.name, ops: ops3(p.ops), hr: p.hr, pa: p.pa })),
-                        pitchers: b.pitchers.slice(0, 3).map(p => ({ name: p.name, era: p.era.toFixed(2), kpct: p.kpct.toFixed(1), ip: String(p.ip) })),
-                        mix: b.mix.slice(0, 4).map(m => ({ name: m.name, pct: m.pct })),
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {radarAxes.length > 0 ? (
-                  <div className="tm-units">
-                    <UnitPercentileCard title="Offense" axes={offenseAxes} href={`/mlb/teams/${slug}?tab=offense`} linkLabel="Offense" />
-                    <UnitPercentileCard title="Pitching" axes={pitchingAxes} href={`/mlb/teams/${slug}?tab=pitching`} linkLabel="Pitching" />
-                    <UnitPercentileCard title="Defense" axes={defenseAxes} href={`/mlb/teams/${slug}?tab=defense`} linkLabel="Defense" />
-                  </div>
-                ) : (
-                  <div style={{ marginTop: 14 }}>
-                    <PendingBlock label="MLB percentile rankings" />
-                  </div>
+                {sentences.length > 0 && (
+                  <section
+                    className="tm-panel"
+                    aria-label="Season snapshot"
+                    style={{
+                      padding: '16px 20px',
+                      background: '#FFFDF9',
+                      borderColor: C.orangeBorder,
+                    }}
+                  >
+                    <div className="tm-kick">Three things to know</div>
+                    <ul className="tm-brief-list">
+                      {sentences.map(t => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </section>
                 )}
-              </section>
 
-              {/* Transactions & MiLB Affiliates */}
-              <section className="tm-two" aria-label="Transactions and MiLB affiliates">
-                {/* Recent Transactions */}
-                <div className="tm-panel">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
-                    <div>
-                      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: INK }}>Recent transactions</h2>
-                      <div style={{ fontSize: 12, color: MUTE }}>Last 90 days · IL, call-ups, options &amp; trades</div>
+                {/* Batting & Pitching Leaders (subtle warm orange offense vs subtle cool blue pitching) */}
+                <section className="tm-two" aria-label="Club leaders">
+                  <div className="tm-panel" style={{ overflow: 'hidden' }}>
+                    <div className="tm-card-band warm">
+                      <div>
+                        <div className="tm-kick">Offense</div>
+                        <h2 style={{ margin: '2px 0 0', fontSize: 17, fontWeight: 700, color: C.ink }}>Batting leaders</h2>
+                        <div style={{ fontSize: 12, color: C.mute, marginTop: 2 }}>Ranked by OPS · Min 50 PA</div>
+                      </div>
+                      <Link href={tabHref('offense')} className="tm-go">
+                        Full offense →
+                      </Link>
                     </div>
-                    <Link
-                      href={`/mlb/teams/${slug}?tab=roster`}
-                      style={{ fontSize: 13, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}
-                    >
-                      Roster tab →
-                    </Link>
+                    {b.batters.length === 0 ? (
+                      <PendingBlock label="Batting leaders" />
+                    ) : (
+                      <div className="tm-scroll">
+                        <table className="tm-tbl">
+                          <thead>
+                            <tr>
+                              <th>Player</th>
+                              <th>OPS</th>
+                              <th>HR</th>
+                              <th>PA</th>
+                              <th>Lab</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {b.batters.map(p => (
+                              <tr key={p.id}>
+                                <td>
+                                  <Link
+                                    href={labPath('batting', p.id, p.name)}
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                                  >
+                                    <Headshot id={p.id} name={p.name} size={28} />
+                                    <span>{p.name}</span>
+                                  </Link>
+                                </td>
+                                <td style={{ fontWeight: 800, color: C.ink }}>{ops3(p.ops)}</td>
+                                <td>{p.hr}</td>
+                                <td style={{ color: C.mute }}>{p.pa}</td>
+                                <td>
+                                  <Link href={labPath('batting', p.id, p.name)} className="tm-go">
+                                    Lab →
+                                  </Link>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
 
-                  {recentMoves.length > 0 ? (
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      {recentMoves.slice(0, 6).map(tx => {
-                        const badge = txBadgeStyle(tx.category)
-                        return (
-                          <div
-                            key={tx.transaction_id}
-                            style={{
-                              background: CREAM,
-                              border: `1px solid ${LINE}`,
-                              borderRadius: 8,
-                              padding: '10px 12px',
-                              display: 'flex',
-                              alignItems: 'flex-start',
-                              gap: 11,
-                            }}
-                          >
-                            {tx.player_id ? (
-                              <Headshot id={tx.player_id} name={tx.player_name} size={36} />
-                            ) : null}
-                            <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 4 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  <div className="tm-panel" style={{ overflow: 'hidden' }}>
+                    <div className="tm-card-band cool">
+                      <div>
+                        <div className="tm-kick" style={{ color: C.blueText }}>Pitching</div>
+                        <h2 style={{ margin: '2px 0 0', fontSize: 17, fontWeight: 700, color: C.ink }}>Pitching leaders</h2>
+                        <div style={{ fontSize: 12, color: C.mute, marginTop: 2 }}>Ranked by ERA · Min 50 BF</div>
+                      </div>
+                      <Link href={tabHref('pitching')} className="tm-go" style={{ color: C.blueText }}>
+                        Full staff →
+                      </Link>
+                    </div>
+                    {b.pitchers.length === 0 ? (
+                      <PendingBlock label="Pitching leaders" />
+                    ) : (
+                      <div className="tm-scroll">
+                        <table className="tm-tbl">
+                          <thead>
+                            <tr>
+                              <th>Player</th>
+                              <th>ERA</th>
+                              <th>K%</th>
+                              <th>IP</th>
+                              <th>Lab</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {b.pitchers.map(p => (
+                              <tr key={p.id}>
+                                <td>
+                                  <Link
+                                    href={labPath('pitching', p.id, p.name)}
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                                  >
+                                    <Headshot id={p.id} name={p.name} size={28} />
+                                    <span>{p.name}</span>
+                                  </Link>
+                                </td>
+                                <td style={{ fontWeight: 800, color: C.ink }}>{p.era.toFixed(2)}</td>
+                                <td>{p.kpct.toFixed(1)}%</td>
+                                <td style={{ color: C.mute }}>{p.ip}</td>
+                                <td>
+                                  <Link href={labPath('pitching', p.id, p.name)} className="tm-go">
+                                    Lab →
+                                  </Link>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* 3-Unit MLB Percentile Rankings Matrix */}
+                <section className="tm-panel" aria-label="MLB percentile rankings by unit">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                    <div>
+                      <div className="tm-kick">{season} MLB percentile rankings</div>
+                      <h2 style={{ margin: '3px 0 0', fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: C.ink }}>
+                        How the {team.short} rank across MLB
+                      </h2>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                      <span style={{ fontSize: 12, color: C.mute }}>
+                        Orange = top third · Blue = bottom third (among 30 clubs)
+                      </span>
+                      <TeamXExportCard
+                        buttonLabel="Export card"
+                        payload={{
+                          kind: 'overview',
+                          teamId: mlbId,
+                          teamName: team.name,
+                          teamShort: team.short,
+                          abbrev: team.abbrev,
+                          season,
+                          record: r
+                            ? {
+                                w: r.w,
+                                l: r.l,
+                                pct: r.w + r.l > 0 ? r.w / (r.w + r.l) : 0,
+                                games: r.games,
+                                diff: r.diff,
+                                divText,
+                                rsPerG: (r.rs / Math.max(r.games, 1)).toFixed(2),
+                                raPerG: (r.ra / Math.max(r.games, 1)).toFixed(2),
+                              }
+                            : null,
+                          offenseAxes: offenseAxes.map(a => ({ label: a.label, pct: a.pct, display: a.display })),
+                          pitchingAxes: pitchingAxes.map(a => ({ label: a.label, pct: a.pct, display: a.display })),
+                          defenseAxes: defenseAxes.map(a => ({ label: a.label, pct: a.pct, display: a.display })),
+                          batters: b.batters.slice(0, 3).map(p => ({ name: p.name, ops: ops3(p.ops), hr: p.hr, pa: p.pa })),
+                          pitchers: b.pitchers.slice(0, 3).map(p => ({ name: p.name, era: p.era.toFixed(2), kpct: p.kpct.toFixed(1), ip: String(p.ip) })),
+                          mix: b.mix.slice(0, 4).map(m => ({ name: m.name, pct: m.pct })),
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {radarAxes.length > 0 ? (
+                    <div className="tm-units">
+                      <UnitPercentileCard title="Offense" axes={offenseAxes} href={tabHref('offense')} linkLabel="Offense" />
+                      <UnitPercentileCard title="Pitching" axes={pitchingAxes} href={tabHref('pitching')} linkLabel="Pitching" />
+                      <UnitPercentileCard title="Defense" axes={defenseAxes} href={tabHref('defense')} linkLabel="Defense" />
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: 14 }}>
+                      <PendingBlock label="MLB percentile rankings" />
+                    </div>
+                  )}
+                </section>
+
+                {/* Transactions & MiLB Affiliates */}
+                <section className="tm-two" aria-label="Transactions and MiLB affiliates">
+                  {/* Recent Transactions */}
+                  <div className="tm-panel" style={{ overflow: 'hidden' }}>
+                    <div className="tm-card-band warm">
+                      <div>
+                        <div className="tm-kick">Roster moves</div>
+                        <h2 style={{ margin: '2px 0 0', fontSize: 17, fontWeight: 700, color: C.ink }}>Recent transactions</h2>
+                        <div style={{ fontSize: 12, color: C.mute, marginTop: 2 }}>Last 90 days · IL, call-ups, options &amp; trades</div>
+                      </div>
+                      <Link href={tabHref('roster')} className="tm-go">
+                        Roster tab →
+                      </Link>
+                    </div>
+
+                    {recentMoves.length > 0 ? (
+                      <div style={{ display: 'grid' }}>
+                        {recentMoves.slice(0, 6).map((tx, idx) => {
+                          const cat = txCategoryMeta(tx.category)
+                          return (
+                            <div
+                              key={tx.transaction_id}
+                              style={{
+                                padding: '10px 0',
+                                borderTop: idx === 0 ? 'none' : `1px solid ${C.line}`,
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: 10,
+                              }}
+                            >
+                              {tx.player_id ? (
+                                <Headshot id={tx.player_id} name={tx.player_name} size={32} />
+                              ) : null}
+                              <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 3 }}>
+                                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, minWidth: 0 }}>
+                                    <span
+                                      style={{
+                                        flexShrink: 0,
+                                        fontSize: 10,
+                                        fontWeight: 800,
+                                        letterSpacing: '0.08em',
+                                        textTransform: 'uppercase',
+                                        color: cat.fg,
+                                      }}
+                                    >
+                                      {cat.label}
+                                    </span>
+                                    {tx.player_id ? (
+                                      <Link
+                                        href={playerPath(tx.player_id, tx.player_name)}
+                                        style={{ fontSize: 13.5, fontWeight: 700, color: C.ink, textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                      >
+                                        {tx.player_name}
+                                      </Link>
+                                    ) : (
+                                      <span style={{ fontSize: 13.5, fontWeight: 700, color: C.ink }}>{tx.player_name}</span>
+                                    )}
+                                  </div>
+                                  <span style={{ flexShrink: 0, fontSize: 11.5, fontWeight: 600, color: C.mute, ...num }}>
+                                    {tx.transaction_date}
+                                  </span>
+                                </div>
+                                <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45, color: C.body }}>
+                                  {tx.description}
+                                </p>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div style={{ padding: '14px 0', fontSize: 13.5, color: C.body, lineHeight: 1.5, borderTop: `1px solid ${C.line}` }}>
+                        No recent roster moves recorded in the last 90 days. Check the{' '}
+                        <Link href={tabHref('roster')} className="tm-go">
+                          Roster tab
+                        </Link>{' '}
+                        for full depth and injury history.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* MiLB Affiliates */}
+                  <div className="tm-panel" style={{ overflow: 'hidden' }}>
+                    <div className="tm-card-band cool">
+                      <div>
+                        <div className="tm-kick" style={{ color: C.blueText }}>Farm system</div>
+                        <h2 style={{ margin: '2px 0 0', fontSize: 17, fontWeight: 700, color: C.ink }}>MiLB affiliates</h2>
+                        <div style={{ fontSize: 12, color: C.mute, marginTop: 2 }}>4 full-season farm clubs · Click for full roster</div>
+                      </div>
+                      <Link href="/mlb/lab/pitch-shape?level=aaa" className="tm-go" style={{ color: C.blueText }}>
+                        AAA Pitch Shape →
+                      </Link>
+                    </div>
+
+                    {affiliates.length > 0 ? (
+                      <div style={{ display: 'grid' }}>
+                        {affiliates.map(aff => (
+                          <Link key={aff.id} href={`/milb/teams/${aff.slug}`} className="tm-row-link">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                              <AffiliateLogo id={aff.id} name={aff.name} abbrev={aff.abbrev} size={32} />
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, flexWrap: 'wrap' }}>
+                                  <span style={{ fontSize: 14, fontWeight: 700, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {aff.name}
+                                  </span>
                                   <span
                                     style={{
                                       flexShrink: 0,
-                                      fontSize: 10.5,
+                                      fontSize: 10,
                                       fontWeight: 800,
-                                      letterSpacing: '0.05em',
+                                      letterSpacing: '0.08em',
                                       textTransform: 'uppercase',
-                                      padding: '2px 7px',
-                                      borderRadius: 4,
-                                      background: badge.bg,
-                                      color: badge.fg,
+                                      color: aff.level === 'AAA' ? C.orangeText : C.mute,
                                     }}
                                   >
-                                    {badge.label}
+                                    {aff.level}
                                   </span>
-                                  {tx.player_id ? (
-                                    <Link
-                                      href={playerPath(tx.player_id, tx.player_name)}
-                                      style={{ fontSize: 14, fontWeight: 800, color: INK, textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                                    >
-                                      {tx.player_name}
-                                    </Link>
-                                  ) : (
-                                    <span style={{ fontSize: 14, fontWeight: 800, color: INK }}>{tx.player_name}</span>
-                                  )}
                                 </div>
-                                <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, color: MUTE, ...num }}>
-                                  {tx.transaction_date}
-                                </span>
-                              </div>
-                              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: BODY }}>
-                                {tx.description}
-                              </p>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <div style={{ background: CREAM, border: `1px solid ${LINE}`, borderRadius: 8, padding: '16px 14px', fontSize: 14, color: BODY, lineHeight: 1.5 }}>
-                      No recent roster moves recorded in the last 90 days. Check the{' '}
-                      <Link href={`/mlb/teams/${slug}?tab=roster`} style={{ fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}>
-                        Roster tab
-                      </Link>{' '}
-                      for full depth and injury history.
-                    </div>
-                  )}
-                </div>
-
-                {/* MiLB Affiliates */}
-                <div className="tm-panel">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
-                    <div>
-                      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: INK }}>MiLB affiliates</h2>
-                      <div style={{ fontSize: 12, color: MUTE }}>4 full-season farm clubs · Click for full roster</div>
-                    </div>
-                    <Link
-                      href="/mlb/lab/pitch-shape?level=aaa"
-                      style={{ fontSize: 13, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}
-                    >
-                      AAA Pitch Shape →
-                    </Link>
-                  </div>
-
-                  {affiliates.length > 0 ? (
-                    <div style={{ display: 'grid', gap: 10 }}>
-                      {affiliates.map(aff => (
-                        <Link key={aff.id} href={`/milb/teams/${aff.slug}`} className="tm-aff-link">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
-                            <AffiliateLogo id={aff.id} name={aff.name} abbrev={aff.abbrev} size={36} />
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: 15, fontWeight: 800, color: INK, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {aff.name}
-                                </span>
-                                <span
-                                  style={{
-                                    flexShrink: 0,
-                                    fontSize: 10.5,
-                                    fontWeight: 800,
-                                    letterSpacing: '0.06em',
-                                    textTransform: 'uppercase',
-                                    padding: '2px 6px',
-                                    borderRadius: 4,
-                                    background: aff.level === 'AAA' ? ORANGE_TINT : SURFACE,
-                                    border: `1px solid ${aff.level === 'AAA' ? ORANGE_BORDER : LINE}`,
-                                    color: aff.level === 'AAA' ? ORANGE_TEXT : BODY,
-                                  }}
-                                >
-                                  {aff.level}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: 12.5, color: MUTE, marginTop: 1 }}>
-                                {aff.league}{aff.location ? ` · ${aff.location}` : ''}
+                                <div style={{ fontSize: 12, color: C.mute, marginTop: 1 }}>
+                                  {aff.league}{aff.location ? ` · ${aff.location}` : ''}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 800, color: ORANGE_TEXT }}>
-                            Open →
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
-                    <PendingBlock label="MiLB affiliates" />
-                  )}
+                            <span className="tm-go" style={{ flexShrink: 0 }}>
+                              Open →
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <PendingBlock label="MiLB affiliates" />
+                    )}
 
-                  <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                    <span style={{ color: MUTE }}>Farm leaders &amp; age ≤23 standouts</span>
-                    <Link href={`/mlb/teams/${slug}?tab=roster`} style={{ fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}>
-                      Farm board →
-                    </Link>
+                    <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.line}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5 }}>
+                      <span style={{ color: C.mute }}>Farm leaders &amp; age ≤23 standouts</span>
+                      <Link href={tabHref('roster')} className="tm-go">
+                        Farm board →
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              </section>
-            </div>
+                </section>
+              </div>
             ) : (
               <div className="tm-main" aria-label={`${team.name} ${tab}`}>
                 <TeamTab tab={tab} team={team} mlbId={mlbId} slug={slug} season={season} />
@@ -1106,218 +1230,224 @@ export default async function TeamRoute({ params, searchParams }: Props) {
             )}
           </TeamTabStage>
 
-            {/* PERSISTENT RIGHT CONTEXT & CONVERSION RAIL (same structure on every tab, middle card adapts) */}
-            <div className="tm-rail">
-              <TeamRailConversionCard teamName={team.name} teamShort={team.short} />
+          {/* PERSISTENT RIGHT CONTEXT RAIL */}
+          <div className="tm-rail">
+            <TeamRailConversionCard teamName={team.name} teamShort={team.short} />
 
-              {/* Tab-Contextual Middle Rail Card */}
-              {tab === 'overview' || tab === 'pitching' ? (
-                b.mix.length > 0 ? (
-                  <StaffPitchMixCard mix={b.mix} mixPitches={b.mixPitches} season={season} />
-                ) : (
-                  <section className="tm-panel" aria-label="Staff pitch mix">
-                    <h2 style={{ margin: '0 0 12px', fontSize: 16.5, fontWeight: 800, color: INK }}>Staff pitch mix</h2>
-                    <PendingBlock label="Staff pitch mix" />
-                  </section>
-                )
-              ) : tab === 'season' || tab === 'schedule' || tab === 'news' ? (
-                <section className="tm-panel" aria-label="Division standings">
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-                    <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: INK }}>
+            {/* Tab-Contextual Middle Rail Card */}
+            {tab === 'overview' || tab === 'pitching' ? (
+              b.mix.length > 0 ? (
+                <StaffPitchMixCard mix={b.mix} mixPitches={b.mixPitches} season={season} />
+              ) : (
+                <section className="tm-panel" aria-label="Staff pitch mix">
+                  <div className="tm-kick">Arsenal mix</div>
+                  <h2 style={{ margin: '3px 0 10px', fontSize: 16, fontWeight: 700, color: C.ink }}>Staff pitch mix</h2>
+                  <PendingBlock label="Staff pitch mix" />
+                </section>
+              )
+            ) : tab === 'season' || tab === 'schedule' || tab === 'news' ? (
+              <section className="tm-panel" aria-label="Division standings">
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+                  <div>
+                    <div className="tm-kick">Standings</div>
+                    <h2 style={{ margin: '3px 0 0', fontSize: 16, fontWeight: 700, color: C.ink }}>
                       {team.league} {team.division}
                     </h2>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: MUTE }}>Standings</span>
                   </div>
-                  {profile && profile.division.length > 0 ? (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, ...num }}>
-                      <thead>
-                        <tr style={{ color: MUTE, fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'right' }}>
-                          <th style={{ textAlign: 'left', padding: '5px 6px' }}>Club</th>
-                          <th style={{ padding: '5px 6px' }}>W–L</th>
-                          <th style={{ padding: '5px 6px' }}>GB</th>
-                          <th style={{ padding: '5px 6px' }}>RD</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {profile.division.map(d => (
-                          <tr
-                            key={d.id}
-                            style={{
-                              textAlign: 'right',
-                              borderTop: `1px solid ${LINE}`,
-                              background: d.isMe ? ORANGE_TINT : 'transparent',
-                              fontWeight: d.isMe ? 800 : 600,
-                            }}
-                          >
-                            <td style={{ textAlign: 'left', padding: '7px 6px', color: d.isMe ? ORANGE_TEXT : INK, fontWeight: 800 }}>{d.abbr}</td>
-                            <td style={{ padding: '7px 6px', color: INK }}>{d.w}–{d.l}</td>
-                            <td style={{ padding: '7px 6px', color: MUTE }}>{d.gb}</td>
-                            <td style={{ padding: '7px 6px', fontWeight: 800, color: d.diff >= 0 ? '#137959' : '#9E3119' }}>
-                              {d.diff > 0 ? `+${d.diff}` : d.diff}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <PendingBlock label="Division standings" />
-                  )}
-                </section>
-              ) : tab === 'offense' ? (
-                <section className="tm-panel" aria-label="Lineup leaders">
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-                    <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: INK }}>Lineup leaders</h2>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: MUTE }}>OPS · Batting Lab</span>
-                  </div>
-                  {b.batters.length > 0 ? (
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      {b.batters.slice(0, 5).map(p => (
-                        <Link
-                          key={p.id}
-                          href={labPath('batting', p.id, p.name)}
+                  <Link href="/mlb?tab=standings" className="tm-go">Full table →</Link>
+                </div>
+                {profile && profile.division.length > 0 ? (
+                  <table className="tm-mini">
+                    <thead>
+                      <tr>
+                        <th>Club</th>
+                        <th>W-L</th>
+                        <th>GB</th>
+                        <th>RD</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {profile.division.map(d => (
+                        <tr
+                          key={d.id}
                           style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 10,
-                            padding: '8px 10px',
-                            borderRadius: 8,
-                            background: CREAM,
-                            border: `1px solid ${LINE}`,
-                            textDecoration: 'none',
-                            color: INK,
-                            ...num,
+                            background: d.isMe ? C.orangeTint : 'transparent',
+                            fontWeight: d.isMe ? 800 : 600,
                           }}
                         >
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-                            <Headshot id={p.id} name={p.name} size={30} />
-                            <b style={{ fontSize: 13.5, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</b>
-                          </span>
-                          <span style={{ fontSize: 13, fontWeight: 800, color: ORANGE_TEXT, flexShrink: 0 }}>
-                            {ops3(p.ops)}
-                          </span>
-                        </Link>
+                          <td style={{ color: d.isMe ? C.orangeText : C.ink, fontWeight: 800 }}>{d.abbr}</td>
+                          <td style={{ color: C.ink }}>{d.w}-{d.l}</td>
+                          <td style={{ color: C.mute }}>{d.gb}</td>
+                          <td style={{ fontWeight: 700, color: d.diff >= 0 ? C.goodText : C.badText }}>
+                            {d.diff > 0 ? `+${d.diff}` : d.diff}
+                          </td>
+                        </tr>
                       ))}
-                    </div>
-                  ) : (
-                    <PendingBlock label="Lineup leaders" />
-                  )}
-                </section>
-              ) : tab === 'roster' || tab === 'contracts' ? (
-                <section className="tm-panel" aria-label="MiLB affiliates">
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-                    <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: INK }}>MiLB affiliates</h2>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: MUTE }}>Farm clubs</span>
+                    </tbody>
+                  </table>
+                ) : (
+                  <PendingBlock label="Division standings" />
+                )}
+              </section>
+            ) : tab === 'offense' ? (
+              <section className="tm-panel" aria-label="Lineup leaders">
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                  <div>
+                    <div className="tm-kick">Batting Lab</div>
+                    <h2 style={{ margin: '3px 0 0', fontSize: 16, fontWeight: 700, color: C.ink }}>Lineup leaders</h2>
                   </div>
-                  {affiliates.length > 0 ? (
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      {affiliates.map(aff => (
-                        <Link key={aff.id} href={`/milb/teams/${aff.slug}`} className="tm-aff-link">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-                            <AffiliateLogo id={aff.id} name={aff.name} abbrev={aff.abbrev} size={30} />
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: 13.5, fontWeight: 800, color: INK, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {aff.name}
-                              </div>
-                              <div style={{ fontSize: 11.5, fontWeight: 700, color: MUTE }}>{aff.level}</div>
-                            </div>
-                          </div>
-                          <span style={{ fontSize: 12.5, fontWeight: 800, color: ORANGE_TEXT, flexShrink: 0 }}>Open →</span>
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
-                    <PendingBlock label="MiLB affiliates" />
-                  )}
-                </section>
-              ) : (
-                <section className="tm-panel" aria-label="Unit percentile snapshot">
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-                    <h2 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: INK }}>
-                      {tab === 'defense' ? 'Defense snapshot' : 'Club identity ranks'}
-                    </h2>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: MUTE }}>MLB pct</span>
-                  </div>
-                  {radarAxes.length > 0 ? (
-                    <div style={{ display: 'grid', gap: 9, ...num }}>
-                      {(tab === 'defense' ? defenseAxes : radarAxes.slice(0, 6)).map(axis => {
-                        const tone = barTone(axis.pct)
-                        return (
-                          <div key={axis.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '7px 10px', borderRadius: 8, background: CREAM, border: `1px solid ${LINE}` }}>
-                            <span style={{ fontSize: 12.5, fontWeight: 700, color: BODY }}>{axis.label}</span>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                              <b style={{ fontSize: 13, color: INK }}>{axis.display}</b>
-                              <span style={{ fontSize: 10.5, fontWeight: 800, padding: '2px 6px', borderRadius: 999, background: tone, color: '#FFFFFF' }}>
-                                {axis.pct}
-                              </span>
-                            </span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <PendingBlock label="Club percentile ranks" />
-                  )}
-                </section>
-              )}
-
-              {/* Next Game, Defense & Park Context */}
-              <section className="tm-panel" aria-label="Schedule, defense, and ballpark">
-                <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ORANGE_TEXT }}>
-                  Next game
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: C.mute }}>OPS</span>
                 </div>
-                {b.next ? (
-                  <div style={{ marginTop: 6 }}>
-                    <div style={{ fontSize: 17, fontWeight: 800, color: INK }}>
-                      {b.next.home ? 'vs' : 'at'} {b.next.opp}
-                    </div>
-                    <div style={{ fontSize: 13, color: MUTE, marginTop: 2, ...num }}>{when}</div>
-                    <div style={{ fontSize: 13.5, color: BODY, marginTop: 6, lineHeight: 1.45 }}>
-                      {b.next.awayTeam}: {b.next.away.name ?? 'TBA'} · {b.next.homeTeam}: {b.next.homeP.name ?? 'TBA'}
-                    </div>
-                    <div style={{ marginTop: 10 }}>
-                      <Link href={`/mlb/${b.next.slug}`} style={{ fontSize: 13.5, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}>
-                        Open game scout report →
+                {b.batters.length > 0 ? (
+                  <div style={{ display: 'grid' }}>
+                    {b.batters.slice(0, 5).map(p => (
+                      <Link
+                        key={p.id}
+                        href={labPath('batting', p.id, p.name)}
+                        className="tm-row-link"
+                        style={num}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                          <Headshot id={p.id} name={p.name} size={28} />
+                          <b style={{ fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</b>
+                        </span>
+                        <span style={{ fontSize: 13, fontWeight: 800, color: C.orangeText, flexShrink: 0 }}>
+                          {ops3(p.ops)}
+                        </span>
                       </Link>
-                    </div>
+                    ))}
                   </div>
                 ) : (
-                  <div style={{ marginTop: 6 }}>
-                    <div style={{ fontSize: 15.5, fontWeight: 800, color: INK }}>No upcoming game scheduled</div>
-                    <div style={{ marginTop: 6 }}>
-                      <Link href={`/mlb/teams/${slug}?tab=schedule`} style={{ fontSize: 13.5, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}>
-                        View schedule →
-                      </Link>
-                    </div>
-                  </div>
+                  <PendingBlock label="Lineup leaders" />
                 )}
-
-                {profile && oaaMetric && (
-                  <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${LINE}` }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: MUTE }}>
-                      Defense OAA breakdown
-                    </div>
-                    <div style={{ fontSize: 13.5, color: BODY, marginTop: 6, lineHeight: 1.55, ...num }}>
-                      {profile.oaa.map(o => `${o.label} ${o.team != null ? (o.team > 0 ? '+' : '') + o.team : '—'}`).join(' · ')}
-                    </div>
-                  </div>
-                )}
-
-                <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${LINE}`, display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }}>
-                  <Link href={`/mlb/teams/${slug}?tab=roster`} style={{ fontSize: 13.5, fontWeight: 800, color: ORANGE_TEXT, textDecoration: 'none' }}>
-                    Roster &amp; moves →
-                  </Link>
-                  <a href={`https://www.mlb.com/${slug}/roster`} rel="noopener" style={{ fontSize: 13.5, fontWeight: 700, color: BODY, textDecoration: 'none' }}>
-                    MLB.com depth chart ↗
-                  </a>
-                </div>
               </section>
+            ) : tab === 'roster' || tab === 'contracts' ? (
+              <section className="tm-panel" aria-label="MiLB affiliates">
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                  <div>
+                    <div className="tm-kick">Farm clubs</div>
+                    <h2 style={{ margin: '3px 0 0', fontSize: 16, fontWeight: 700, color: C.ink }}>MiLB affiliates</h2>
+                  </div>
+                </div>
+                {affiliates.length > 0 ? (
+                  <div style={{ display: 'grid' }}>
+                    {affiliates.map(aff => (
+                      <Link key={aff.id} href={`/milb/teams/${aff.slug}`} className="tm-row-link">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                          <AffiliateLogo id={aff.id} name={aff.name} abbrev={aff.abbrev} size={28} />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {aff.name}
+                            </div>
+                            <div style={{ fontSize: 11, fontWeight: 700, color: C.mute }}>{aff.level}</div>
+                          </div>
+                        </div>
+                        <span className="tm-go" style={{ flexShrink: 0 }}>Open →</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <PendingBlock label="MiLB affiliates" />
+                )}
+              </section>
+            ) : (
+              <section className="tm-panel" aria-label="Unit percentile snapshot">
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                  <div>
+                    <div className="tm-kick">MLB percentile</div>
+                    <h2 style={{ margin: '3px 0 0', fontSize: 16, fontWeight: 700, color: C.ink }}>
+                      {tab === 'defense' ? 'Defense snapshot' : 'Club identity ranks'}
+                    </h2>
+                  </div>
+                </div>
+                {radarAxes.length > 0 ? (
+                  <div style={{ display: 'grid', ...num }}>
+                    {(tab === 'defense' ? defenseAxes : radarAxes.slice(0, 6)).map((axis, idx) => (
+                      <div
+                        key={axis.label}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '8px 0',
+                          borderTop: idx === 0 ? 'none' : `1px solid ${C.line}`,
+                        }}
+                      >
+                        <span style={{ fontSize: 12.5, fontWeight: 600, color: C.body }}>{axis.label}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 8 }}>
+                          <b style={{ fontSize: 13, color: C.ink }}>{axis.display}</b>
+                          <span style={{ fontSize: 11.5, fontWeight: 800, color: pctTextTone(axis.pct), minWidth: 32, textAlign: 'right' }}>
+                            {axis.pct}p
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <PendingBlock label="Club percentile ranks" />
+                )}
+              </section>
+            )}
 
-              {/* Club Articles right under Next Game */}
-              <Suspense fallback={null}>
-                <TeamArticles teamCode={team.abbrev} />
-              </Suspense>
-            </div>
+            {/* Next Game, Defense & Park Context */}
+            <section className="tm-panel" aria-label="Schedule, defense, and ballpark" style={{ overflow: 'hidden' }}>
+              <div className="tm-card-band cool" style={{ marginBottom: 12 }}>
+                <div className="tm-kick" style={{ color: C.blueText }}>Next game</div>
+                <Link href={tabHref('schedule')} className="tm-go" style={{ color: C.blueText }}>Schedule →</Link>
+              </div>
+              {b.next ? (
+                <div style={{ marginTop: 6 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: C.ink }}>
+                    {b.next.home ? 'vs' : 'at'} {b.next.opp}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: C.mute, marginTop: 2, ...num }}>{when}</div>
+                  <div style={{ fontSize: 13, color: C.body, marginTop: 6, lineHeight: 1.45 }}>
+                    {b.next.awayTeam}: {b.next.away.name ?? 'TBA'} · {b.next.homeTeam}: {b.next.homeP.name ?? 'TBA'}
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <Link href={`/mlb/${b.next.slug}`} className="tm-go">
+                      Open game scout report →
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ marginTop: 6 }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 700, color: C.ink }}>No upcoming game scheduled</div>
+                  <div style={{ marginTop: 6 }}>
+                    <Link href={tabHref('schedule')} className="tm-go">
+                      View schedule →
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {profile && oaaMetric && (
+                <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.line}` }}>
+                  <div className="tm-kick" style={{ color: C.mute }}>
+                    Defense OAA breakdown
+                  </div>
+                  <div style={{ fontSize: 12.5, color: C.body, marginTop: 5, lineHeight: 1.55, ...num }}>
+                    {profile.oaa.map(o => `${o.label} ${o.team != null ? (o.team > 0 ? '+' : '') + o.team : '-'}`).join(' · ')}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.line}`, display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }}>
+                <Link href={tabHref('roster')} className="tm-go">
+                  Roster &amp; moves →
+                </Link>
+                <a href={`https://www.mlb.com/${slug}/roster`} rel="noopener" style={{ fontSize: 12, fontWeight: 600, color: C.body, textDecoration: 'none' }}>
+                  MLB.com depth chart ↗
+                </a>
+              </div>
+            </section>
+
+            {/* Club Articles right under Next Game */}
+            <Suspense fallback={null}>
+              <TeamArticles teamCode={team.abbrev} />
+            </Suspense>
+          </div>
         </div>
       </main>
     </div>

@@ -15,7 +15,7 @@ const p: React.CSSProperties = { margin: '0 0 14px', fontSize: 17, lineHeight: 1
 
 export default function ContactPage() {
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }]} />
       <SiteHeader variant="page" />
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 16px 80px' }}>

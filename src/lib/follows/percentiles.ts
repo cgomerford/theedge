@@ -7,7 +7,7 @@
 // A missing row is "pending"; nothing is estimated.
 
 import { createAdminClient } from '@/lib/supabase'
-import { withSavantCache } from '@/lib/savant-cache'
+import { withStaleWhileRevalidate } from '@/lib/savant-cache'
 import { MIN_SAMPLE } from '@/lib/min-sample'
 import { log } from '@/lib/log'
 
@@ -46,9 +46,10 @@ export type PctBlock = {
 export async function getPercentileBlocks(players: { id: number; isPitcher: boolean; n: number }[], season: number, isPro: boolean): Promise<Map<number, PctBlock>> {
   if (players.length === 0) return new Map()
   const sig = [...players].sort((a, b) => a.id - b.id).map(p => `${p.id}:${p.isPitcher ? 1 : 0}:${p.n}`).join(',')
-  const entries = await withSavantCache<[number, PctBlock][]>(
+  const entries = await withStaleWhileRevalidate<[number, PctBlock][]>(
     `me:pctiles:${season}:${isPro ? 'p' : 'f'}:${sig}`,
     30 * 60,
+    24 * 60 * 60,
     async () => Array.from((await fetchPercentileBlocks(players, season, isPro)).entries()),
   )
   return new Map(entries)

@@ -34,7 +34,7 @@ const redhat = Red_Hat_Display({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#FAF8F3',
+  themeColor: '#FFFFFF',
 };
 
 export const metadata: Metadata = {

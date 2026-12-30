@@ -43,7 +43,7 @@ export default async function ProspectsPage() {
   const teamIdByName = await resolveTeamNameMap(teamNames)
 
   return (
-    <main className="min-h-screen bg-[#FAF8F3] text-[#1A1A1A]">
+    <main className="min-h-screen bg-white text-[#1A1A1A]">
       <SiteHeader variant="page" />
       <FantasySubNav active="prospects" isPro={isPro} />
       <ProspectsBoard

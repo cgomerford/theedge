@@ -18,7 +18,7 @@ export const metadata: Metadata = pageMeta({
 })
 
 const ASSETS = '/guide/pitch-shape'
-const WRAP: React.CSSProperties = { maxWidth: 1800, margin: '0 auto', padding: '28px 32px 100px' }
+const WRAP: React.CSSProperties = { width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '28px 32px 100px' }
 const H2: React.CSSProperties = { margin: '44px 0 6px', fontWeight: 800, fontSize: 'clamp(22px,3.4vw,30px)', letterSpacing: '-.02em', lineHeight: 1.1, scrollMarginTop: 80 }
 const P: React.CSSProperties = { fontSize: 16, lineHeight: 1.6, color: '#3a352c', margin: '0 0 12px', maxWidth: 980 }
 const K: React.CSSProperties = { fontSize: 10.5, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: '#B83A0E' }
@@ -46,7 +46,7 @@ const TOC: [string, string][] = [
 
 export default function PitchShapeGuidePage() {
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: C.ink }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: C.ink }}>
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Pitch Shape Lab', path: '/mlb/lab/pitch-shape' }, { name: 'How to read it', path: '/mlb/lab/pitch-shape/guide' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />

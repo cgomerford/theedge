@@ -72,19 +72,21 @@ function Shell({
     <div className="lh-shell">
       <style>{`
         .lh-shell {
-          max-width: 1800px;
+          width: 100%;
+          box-sizing: border-box;
           margin: 0 auto;
           padding: 20px 16px 88px;
           font-family: ${FONT};
           font-variant-numeric: tabular-nums;
           display: grid;
-          gap: 22px;
+          gap: 20px;
         }
         .lh-hero {
-          background: ${SURFACE};
-          border: 1px solid ${LINE};
-          border-radius: 12px;
-          box-shadow: 0 8px 28px rgba(92, 68, 42, 0.06);
+          background: linear-gradient(105deg, color-mix(in srgb, var(--x9-orange-tint, #FFF4EF) 55%, #FFFFFF) 0%, #FFFFFF 52%, color-mix(in srgb, var(--x9-blue-tint, #EAF2FB) 50%, #FFFFFF) 100%);
+          border: 1px solid var(--x9-line, #E8E8ED);
+          border-top: 2px solid var(--x9-orange, #FF5722);
+          border-radius: 6px;
+          box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
           overflow: hidden;
         }
         .lh-hero-inner {

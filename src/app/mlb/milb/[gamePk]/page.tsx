@@ -33,10 +33,10 @@ export default async function MilbGamePage({ params }: Props) {
   if (!g) notFound()
   if (g.isMlb) redirect(`/mlb/${slugifyGame({ gamePk: g.gamePk, gameDate: g.date, officialDate: g.date, status: { detailedState: '', abstractGameState: '' }, teams: { away: { team: { id: g.away.id, name: g.away.name } }, home: { team: { id: g.home.id, name: g.home.name } } }, venue: { name: '' } })}`)
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '16px 32px 72px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '16px 32px 72px' }}>
         <MilbGameView g={g} />
       </div>
     </main>

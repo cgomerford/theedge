@@ -97,7 +97,7 @@ function NowTab({ report, tv, pitch }: { report: PitcherReport; tv: TypeV2 | nul
               <thead><tr><th>Date</th><th>n</th><th>mph</th><th>Ride</th><th>vs season</th></tr></thead>
               <tbody>{tv.lastOutings.map(o => (
                 <tr key={o.d}><td>{o.d.slice(5).replace('-', '/')}</td><td>{o.n}</td><td>{f1(o.velo)}</td><td>{f1(o.ivb)}</td>
-                  <td>{Math.abs(o.z) >= 2 ? <span className={`v2-pill ${o.z < 0 ? 'b' : 'o'}`}>{o.z < 0 ? 'below' : 'above'} {Math.abs(o.z).toFixed(1)} SE</span> : <span className="v2-pill">in range</span>}</td></tr>))}</tbody>
+                  <td>{Math.abs(o.z) >= 2 ? <span className={`v2-pill ${o.z < 0 ? 'b' : 'o'}`}>{o.z < 0 ? 'below' : 'above'} {Math.abs(o.z).toFixed(1)} SD</span> : <span className="v2-pill">in range</span>}</td></tr>))}</tbody>
             </table></div>
           ) : <Empty>Not enough outings with {15}+ {nm(pitch.type).toLowerCase()}s.</Empty>}
         </Card>
@@ -106,8 +106,8 @@ function NowTab({ report, tv, pitch }: { report: PitcherReport; tv: TypeV2 | nul
         {tv?.ride ? <>
           <Strip label="Ride" cells={tv.ride.cells} />
           {tv.velo && <Strip label="Velocity" cells={tv.velo.cells} />}
-          <div className="v2-key"><span><i style={{ background: '#245A99' }} />far below</span><span><i style={{ background: '#3F7CC4' }} />below</span><span><i style={{ background: '#E2DDD3' }} />within ±2 SE</span><span><i style={{ background: '#FF5722' }} />above</span><span><i style={{ background: '#C83B0E' }} />far above</span></div>
-          <Math_ title="Show math">One cell per outing, in date order. Colour = (outing mean − season mean {f1(tv.ride.mean)} in) ÷ (season SD {f1(tv.ride.sd)} ÷ √n). Grey when inside ±2 SE or under 15 pitches; needs 10 such outings. Park-to-park tracking calibration can move release and movement a little. Source: pitch_events.</Math_>
+          <div className="v2-key"><span><i style={{ background: '#245A99' }} />far below</span><span><i style={{ background: '#3F7CC4' }} />below</span><span><i style={{ background: '#E2DDD3' }} />within ±2 SD of his outings</span><span><i style={{ background: '#FF5722' }} />above</span><span><i style={{ background: '#C83B0E' }} />far above</span></div>
+          <Math_ title="Show math">One cell per outing, in date order. Colour = (this outing’s average − his average outing, {f1(tv.ride.mean)} in) ÷ the SD of his outing averages, {f1(tv.ride.sd)}. Grey inside ±2; needs 8 outings of 15+ pitches. Park-to-park tracking calibration can move release and movement a little. Source: pitch_events.</Math_>
         </> : <Empty>Needs 10 outings with 15+ {nm(pitch.type).toLowerCase()}s.</Empty>}
       </Card>
       <Card title="Fatigue" cap="Does the pitch drift as the outing goes on?" wide>
@@ -256,7 +256,7 @@ function Strip({ label, cells }: { label: string; cells: StripCell[] }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="v2-svg" role="img" aria-label={`${label}: one cell per outing`}>
       <text x="0" y="22" fontSize="12" fontWeight="800" fill={C.ink}>{label}</text>
-      {cells.map((c, i) => <rect key={c.d} x={64 + i * cw + 1} y="6" width={Math.max(cw - 2, 2)} height="30" rx="2" fill={cellColor(c)}><title>{`${c.d}: ${c.m} (${c.n} pitches), ${c.z} SE`}</title></rect>)}
+      {cells.map((c, i) => <rect key={c.d} x={64 + i * cw + 1} y="6" width={Math.max(cw - 2, 2)} height="30" rx="2" fill={cellColor(c)}><title>{`${c.d}: ${c.m} (${c.n} pitches), ${c.z} SD`}</title></rect>)}
       {cells.map((c, i) => (i === 0 || c.d.slice(5, 7) !== cells[i - 1].d.slice(5, 7)) ? <text key={`m${c.d}`} x={64 + i * cw} y="50" fontSize="10" fill={C.mute}>{['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+c.d.slice(5, 7) - 1]}</text> : null)}
     </svg>
   )

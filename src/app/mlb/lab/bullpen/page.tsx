@@ -48,7 +48,7 @@ export default async function BullpenLabPage({ searchParams }: { searchParams: P
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Bullpen Lab', path: '/mlb/lab/bullpen' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1800, margin: '0 auto', padding: '24px 32px 96px' }}>{body}</div>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '24px 32px 96px' }}>{body}</div>
     </main>
   )
   if (PRERELEASE_HIDDEN) return <LabComingSoon href="/mlb/lab/bullpen" />

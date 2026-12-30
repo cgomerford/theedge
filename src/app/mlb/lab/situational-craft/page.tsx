@@ -36,12 +36,12 @@ export default async function SituationalCraftPage({ searchParams }: { searchPar
   const [v1Teams, v1Players] = season ? await Promise.all([loadTeams(season), loadPlayers(season)]) : [null, null]
   const ok = meta && meta.length > 0 && teams && teams.length > 0 && players
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)' }}>
       <RecordView kind="lab" refId="situational-craft" label="Situational Craft" href="/mlb/lab/situational-craft" />
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Situational Craft', path: '/mlb/lab/situational-craft' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <style>{'.sc-page{max-width:1800px;margin:0 auto;padding:22px 32px 100px}@media(max-width:640px){.sc-page{padding:16px 16px 80px}}'}</style>
+      <style>{'.sc-page{width: 100%; box-sizing: border-box;margin:0 auto;padding:22px 32px 100px}@media(max-width:640px){.sc-page{padding:16px 16px 80px}}'}</style>
       <div className="sc-page">
         {!meta ? <Empty>Situational Craft could not load its numbers just now. Try again shortly.</Empty>
           : !ok ? <Empty>Situational Craft numbers load with the next data refresh.</Empty>

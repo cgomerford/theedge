@@ -13,6 +13,7 @@ import { Headshot, TeamMark } from '@/components/home/Logo'
 import { postAskStats } from '@/lib/ask-stats/query.server-fetch-allowed'
 import { C, DISPLAY, SANS } from '@/components/team/ui'
 
+const ASK_PAUSED = true
 const NAVY = '#0D3B66'
 const BORDER = '#ECE8E0'
 const BORDER_STRONG = '#DDD7CC'
@@ -239,7 +240,9 @@ export default function AskTheStats() {
       }}
     >
       <style>{`
-        .ats-shell { width: 100%; max-width: 1180px; margin: 0 auto; }
+        .ats-shell { width: 100%; box-sizing: border-box; margin: 0 auto; padding: 0 16px; }
+        @media (min-width: 640px) { .ats-shell { padding: 0 24px; } }
+        @media (min-width: 1024px) { .ats-shell { padding: 0 32px; } }
         .ats-search-form {
           display: flex;
           align-items: center;
@@ -335,9 +338,36 @@ export default function AskTheStats() {
       `}</style>
 
       <div className="ats-shell">
+        {ASK_PAUSED && (
+          <div
+            role="status"
+            style={{
+              marginBottom: 18,
+              padding: '12px 16px',
+              borderRadius: 6,
+              background: C.sand,
+              border: `1px solid ${C.lineStrong}`,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '6px 16px',
+              fontSize: 13,
+              color: C.body,
+            }}
+          >
+            <span>
+              <b style={{ color: C.ink }}>Ask the Stats is temporarily paused</b> while we connect the live GCP AI engine.
+            </span>
+            <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.mute }}>
+              Coming soon
+            </span>
+          </div>
+        )}
+
         {/* Centered Hero Header (tightens automatically once an answer is on screen) */}
-        <header style={{ textAlign: result ? 'left' : 'center', marginBottom: result ? 16 : 24 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.11em', textTransform: 'uppercase', color: C.orangeText }}>
+        <header style={{ textAlign: result ? 'left' : 'center', marginBottom: result ? 16 : 24, opacity: ASK_PAUSED ? 0.55 : 1 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.11em', textTransform: 'uppercase', color: ASK_PAUSED ? C.mute : C.orangeText }}>
             Ask the Stats · Live MLB Statcast
           </div>
           <h1
@@ -355,7 +385,7 @@ export default function AskTheStats() {
           </h1>
           {!result && (
             <p style={{ margin: '0 auto', fontSize: 15.5, color: C.body, lineHeight: 1.5, maxWidth: 600 }}>
-              Matchups, counts, runners on base, pitch types, or team records — just type it how you&apos;d ask a baseball analyst.
+              Matchups, counts, runners on base, pitch types, or team records. Just type it how you&apos;d ask a baseball analyst.
             </p>
           )}
         </header>
@@ -364,14 +394,17 @@ export default function AskTheStats() {
         <form
           onSubmit={e => {
             e.preventDefault()
+            if (ASK_PAUSED) return
             void runQuery(question)
           }}
           className="ats-search-form"
+          style={ASK_PAUSED ? { opacity: 0.5, pointerEvents: 'none', background: C.sand } : undefined}
         >
           <Search size={18} aria-hidden="true" style={{ marginLeft: 10, color: C.mute, flexShrink: 0 }} />
           <input
             type="text"
             value={question}
+            disabled={ASK_PAUSED}
             onChange={e => setQuestion(e.target.value)}
             placeholder="e.g. Bryce Harper vs San Diego, or Phillies record with runners on 2nd & 3rd in a 2-2 count…"
             aria-label="Ask a baseball stats question"
@@ -388,7 +421,7 @@ export default function AskTheStats() {
               padding: '0 8px',
             }}
           />
-          {question && (
+          {question && !ASK_PAUSED && (
             <button
               type="button"
               onClick={() => setQuestion('')}
@@ -407,35 +440,36 @@ export default function AskTheStats() {
           )}
           <button
             type="submit"
-            disabled={loading || question.trim().length < 3}
+            disabled={ASK_PAUSED || loading || question.trim().length < 3}
             style={{
               minHeight: 44,
               padding: '0 22px',
-              borderRadius: 4,
+              borderRadius: 6,
               border: 'none',
-              background: loading ? '#E88B6E' : C.orange,
+              background: ASK_PAUSED ? C.stone : loading ? '#E88B6E' : C.orange,
               color: '#FFFFFF',
               fontSize: 14,
               fontWeight: 800,
-              cursor: loading ? 'wait' : 'pointer',
+              cursor: ASK_PAUSED ? 'not-allowed' : loading ? 'wait' : 'pointer',
               whiteSpace: 'nowrap',
             }}
           >
-            {loading ? 'Checking…' : 'Ask'}
+            {ASK_PAUSED ? 'Paused' : loading ? 'Checking…' : 'Ask'}
           </button>
         </form>
 
         {/* Starter Cards (prominent before first query) */}
         {!result && !loading && (
-          <div className="ats-starter-grid">
+          <div className="ats-starter-grid" style={ASK_PAUSED ? { opacity: 0.48, pointerEvents: 'none' } : undefined}>
             {EXAMPLE_PROMPTS.map(item => (
               <button
                 key={item.q}
                 type="button"
+                disabled={ASK_PAUSED}
                 className="ats-starter"
-                onClick={() => void runQuery(item.q)}
+                onClick={() => { if (!ASK_PAUSED) void runQuery(item.q) }}
               >
-                <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.orangeText }}>
+                <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ASK_PAUSED ? C.mute : C.orangeText }}>
                   {item.tag}
                 </span>
                 <span style={{ fontSize: 14, fontWeight: 800, color: C.ink, lineHeight: 1.35 }}>

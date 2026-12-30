@@ -230,6 +230,7 @@ export default function DashboardV2({
   regressionWatch = null,
   v3Top = null,
   v3Schedule = null,
+  savedNode = null,
   v3Alerts = null,
   v3Rules = null,
 }: {
@@ -241,6 +242,7 @@ export default function DashboardV2({
   v3Top?: React.ReactNode
   /** /me?v=3: replaces the rail's "On the schedule" card with the seasonal one. */
   v3Schedule?: React.ReactNode
+  savedNode?: React.ReactNode
   rules?: RulesDigest | null
   jumpBack?: JumpBackItem[]
   watchAlerts?: MeWatchAlert[]
@@ -932,6 +934,8 @@ html{scroll-behavior:smooth}
             </Link>
           </Panel>
         ))}
+
+        {savedNode}
 
         {v3Schedule ?? (
         <Panel title="On the schedule" sub={inSeason ? teamLine ?? undefined : 'returns with Opening Day'}>

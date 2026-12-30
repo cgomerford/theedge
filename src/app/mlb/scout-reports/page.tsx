@@ -4,7 +4,7 @@
 // In dev mode only (NODE_ENV === 'development'), passes isDev=true so the pre-game scouting preview toggle is available.
 
 import SiteHeader from '@/components/SiteHeader'
-import MLBSubNav from '@/components/MLBSubNav'
+import Breadcrumbs from '@/components/Breadcrumbs'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import { pageMeta } from '@/lib/seo'
 import { MLB_TEAMS } from '@/lib/teams'
@@ -59,18 +59,28 @@ export default async function ScoutReportsPage({ searchParams }: { searchParams:
         ]}
       />
       <SiteHeader variant="page" />
-      <MLBSubNav />
+      <Breadcrumbs
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'MLB', path: '/mlb' },
+          { name: 'Scout Reports', path: '/mlb/scout-reports' },
+        ]}
+      />
 
-      <div className="x9-wrap" style={{ paddingTop: 24, paddingBottom: 72 }}>
+      <div className="x9-wrap" style={{ paddingTop: 18, paddingBottom: 72 }}>
         <header
           style={{
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'flex-end',
             justifyContent: 'space-between',
-            gap: '10px 24px',
-            paddingBottom: 16,
-            borderBottom: `2px solid ${C.ink}`,
+            gap: '12px 24px',
+            padding: '20px 24px 18px',
+            background: `linear-gradient(105deg, color-mix(in srgb, ${C.orangeTint} 60%, ${C.card}) 0%, ${C.card} 52%, color-mix(in srgb, ${C.blueTint} 52%, ${C.card}) 100%)`,
+            border: `1px solid ${C.line}`,
+            borderTop: `2px solid ${C.orange}`,
+            borderRadius: 6,
+            boxShadow: '0 1px 2px rgba(35, 31, 27, 0.03)',
             marginBottom: 16,
           }}
         >

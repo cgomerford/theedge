@@ -2,9 +2,8 @@
 
 // src/components/stats/StatsSpotlightPodium.tsx
 //
-// Top-3 Leaderboard Spotlight Podium + signed-out conversion strip + optional
-// Batters/Pitchers segmented switcher (for Statcast & Advanced tabs so they
-// never become a double-stacked vertical scroll wall).
+// Top-3 Leaderboard Spotlight Podium + subtle Apple-white hairline conversion strip +
+// Apple segmented Batters/Pitchers switcher for Statcast & Advanced boards.
 
 import { useState } from 'react'
 import Link from 'next/link'
@@ -13,7 +12,11 @@ import { Headshot } from '@/components/home/Logo'
 import TeamChip from '@/components/ui/TeamChip'
 import { useAccount } from '@/components/header/useAccount'
 import { openSignup } from '@/components/signup/openSignup'
+import { FOLLOW_LIMIT_MESSAGE } from '@/components/signup/copy'
+import { usePlayerFollows } from './usePlayerFollows'
 import { playerPath } from '@/lib/player-slug'
+import { MLB_TEAMS } from '@/lib/teams'
+import { teamLogoUrl } from '@/lib/mlb'
 import { C, SANS, DISPLAY } from '@/components/team/ui'
 
 export type PodiumEntry = {
@@ -28,57 +31,27 @@ export type PodiumEntry = {
   secondaryDisplay?: string
 }
 
-const NAVY = '#0D3B66'
-
-function loadFollowed(): Set<number> {
-  if (typeof window === 'undefined') return new Set()
-  try {
-    const raw = window.localStorage.getItem('x9lab_followed_players')
-    return new Set(raw ? (JSON.parse(raw) as number[]) : [])
-  } catch {
-    return new Set()
-  }
-}
-
 export function StatsSpotlightPodium({
   entries,
   qualifiedCount,
   totalCount,
   minText,
+  initialFollowedIds = [],
 }: {
   entries: PodiumEntry[]
   qualifiedCount: number
   totalCount: number
   minText: string | null
+  initialFollowedIds?: number[]
 }) {
   const acct = useAccount()
   const signedIn = acct.state === 'free' || acct.state === 'pro'
-  const [followed, setFollowed] = useState<Set<number>>(() => loadFollowed())
-
-  function toggleFollow(playerId: number, e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!signedIn) {
-      openSignup('stats_podium_follow')
-      return
-    }
-    setFollowed(prev => {
-      const next = new Set(prev)
-      if (next.has(playerId)) next.delete(playerId)
-      else next.add(playerId)
-      try {
-        window.localStorage.setItem('x9lab_followed_players', JSON.stringify([...next]))
-      } catch {
-        // ignore storage quota errors
-      }
-      return next
-    })
-  }
+  const { followed, busyId, limitHit, toggleFollow } = usePlayerFollows(initialFollowedIds, signedIn, 'stats_podium_follow')
 
   if (entries.length === 0) return null
 
   return (
-    <div style={{ display: 'grid', gap: 14, marginBottom: 18, fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>
+    <div style={{ display: 'grid', gap: 12, marginBottom: 16, fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>
       <style>{`
         .sp-podium {
           display: grid;
@@ -87,104 +60,143 @@ export function StatsSpotlightPodium({
         }
         .sp-card {
           position: relative;
+          overflow: hidden;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 12px;
           padding: 14px 16px;
-          border-radius: 12px;
-          background: ${C.surface};
+          border-radius: 6px;
+          background: ${C.card};
           border: 1px solid ${C.line};
-          box-shadow: 0 6px 20px rgba(92, 68, 42, 0.04);
+          border-top: 3px solid ${C.blue};
+          box-shadow: 0 1px 2px rgba(35, 31, 27, 0.03);
           text-decoration: none;
           color: ${C.ink};
-          transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1);
+          transition: border-color 150ms ease, background-color 150ms ease, transform 100ms ease-out;
         }
+        .sp-card > * { position: relative; z-index: 1; }
         .sp-card[data-first="true"] {
-          background: linear-gradient(110deg, #FFFFFF 0%, #FFF7F3 100%);
+          background: color-mix(in srgb, ${C.orangeTint} 45%, ${C.card});
           border-color: ${C.orangeBorder};
+          border-top: 2px solid ${C.orange};
+        }
+        .sp-card[data-first="false"] {
+          background: color-mix(in srgb, ${C.blueTint} 30%, ${C.card});
         }
         .sp-card:active { transform: scale(0.985); }
         .sp-follow {
           display: inline-flex;
           align-items: center;
-          gap: 3px;
-          padding: 3px 8px;
-          min-height: 26px;
-          border-radius: 999px;
-          border: 1px solid ${C.orangeBorder};
-          background: #FFFFFF;
-          color: ${C.orangeText};
+          gap: 4px;
+          padding: 0 8px;
+          min-height: 28px;
+          border-radius: 6px;
+          border: 1px solid ${C.lineStrong};
+          background: ${C.card};
+          color: ${C.body};
           font-family: ${SANS};
-          font-size: 10.5px;
-          font-weight: 800;
+          font-size: 11px;
+          font-weight: 700;
           cursor: pointer;
-          transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease;
+          transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease, transform 100ms ease-out;
+        }
+        .sp-follow:hover {
+          border-color: ${C.orangeBorder};
+          color: ${C.orangeText};
         }
         .sp-follow[data-on="true"] {
-          background: #E3F4EC;
-          border-color: #B4E2CD;
-          color: #137959;
+          background: ${C.goodTint};
+          border-color: color-mix(in srgb, ${C.good} 35%, ${C.line});
+          color: ${C.goodText};
         }
-        .sp-follow:active { transform: scale(0.95); }
+        .sp-follow:active { transform: scale(0.96); }
         @media (hover: hover) {
           .sp-card:hover {
             border-color: ${C.orangeBorder};
-            box-shadow: 0 8px 24px rgba(92, 68, 42, 0.09);
-            transform: translateY(-2px);
           }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sp-card, .sp-follow { transition: none; transform: none; }
         }
         @media (max-width: 900px) {
           .sp-podium { grid-template-columns: minmax(0, 1fr); }
+          .sp-follow { min-height: 36px; }
         }
       `}</style>
 
       <div className="sp-podium">
         {entries.slice(0, 3).map((e, idx) => {
           const isTracked = signedIn && followed.has(e.id)
+          const tm = MLB_TEAMS.find(t => t.abbrev === e.team)
+          const clubCol = tm?.primary_color ?? (idx === 0 ? C.orange : C.blue)
           return (
-            <Link key={e.id} href={playerPath(e.id, e.name)} className="sp-card" data-first={idx === 0}>
+            <Link
+              key={e.id}
+              href={playerPath(e.id, e.name)}
+              className="sp-card"
+              data-first={idx === 0}
+              style={{
+                background: `linear-gradient(135deg, color-mix(in srgb, ${clubCol} ${idx === 0 ? '18%' : '13%'}, ${C.card}) 0%, color-mix(in srgb, ${clubCol} 6%, ${C.card}) 100%)`,
+                borderColor: `color-mix(in srgb, ${clubCol} 38%, ${C.line})`,
+                borderTop: `3px solid ${clubCol}`,
+              }}
+            >
+              {tm && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={teamLogoUrl(tm.id)}
+                  alt=""
+                  aria-hidden="true"
+                  width={78}
+                  height={78}
+                  style={{
+                    position: 'absolute',
+                    right: -6,
+                    bottom: -8,
+                    width: 78,
+                    height: 78,
+                    objectFit: 'contain',
+                    opacity: 0.09,
+                    pointerEvents: 'none',
+                    zIndex: 0,
+                  }}
+                />
+              )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                <div style={{ position: 'relative', flexShrink: 0 }}>
-                  <Headshot id={e.id} name={e.name} size={46} />
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: -4,
-                      left: -4,
-                      width: 20,
-                      height: 20,
-                      borderRadius: 6,
-                      background: idx === 0 ? C.orange : NAVY,
-                      color: '#FFFFFF',
-                      fontSize: 10.5,
-                      fontWeight: 900,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      border: '2px solid #FFFFFF',
-                    }}
-                  >
-                    {idx + 1}
-                  </span>
-                </div>
+                <Headshot id={e.id} name={e.name} size={48} />
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 800, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                        letterSpacing: '0.08em',
+                        color: idx === 0 ? C.orangeText : C.blueText,
+                      }}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <span style={{ fontSize: 14.5, fontWeight: 700, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {e.name}
                     </span>
+                    {tm && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={teamLogoUrl(tm.id)} alt="" width={16} height={16} style={{ width: 16, height: 16, objectFit: 'contain', flexShrink: 0 }} />
+                    )}
                     <TeamChip abbr={e.team} />
                   </div>
                   <div style={{ fontSize: 11.5, color: C.mute, marginTop: 2 }}>
                     {e.n} {e.nLabel}
                     {e.secondaryLabel && e.secondaryDisplay ? ` · ${e.secondaryLabel} ${e.secondaryDisplay}` : ''}
                   </div>
-                  <div style={{ marginTop: 6 }}>
+                  <div style={{ marginTop: 7 }}>
                     <button
                       type="button"
                       className="sp-follow"
                       data-on={isTracked}
-                      onClick={ev => toggleFollow(e.id, ev)}
+                      disabled={busyId === e.id}
+                      onClick={ev => void toggleFollow(e.id, e.name, ev)}
                     >
                       {isTracked ? <Check size={11} aria-hidden="true" /> : <Plus size={11} aria-hidden="true" />}
                       <span>{isTracked ? 'Tracked' : 'Follow'}</span>
@@ -194,14 +206,14 @@ export function StatsSpotlightPodium({
               </div>
 
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: C.mute }}>
+                <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: idx === 0 ? C.orangeText : C.blueText }}>
                   {e.primaryLabel}
                 </div>
                 <div
                   style={{
                     fontFamily: DISPLAY,
                     fontSize: 26,
-                    fontWeight: 900,
+                    fontWeight: 800,
                     letterSpacing: '-0.025em',
                     color: idx === 0 ? C.orangeText : C.ink,
                     lineHeight: 1.05,
@@ -225,15 +237,15 @@ export function StatsSpotlightPodium({
           justifyContent: 'space-between',
           gap: 10,
           padding: '10px 14px',
-          borderRadius: 9,
-          background: signedIn ? C.surface : C.orangeTint,
+          borderRadius: 6,
+          background: signedIn ? C.card : `color-mix(in srgb, ${C.orangeTint} 50%, ${C.card})`,
           border: `1px solid ${signedIn ? C.line : C.orangeBorder}`,
         }}
       >
         <div style={{ fontSize: 12.5, color: C.body }}>
           <b style={{ color: C.ink }}>{qualifiedCount}</b> qualified of <b style={{ color: C.ink }}>{totalCount}</b> players
           {minText ? ` · ${minText}` : ''}
-          {!signedIn ? ' · Sign in free to export PNG charts, compare multi-year seasons & follow players.' : ''}
+          {limitHit ? ` · ${FOLLOW_LIMIT_MESSAGE}` : !signedIn ? ' · Sign in free to unlock full rows, multi-year chart studio & player follows.' : ''}
         </div>
         {!signedIn && (
           <button
@@ -242,12 +254,13 @@ export function StatsSpotlightPodium({
             style={{
               border: 0,
               borderRadius: 6,
-              padding: '7px 13px',
+              minHeight: 36,
+              padding: '0 13px',
               background: C.orange,
               color: '#FFFFFF',
               fontFamily: SANS,
               fontSize: 12,
-              fontWeight: 800,
+              fontWeight: 700,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
             }}
@@ -283,10 +296,9 @@ export function StatsGroupSwitcher({
         style={{
           display: 'inline-flex',
           gap: 4,
-          padding: 3,
-          borderRadius: 9,
-          background: C.cream,
-          border: `1px solid ${C.line}`,
+          padding: 4,
+          borderRadius: 6,
+          background: C.sand,
           marginBottom: 14,
         }}
       >
@@ -297,16 +309,16 @@ export function StatsGroupSwitcher({
           onClick={() => setGroup('batters')}
           style={{
             border: 0,
-            borderRadius: 7,
-            padding: '7px 14px',
-            minHeight: 36,
+            borderRadius: 6,
+            padding: '0 14px',
+            minHeight: 38,
             fontFamily: SANS,
             fontSize: 12.5,
-            fontWeight: 800,
+            fontWeight: 700,
             cursor: 'pointer',
-            background: group === 'batters' ? C.surface : 'transparent',
-            color: group === 'batters' ? C.ink : C.body,
-            boxShadow: group === 'batters' ? '0 1px 4px rgba(35,31,27,0.08)' : 'none',
+            background: group === 'batters' ? C.card : 'transparent',
+            color: group === 'batters' ? C.orangeText : C.body,
+            outline: group === 'batters' ? `1px solid ${C.lineStrong}` : 'none',
           }}
         >
           Batters ({battersCount})
@@ -318,16 +330,16 @@ export function StatsGroupSwitcher({
           onClick={() => setGroup('pitchers')}
           style={{
             border: 0,
-            borderRadius: 7,
-            padding: '7px 14px',
-            minHeight: 36,
+            borderRadius: 6,
+            padding: '0 14px',
+            minHeight: 38,
             fontFamily: SANS,
             fontSize: 12.5,
-            fontWeight: 800,
+            fontWeight: 700,
             cursor: 'pointer',
-            background: group === 'pitchers' ? C.surface : 'transparent',
-            color: group === 'pitchers' ? C.ink : C.body,
-            boxShadow: group === 'pitchers' ? '0 1px 4px rgba(35,31,27,0.08)' : 'none',
+            background: group === 'pitchers' ? C.card : 'transparent',
+            color: group === 'pitchers' ? C.blueText : C.body,
+            outline: group === 'pitchers' ? `1px solid ${C.lineStrong}` : 'none',
           }}
         >
           Pitchers ({pitchersCount})

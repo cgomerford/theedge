@@ -479,7 +479,7 @@ export default function FantasyHub({
     <div>
       {ticker.length > 0 && <FantasyTicker pitchers={ticker} />}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8" style={{ maxWidth: 1800 }}>
+      <div className="w-full mx-auto px-4 sm:px-6 py-6 sm:py-8" style={{ width: '100%', boxSizing: 'border-box' }}>
         <div className="flex items-end justify-between gap-4 flex-wrap mb-6">
           <div>
             <div className="text-[#FF5722] text-[10px] font-mono uppercase tracking-widest font-bold mb-1">
@@ -589,7 +589,7 @@ export default function FantasyHub({
               <>
                 {twoStarts.slice(0, isPro ? 6 : 1).map(p => (
                   <Link key={p.playerId} href={`/fantasy/player/${p.playerId}`}
-                    className="flex items-center gap-3 px-1 py-2 rounded-xl hover:bg-[#FAF8F3]">
+                    className="flex items-center gap-3 px-1 py-2 rounded-xl hover:bg-white">
                     <PlayerHeadshot playerId={p.playerId} size={40} className="ring-2 ring-white shadow-sm" />
                     <div className="min-w-0 flex-1">
                       <div className="font-serif font-bold text-[13px]">{p.playerName}</div>

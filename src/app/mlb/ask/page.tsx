@@ -1,7 +1,7 @@
 // /mlb/ask: Pitch-level Natural-Language-to-SQL MLB Statcast engine ("Ask the Stats").
 import { Suspense } from 'react'
 import SiteHeader from '@/components/SiteHeader'
-import MLBSubNav from '@/components/MLBSubNav'
+import Breadcrumbs from '@/components/Breadcrumbs'
 import AskTheStats from '@/components/ask/AskTheStats'
 import { pageMeta } from '@/lib/seo'
 import { BreadcrumbSchema } from '@/components/StructuredData'
@@ -15,7 +15,7 @@ export const metadata = pageMeta({
 
 export default async function AskTheStatsPage() {
   return (
-    <main style={{ minHeight: '100vh', background: '#FAF8F3', color: '#1A1A1A' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--x9-cream, #FFFFFF)', color: '#1A1A1A' }}>
       <BreadcrumbSchema
         items={[
           { name: 'Home', path: '/' },
@@ -24,7 +24,13 @@ export default async function AskTheStatsPage() {
         ]}
       />
       <SiteHeader variant="page" />
-      <MLBSubNav />
+      <Breadcrumbs
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'MLB', path: '/mlb' },
+          { name: 'Ask the Stats', path: '/mlb/ask' },
+        ]}
+      />
       <Suspense fallback={null}>
         <AskTheStats />
       </Suspense>

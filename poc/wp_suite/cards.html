@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Win probability share cards</title>
+
+<style>
+  /* Red Hat Display from the bundled files, so the screen and the downloaded PNG use exactly the same font */
+  @font-face{font-family:'Red Hat Display';font-weight:400;src:url(fonts/RedHatDisplay-400.ttf) format('truetype')}@font-face{font-family:'Red Hat Display';font-weight:500;src:url(fonts/RedHatDisplay-400.ttf) format('truetype')}@font-face{font-family:'Red Hat Display';font-weight:600;src:url(fonts/RedHatDisplay-700.ttf) format('truetype')}@font-face{font-family:'Red Hat Display';font-weight:700;src:url(fonts/RedHatDisplay-700.ttf) format('truetype')}@font-face{font-family:'Red Hat Display';font-weight:800;src:url(fonts/RedHatDisplay-800.ttf) format('truetype')}@font-face{font-family:'Red Hat Display';font-weight:900;src:url(fonts/RedHatDisplay-800.ttf) format('truetype')}
+  /* Share cards, 1600x900 (the X graphic size). ?card=league  or  ?card=team&team=LAD . Tokens from DESIGN_SYSTEM.md section 0; Red Hat Display only. */
+  :root{--cream:#FAF8F3;--card:#fff;--sand:#F5F2EB;--line:#ECE8E0;--ink:#231F1B;--body:#5B5347;--mute:#7B7266;--faint:#9A9083;--orange:#FF5722;--orangeText:#C83B0E;--blueText:#245A99;--blue:#3F7CC4;--stone:#B5AC9D}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--cream)}
+  body{width:1600px;height:900px;overflow:hidden;font-family:'Red Hat Display',system-ui,sans-serif;color:var(--body);font-variant-numeric:tabular-nums;position:relative}
+  .pad{position:absolute;inset:0;padding:40px 48px 36px}
+  .kick{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+  h1{margin:6px 0 6px;font-size:54px;line-height:1.02;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .sub{font-size:22px;line-height:1.35;color:var(--body);max-width:1180px}
+  .foot{position:absolute;left:48px;right:48px;bottom:24px;display:flex;justify-content:space-between;font-size:14px;color:var(--faint)}
+  .brand{font-weight:800;color:var(--ink);letter-spacing:.02em}.brand i{display:inline-block;width:12px;height:12px;background:var(--orange);border-radius:3px;margin-right:8px;vertical-align:-1px}
+  .panel{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 24px}
+  .ptitle{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);margin-bottom:4px}
+  .big{font-size:40px;font-weight:800;color:var(--ink);line-height:1.05}
+  .lab{font-size:17px;font-weight:600;color:var(--mute)}
+  .up{color:var(--orangeText)}.dn{color:var(--blueText)}
+  svg text{font-family:'Red Hat Display',system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div class="pad" id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script>
+const Q=new URLSearchParams(location.search),SEASON=Q.get('season')||'2025',CARD=Q.get('card')||'league',TEAM=(Q.get('team')||'').toUpperCase(),CP=Q.get('cp')||'7',EDIT=Q.get('edit')==='1';
+const C={orange:'#FF5722',orangeText:'#C83B0E',blue:'#3F7CC4',blueText:'#245A99',stone:'#B5AC9D',ink:'#231F1B',mute:'#7B7266',line:'#ECE8E0',faint:'#9A9083',body:'#5B5347'};
+const ORD={4:'4th',6:'6th',7:'7th',8:'8th',9:'9th'};
+const sg=(v,d=1)=>(v>=0?'+':'−')+Math.abs(v).toFixed(d);
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
+const el=(h)=>{document.getElementById('root').innerHTML=h;document.body.dataset.ready='1';if(EDIT)makeEditable()};
+// Edit mode (?edit=1): every piece of text on the card becomes click-to-edit. Chart labels inside the SVG are drawn from data and are not editable.
+function makeEditable(){
+  if(!document.getElementById('editcss')){const s=document.createElement('style');s.id='editcss';s.textContent='body.editing [contenteditable]{cursor:text;border-radius:3px}body.editing [contenteditable]:hover{outline:2px dashed #F2D8CC;outline-offset:3px}body.editing [contenteditable]:focus{outline:2px solid #FF5722;outline-offset:3px}';document.head.appendChild(s)}
+  document.body.classList.add('editing');
+  const hasText=(n)=>[...n.childNodes].some(x=>x.nodeType===3&&x.textContent.trim());
+  document.querySelectorAll('#root *').forEach(n=>{
+    if(n.closest('svg')||['B','I','EM','STRONG','IMG','BR'].includes(n.tagName))return;
+    if(n.tagName==='SPAN'&&n.parentElement&&hasText(n.parentElement))return;
+    if(hasText(n)){n.setAttribute('contenteditable','true');n.setAttribute('spellcheck','false')}});
+}
+// Used by the studio on the mockup page.
+// The export draws the card inside an SVG image, which cannot see the page's web font. So the font files (Red Hat Display, from ./fonts) are read as base64 and handed to the exporter directly; no network or Google CSS is needed.
+let FONTCSS=null;
+async function fontCss(){
+  if(FONTCSS)return FONTCSS;
+  const b64=async(u)=>{const r=await fetch(u);if(!r.ok)throw new Error('font file missing: '+u);const buf=new Uint8Array(await r.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=0x8000)s+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));return btoa(s)};
+  const face=(f,w)=>`@font-face{font-family:'Red Hat Display';font-weight:${w};src:url(data:font/ttf;base64,${f}) format('truetype')}`;
+  const [a,b,c]=await Promise.all([b64('fonts/RedHatDisplay-400.ttf'),b64('fonts/RedHatDisplay-700.ttf'),b64('fonts/RedHatDisplay-800.ttf')]);
+  return FONTCSS=[[a,400],[a,500],[b,600],[b,700],[c,800],[c,900]].map(([f,w])=>face(f,w)).join('');
+}
+window.exportPng=async()=>{document.body.classList.remove('editing');document.activeElement&&document.activeElement.blur();
+  try{const fontEmbedCSS=await fontCss();await document.fonts.ready;return await htmlToImage.toPng(document.body,{width:1600,height:900,pixelRatio:1,cacheBust:true,backgroundColor:'#FAF8F3',fontEmbedCSS})}finally{if(EDIT)document.body.classList.add('editing')}};
+// A card made from the Build-your-own chart: o = {kicker, title, sub, img (data URL of the chart), note}
+window.renderCustom=(o)=>el(`<div class="kick">${o.kicker||''}</div><h1>${o.title||''}</h1><div class="sub">${o.sub||''}</div>
+  <div class="panel" style="left:48px;top:206px;width:1504px;height:600px;padding:12px"><img src="${o.img}" style="width:100%;height:100%;object-fit:contain;display:block"></div>
+  <div class="foot"><span class="brand"><i></i>The Edge · xlab9.com</span><span>${o.note||''}</span></div>`);
+const foot=(n)=>`<div class="foot"><span class="brand"><i></i>The Edge · xlab9.com</span><span>Source: MLB Stats API win probability, ${SEASON} regular season${n?` · ${n} games`:''}</span></div>`;
+
+(async()=>{
+  if(CARD==='custom')return;
+  const [CAL,S,NOT]=await Promise.all([j(`out/${SEASON}/calibration.json`),j(`out/${SEASON}/team_season.json`),j(`out/${SEASON}/game_curves/team_notable.json`)]);
+  if(CARD==='league')league(CAL,S);else if(CARD==='story')story(S);else if(CARD==='change')await change();else if(CARD==='game')await gameCard(S);else if(CARD==='over')over(CAL,S);else if(CARD==='slope')await slope();else await team(CAL,S,NOT);
+})().catch(e=>{document.getElementById('root').textContent='Could not load data: '+e.message});
+
+// ---------- league card: every club, wins the position was worth vs wins they got ----------
+function league(CAL,S){
+  const k=CP;
+  const t=Object.entries(CAL.teams).map(([ab,v])=>({ab,...v.checkpoints[k]})).filter(x=>x.n>0).map(x=>({...x,d:x.wins-x.exp})).sort((a,b)=>b.d-a.d);
+  const lo=Math.floor(Math.min(...t.map(x=>Math.min(x.exp,x.wins)))/5)*5-2,hi=Math.ceil(Math.max(...t.map(x=>Math.max(x.exp,x.wins)))/5)*5+2;
+  const W=1010,L=84,R=24,top=30,rh=19,H=top+t.length*rh+34,X=v=>L+(v-lo)/(hi-lo)*(W-L-R);
+  let g='';
+  for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${top-8}" y2="${H-30}" stroke="${C.line}"/><text x="${X(v)}" y="${H-10}" text-anchor="middle" font-size="14" fill="${C.faint}">${v}</text>`;
+  t.forEach((x,i)=>{const y=top+i*rh+rh/2,up=x.d>=0,col=up?C.orange:C.blueText;
+    g+=`<text x="${L-12}" y="${y+5}" text-anchor="end" font-size="15" font-weight="800" fill="${C.ink}">${x.ab}</text>
+        <line x1="${X(x.exp)}" x2="${X(x.wins)}" y1="${y}" y2="${y}" stroke="${up?C.orange:C.blue}" stroke-width="4" stroke-opacity=".55" stroke-linecap="round"/>
+        <circle cx="${X(x.exp)}" cy="${y}" r="5.5" fill="#fff" stroke="${C.mute}" stroke-width="2"/>
+        <circle cx="${X(x.wins)}" cy="${y}" r="6.5" fill="${col}"/>
+        <text x="${Math.max(X(x.exp),X(x.wins))+14}" y="${y+5}" font-size="13" font-weight="700" fill="${col}">${sg(x.d)}</text>`});
+  const top3=t.slice(0,3),bot=t.slice(-3).reverse();
+  const mad=t.reduce((a,x)=>a+Math.abs(x.d),0)/t.length;
+  const bins=CAL.checkpoints[k].bins.filter(b=>b.n>=50);
+  const b8=bins.find(b=>b.lo===80),b2=bins.find(b=>b.lo===20);
+  const line=(x)=>`<div style="display:flex;justify-content:space-between;font-size:20px;margin-top:6px"><b style="color:var(--ink)">${x.ab}</b><span>${x.wins} wins <span class="lab">vs ${x.exp.toFixed(1)}</span> <b class="${x.d>=0?'up':'dn'}">${sg(x.d)}</b></span></div>`;
+  el(`
+  <div class="kick">${SEASON} MLB · every club</div>
+  <h1>Who won more than the game said they would?</h1>
+  <div class="sub">Going into the ${ORD[k]} inning, every team has a win probability. Add those up and you get the wins its position was worth (hollow dot). The filled dot is the wins it really got.</div>
+  <svg style="position:absolute;left:36px;top:200px" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>
+  <div class="panel" style="left:1090px;top:206px;width:462px;height:190px"><div class="ptitle">Beat their position</div>${top3.map(line).join('')}</div>
+  <div class="panel" style="left:1090px;top:412px;width:462px;height:190px"><div class="ptitle">Fell short of it</div>${bot.map(line).join('')}</div>
+  <div class="panel" style="left:1090px;top:618px;width:462px;height:200px"><div class="ptitle">Was the probability honest?</div>
+    <div style="font-size:20px;line-height:1.4;margin-top:6px">${b8?`Teams with an <b style="color:var(--ink)">80–90%</b> chance entering the ${ORD[k]} won <b class="up">${(100*b8.wins/b8.n).toFixed(0)}%</b> of the time. `:''}${b2?`At <b style="color:var(--ink)">20–30%</b> they won <b class="dn">${(100*b2.wins/b2.n).toFixed(0)}%</b>. `:''}A club's total landed within <b style="color:var(--ink)">${mad.toFixed(1)} wins</b> of its position, on average.</div></div>
+  ${foot(S.games_used)}`);
+}
+
+
+// ---------- shared: gave-it-away / fought-back numbers per club ----------
+// Our own rule (no published MLB standard): a blown lead is reaching 75% win probability or more and losing; a comeback is falling to 25% or less and winning.
+// "Expected" is what the win probabilities at that first crossing add up to, so a few blown leads are normal even for a perfect model.
+const gf=(t)=>({ab:t.abbr,name:t.name,W:t.wins,L:t.losses,blown:t.grip75.opps-t.grip75.wins,blownExp:t.grip75.opps-t.grip75.expected,comeb:t.fight25.wins,comebExp:t.fight25.expected,blown90:t.grip90.opps-t.grip90.wins,comeb10:t.fight10.wins});
+
+// ---------- story card: who gave games away, who fought back ----------
+function story(S){
+  const t=S.teams.map(gf).map(x=>({...x,net:x.comeb-x.blown})).sort((a,b)=>b.net-a.net);
+  const mx=Math.max(...t.map(x=>Math.max(x.blown,x.comeb)))+2;
+  const W=1010,top=34,rh=19,H=top+t.length*rh+34,cx=W/2+20,sc=(W/2-80)/mx;
+  let g=`<text x="${cx-14}" y="16" text-anchor="end" font-size="15" font-weight="800" fill="${C.blueText}">Threw away a lead</text><text x="${cx+14}" y="16" font-size="15" font-weight="800" fill="${C.orangeText}">Fought back</text>`;
+  for(let v=10;v<=mx;v+=10)g+=`<line x1="${cx-v*sc}" x2="${cx-v*sc}" y1="${top-8}" y2="${H-30}" stroke="${C.line}"/><line x1="${cx+v*sc}" x2="${cx+v*sc}" y1="${top-8}" y2="${H-30}" stroke="${C.line}"/><text x="${cx-v*sc}" y="${H-10}" text-anchor="middle" font-size="13" fill="${C.faint}">${v}</text><text x="${cx+v*sc}" y="${H-10}" text-anchor="middle" font-size="13" fill="${C.faint}">${v}</text>`;
+  g+=`<line x1="${cx}" x2="${cx}" y1="${top-8}" y2="${H-30}" stroke="${C.mute}" stroke-width="1.5"/>`;
+  t.forEach((x,i)=>{const y=top+i*rh+rh/2;
+    g+=`<text x="46" y="${y+5}" text-anchor="end" font-size="15" font-weight="800" fill="${C.ink}">${x.ab}</text>
+      <rect x="${cx-x.blown*sc}" y="${y-6}" width="${x.blown*sc}" height="12" rx="2" fill="${C.blueText}"/><text x="${cx-x.blown*sc-6}" y="${y+4.5}" text-anchor="end" font-size="12" font-weight="700" fill="${C.blueText}">${x.blown}</text>
+      <rect x="${cx}" y="${y-6}" width="${x.comeb*sc}" height="12" rx="2" fill="${C.orange}"/><text x="${cx+x.comeb*sc+6}" y="${y+4.5}" font-size="12" font-weight="700" fill="${C.orangeText}">${x.comeb}</text>
+      <line x1="${cx-x.blownExp*sc}" x2="${cx-x.blownExp*sc}" y1="${y-9}" y2="${y+9}" stroke="${C.ink}" stroke-width="2"/><line x1="${cx+x.comebExp*sc}" x2="${cx+x.comebExp*sc}" y1="${y-9}" y2="${y+9}" stroke="${C.ink}" stroke-width="2"/>
+      <text x="${W-6}" y="${y+5}" text-anchor="end" font-size="13" font-weight="800" fill="${x.net>=0?C.orangeText:C.blueText}">${sg(x.net,0)}</text>`});
+  g+=`<text x="${W-6}" y="16" text-anchor="end" font-size="13" font-weight="800" fill="${C.mute}">Net</text>`;
+  const topB=[...t].sort((a,b)=>b.blown-a.blown).slice(0,3),topC=[...t].sort((a,b)=>b.comeb-a.comeb).slice(0,3);
+  const totB=t.reduce((a,x)=>a+x.blown,0),totC=t.reduce((a,x)=>a+x.comeb,0);
+  const line=(x,k,e,cls)=>`<div style="display:flex;justify-content:space-between;font-size:20px;margin-top:6px"><b style="color:var(--ink)">${x.ab}</b><span><b class="${cls}">${x[k]}</b> <span class="lab">vs ${x[e].toFixed(0)} expected</span></span></div>`;
+  el(`
+  <div class="kick">${SEASON} MLB · every club</div>
+  <h1>Who gave games away, and who fought back?</h1>
+  <div class="sub">Threw away a lead: reached a 75% chance to win, then lost. Fought back: fell to 25% or less, then won. The black tick is how many that club should have had by the numbers.</div>
+  <svg style="position:absolute;left:36px;top:206px" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>
+  <div class="panel" style="left:1090px;top:206px;width:462px;height:190px"><div class="ptitle">Threw away the most</div>${topB.map(x=>line(x,'blown','blownExp','dn')).join('')}</div>
+  <div class="panel" style="left:1090px;top:412px;width:462px;height:190px"><div class="ptitle">Fought back the most</div>${topC.map(x=>line(x,'comeb','comebExp','up')).join('')}</div>
+  <div class="panel" style="left:1090px;top:618px;width:462px;height:200px"><div class="ptitle">Same games, two sides</div>
+    <div style="font-size:20px;line-height:1.4;margin-top:6px">Every thrown-away lead is somebody's comeback: <b style="color:var(--ink)">${totB}</b> leads were thrown away and <b style="color:var(--ink)">${totC}</b> comebacks happened.</div></div>
+  ${foot(S.games_used)}`);
+}
+
+// ---------- change card: did the same clubs do it again? ----------
+async function change(){
+  const [A,B]=await Promise.all([j('out/2025/team_season.json'),j('out/2026/team_season.json')]);
+  const a=Object.fromEntries(A.teams.map(t=>[t.abbr,gf(t)])),b=Object.fromEntries(B.teams.map(t=>[t.abbr,gf(t)])),abs=Object.keys(a).filter(k=>b[k]);
+  const corr=(k)=>{const x=abs.map(q=>a[q][k]),y=abs.map(q=>b[q][k]),mx=x.reduce((s,v)=>s+v,0)/x.length,my=y.reduce((s,v)=>s+v,0)/y.length;return x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0)/Math.sqrt(x.reduce((s,v)=>s+(v-mx)**2,0)*y.reduce((s,v)=>s+(v-my)**2,0))};
+  // Top six, with every club tied for sixth included, so the pick never depends on list order.
+  const topTied=(k)=>{const s=[...abs].sort((p,q)=>a[q][k]-a[p][k]),cut=a[s[5]][k];return s.filter(q=>a[q][k]>=cut)};
+  const blowers=topTied('blown'),kings=topTied('comeb');
+  const fewerB=blowers.filter(q=>b[q].blown<a[q].blown).length,fewerC=kings.filter(q=>b[q].comeb<a[q].comeb).length,nB=blowers.length,nC=kings.length;
+  const lo=0,hi=Math.max(...blowers.map(q=>Math.max(a[q].blown,b[q].blown)),...kings.map(q=>Math.max(a[q].comeb,b[q].comeb)))+4;
+  const PW=700,PL=70,PR=40,rr=Math.floor(372/Math.max(blowers.length,kings.length)),NR=Math.max(blowers.length,kings.length),X=(v)=>PL+(v-lo)/(hi-lo)*(PW-PL-PR);
+  const panel=(list,key,col,colTxt)=>{const rr=Math.floor(372/list.length);let s='';for(let v=0;v<=hi;v+=10)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="8" y2="${list.length*rr+8}" stroke="${C.line}"/><text x="${X(v)}" y="${list.length*rr+30}" text-anchor="middle" font-size="14" fill="${C.faint}">${v}</text>`;
+    list.forEach((q,i)=>{const y=34+i*rr,d=b[q][key]-a[q][key],up=d>0;
+      s+=`<text x="${PL-14}" y="${y+6}" text-anchor="end" font-size="19" font-weight="800" fill="${C.ink}">${q}</text>
+        <line x1="${X(a[q][key])}" x2="${X(b[q][key])}" y1="${y}" y2="${y}" stroke="${C.stone}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="${X(a[q][key])}" cy="${y}" r="9" fill="${col}"/><circle cx="${X(b[q][key])}" cy="${y}" r="9" fill="#fff" stroke="${col}" stroke-width="3.5"/>
+        <text x="${X(a[q][key])}" y="${y-16}" text-anchor="middle" font-size="14" font-weight="800" fill="${colTxt}">${a[q][key]}</text>
+        <text x="${X(b[q][key])}" y="${y-16}" text-anchor="middle" font-size="14" font-weight="800" fill="${C.mute}">${b[q][key]}</text>
+        <text x="${PW-6}" y="${y+6}" text-anchor="end" font-size="16" font-weight="800" fill="${C.mute}">${d>0?'+':d<0?'−':''}${Math.abs(d)}</text>`});return s};
+  const words=['none','one','two','three','four','five','six','seven','eight'],cap=(s)=>s[0].toUpperCase()+s.slice(1),lead=(n,t,rest)=>n===t?`All ${words[t]} ${rest}`:`${cap(words[n])} of the ${words[t]} ${rest}`;
+  el(`
+  <div class="kick">2025 vs 2026 · did it repeat?</div>
+  <h1>Did last year's lead-blowers and comeback kings do it again?</h1>
+  <div class="sub">${lead(fewerB,nB,'clubs that threw away the most leads in 2025 threw away fewer in 2026.')} ${lead(fewerC,nC,'clubs with the most comebacks in 2025 had fewer in 2026.')}</div>
+  <div class="panel" style="left:48px;top:206px;width:742px;height:${NR*rr+110}px"><div class="ptitle">Threw away the most leads in 2025</div>
+    <div class="lab" style="margin-bottom:4px"><span style="color:${C.blueText}">●</span> 2025 &nbsp; <span style="color:${C.blueText}">○</span> 2026 &nbsp; (leads thrown away)</div>
+    <svg width="${PW}" height="${blowers.length*Math.floor(372/blowers.length)+40}" viewBox="0 0 ${PW} ${blowers.length*Math.floor(372/blowers.length)+40}">${panel(blowers,'blown',C.blueText,C.blueText)}</svg></div>
+  <div class="panel" style="left:810px;top:206px;width:742px;height:${NR*rr+110}px"><div class="ptitle">Fought back the most in 2025</div>
+    <div class="lab" style="margin-bottom:4px"><span style="color:${C.orange}">●</span> 2025 &nbsp; <span style="color:${C.orange}">○</span> 2026 &nbsp; (comebacks)</div>
+    <svg width="${PW}" height="${kings.length*Math.floor(372/kings.length)+40}" viewBox="0 0 ${PW} ${kings.length*Math.floor(372/kings.length)+40}">${panel(kings,'comeb',C.orange,C.orangeText)}</svg></div>
+  <div class="panel" style="left:48px;top:${206+NR*rr+110+16}px;width:1504px;height:${900-206-NR*rr-110-16-70}px;display:flex;align-items:center">
+    <div style="font-size:23px;line-height:1.4"><b style="color:var(--ink)">It does not carry over.</b> Across all ${abs.length} clubs, 2025 and 2026 lined up at r = <b style="color:var(--ink)">${corr('blown').toFixed(2)}</b> for leads thrown away and <b style="color:var(--ink)">${corr('comeb').toFixed(2)}</b> for comebacks (1 would mean the same clubs both years, 0 means no link). A club's blown leads and comebacks describe one season; they are not a trait to count on.</div></div>
+  ${foot('')}`);
+}
+
+
+// ---------- MOCKUP A: the game of the season (one big win-probability line) ----------
+async function gameCard(S){
+  const IDX=await j(`out/${SEASON}/game_curves/index.json`),pick=IDX.find(g=>g.kind==='fightback'),G=await j(`out/${SEASON}/game_curves/${pick.key}.json`);
+  const nm=(ab)=>(S.teams.find(t=>t.abbr===ab)||{name:ab}).name,p=G.points,lo=p.reduce((a,b)=>b.wp<a.wp?b:a),W=1504,H=520,L=64,R=24,T=16,B=44,X=v=>L+v/p[p.length-1].x*(W-L-R),Y=v=>T+(100-v)/100*(H-T-B);
+  const when=(q)=>`${q.half==='top'?'Top':'Bottom'} ${q.inn}`;
+  const d=new Date(G.date+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'});
+  let g=`<rect x="${L}" y="${Y(100)}" width="${W-L-R}" height="${Y(75)-Y(100)}" fill="#FFF4EF"/><rect x="${L}" y="${Y(25)}" width="${W-L-R}" height="${Y(0)-Y(25)}" fill="#EAF2FB"/>`;
+  [0,25,50,75,100].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===50?C.mute:C.line}" ${v===50?'stroke-dasharray="6 5"':''}/><text x="${L-10}" y="${Y(v)+5}" text-anchor="end" font-size="15" fill="${C.faint}">${v}%</text>`);
+  const seen={};p.forEach(q=>{const k=q.inn+q.half;if(q.half==='top'&&!seen[q.inn]){seen[q.inn]=1;g+=`<text x="${X(q.x)}" y="${H-14}" font-size="15" fill="${C.faint}">${q.inn}</text>`}});
+  g+=`<text x="${L}" y="${H}" font-size="13" fill="${C.faint}" visibility="hidden">.</text><polyline points="${p.map(q=>X(q.x)+','+Y(q.wp)).join(' ')}" fill="none" stroke="${C.orange}" stroke-width="4.5" stroke-linejoin="round"/>`;
+  g+=`<circle cx="${X(lo.x)}" cy="${Y(lo.wp)}" r="9" fill="${C.blueText}" stroke="#fff" stroke-width="3"/><text x="${X(lo.x)-14}" y="${Y(lo.wp)-18}" text-anchor="end" font-size="26" font-weight="800" fill="${C.blueText}">Low point: ${lo.wp.toFixed(1)}%</text><text x="${X(lo.x)-14}" y="${Y(lo.wp)-44}" text-anchor="end" font-size="16" fill="${C.mute}">${when(lo)}, down ${lo.ra-lo.rs}</text>`;
+  const last=p[p.length-1];g+=`<circle cx="${X(last.x)}" cy="${Y(last.wp)}" r="9" fill="${C.orange}" stroke="#fff" stroke-width="3"/><text x="${X(last.x)-16}" y="${Y(last.wp)+34}" text-anchor="end" font-size="22" font-weight="800" fill="${C.orangeText}">${G.rs}–${G.ra}, final</text>`;
+  const sw=(G.maxswing_desc||'').replace(/\s*\(\d+\)/,'');
+  el(`<div class="kick">${SEASON} MLB · biggest comeback of the season</div>
+  <h1>${nm(G.team)} had a ${lo.wp.toFixed(1)}% chance to win. They won.</h1>
+  <div class="sub">${d} against ${nm(G.opp)}, ${G.home?'at home':'on the road'}. The line is ${G.team}'s win probability after every play; it ends when the last out is recorded.</div>
+  <svg style="position:absolute;left:48px;top:206px" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>
+  <div class="panel" style="left:48px;top:742px;width:1504px;height:96px;padding:14px 24px"><div class="ptitle">The play that turned it</div><div style="font-size:21px;color:var(--ink);font-weight:600;line-height:1.3">${sw}</div></div>${foot('')}`);
+}
+
+// ---------- MOCKUP B: wins over expected, one bar per club, top and bottom five ----------
+function over(CAL,S){
+  const k='7',t=Object.entries(CAL.teams).map(([ab,v])=>({ab,...v.checkpoints[k]})).filter(x=>x.n>0).map(x=>({...x,d:x.wins-x.exp})).sort((a,b)=>b.d-a.d);
+  const best=t.slice(0,5),worst=t.slice(-5).reverse(),mx=Math.ceil(Math.max(...t.map(x=>Math.abs(x.d)))/2)*2,nm=ab=>(S.teams.find(q=>q.abbr===ab)||{name:ab}).name;
+  const col=(list,color,txt,title,left)=>`<div class="panel" style="left:${left}px;top:206px;width:742px;height:620px"><div class="ptitle">${title}</div>`+list.map(x=>`<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:24px;font-weight:800;color:var(--ink)">${nm(x.ab)}</span><span style="font-size:36px;font-weight:800;color:${txt}">${sg(x.d)}</span></div><div style="height:12px;background:var(--sand);border-radius:4px;margin:4px 0"><div style="height:12px;width:${Math.abs(x.d)/mx*100}%;background:${color};border-radius:4px"></div></div><div class="lab" style="font-size:15px">Won ${x.wins} · position said ${x.exp.toFixed(1)}</div></div>`).join('')+`</div>`;
+  el(`<div class="kick">${SEASON} MLB · wins over and under what the position said</div>
+  <h1>Who finished more games than the 7th inning was worth?</h1>
+  <div class="sub">Each game counts as a fraction of a win from its win probability at the start of the 7th; add them up and compare with actual wins.</div>
+  ${col(best,C.orange,C.orangeText,'Won more than the position said',48)}${col(worst,C.blueText,C.blueText,'Won fewer than the position said',810)}${foot('')}`);
+}
+
+// ---------- MOCKUP C: slope chart 2025 to 2026, leads thrown away ----------
+async function slope(){
+  const [A,B]=await Promise.all([j('out/2025/team_season.json'),j('out/2026/team_season.json')]);
+  const a=Object.fromEntries(A.teams.map(t=>[t.abbr,gf(t)])),b=Object.fromEntries(B.teams.map(t=>[t.abbr,gf(t)])),abs=Object.keys(a).filter(q=>b[q]);
+  const s=[...abs].sort((p,q)=>a[q].blown-a[p].blown),cut=a[s[5]].blown,hot=s.filter(q=>a[q].blown>=cut),imp=hot.filter(q=>b[q].blown<a[q].blown).length;
+  const avg=(o)=>abs.reduce((z,q)=>z+o[q].blown,0)/abs.length;
+  const W=900,H=560,XL=250,XR=650,Tp=30,Bt=520,mx=34,Y=v=>Bt-(v/mx)*(Bt-Tp);
+  const spread=(items)=>{items.sort((p,q)=>p.y-q.y);for(let i=1;i<items.length;i++)if(items[i].y-items[i-1].y<18)items[i].y=items[i-1].y+18;return items};
+  const LA=Object.fromEntries(spread(hot.map(q=>({q,y:Y(a[q].blown)}))).map(o=>[o.q,o.y])),LB=Object.fromEntries(spread(hot.map(q=>({q,y:Y(b[q].blown)}))).map(o=>[o.q,o.y]));
+  let g=`<text x="${XL}" y="14" text-anchor="middle" font-size="22" font-weight="800" fill="${C.ink}">2025</text><text x="${XR}" y="14" text-anchor="middle" font-size="22" font-weight="800" fill="${C.ink}">2026</text>`;
+  [0,10,20,30].forEach(v=>g+=`<line x1="${XL-60}" x2="${XR+60}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.line}"/><text x="${XL-70}" y="${Y(v)+5}" text-anchor="end" font-size="14" fill="${C.faint}">${v}</text>`);
+  abs.filter(q=>!hot.includes(q)).forEach(q=>g+=`<line x1="${XL}" x2="${XR}" y1="${Y(a[q].blown)}" y2="${Y(b[q].blown)}" stroke="${C.stone}" stroke-opacity=".55" stroke-width="2"/>`);
+  hot.forEach(q=>{const down=b[q].blown<a[q].blown,cl=down?C.blueText:C.orange;g+=`<line x1="${XL}" x2="${XR}" y1="${Y(a[q].blown)}" y2="${Y(b[q].blown)}" stroke="${cl}" stroke-width="4"/><circle cx="${XL}" cy="${Y(a[q].blown)}" r="6" fill="${cl}"/><circle cx="${XR}" cy="${Y(b[q].blown)}" r="6" fill="${cl}"/><text x="${XL-12}" y="${LA[q]+5}" text-anchor="end" font-size="15" font-weight="800" fill="${cl}">${q} ${a[q].blown}</text><text x="${XR+12}" y="${LB[q]+5}" font-size="15" font-weight="800" fill="${cl}">${b[q].blown} ${q}</text>`});
+    el(`<div class="kick">2025 vs 2026 · leads thrown away</div>
+  <h1>The worst lead-blowers of 2025 mostly got better</h1>
+  <div class="sub">${imp} of the ${hot.length} clubs that threw away the most leads in 2025 threw away fewer in 2026. Gray lines are every other club.</div>
+  <svg style="position:absolute;left:48px;top:206px" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>
+  <div class="panel" style="left:1000px;top:226px;width:552px;height:560px;display:flex;flex-direction:column"><div class="ptitle">What it means</div>
+    <div style="font-size:26px;line-height:1.4;color:var(--ink);font-weight:600;margin-top:10px">Throwing away leads is mostly one season of luck, not a habit.</div>
+    <div style="font-size:19px;line-height:1.45;margin-top:18px">A thrown-away lead here means reaching a 75% chance to win and then losing. Across all ${abs.length} clubs, the two seasons lined up at r = ${(()=>{const x=abs.map(q=>a[q].blown),y=abs.map(q=>b[q].blown),mx=x.reduce((s,v)=>s+v,0)/x.length,my=y.reduce((s,v)=>s+v,0)/y.length;return (x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0)/Math.sqrt(x.reduce((s,v)=>s+(v-mx)**2,0)*y.reduce((s,v)=>s+(v-my)**2,0))).toFixed(2)})()} (1 would mean the same clubs both years).</div>
+    <div style="display:flex;gap:14px;margin-top:22px"><div style="flex:1;background:var(--sand);border:1px solid var(--line);border-radius:6px;padding:12px 16px"><div class="lab">Those ${hot.length} clubs, 2025</div><div class="big dn">${(hot.reduce((z,q)=>z+a[q].blown,0)/hot.length).toFixed(1)}</div></div><div style="flex:1;background:var(--sand);border:1px solid var(--line);border-radius:6px;padding:12px 16px"><div class="lab">Same clubs, 2026</div><div class="big">${(hot.reduce((z,q)=>z+b[q].blown,0)/hot.length).toFixed(1)}</div></div></div>
+    <div class="lab" style="margin-top:12px">Leads thrown away per club. League average: ${avg(b).toFixed(1)} in 2026.</div>
+    <div class="lab" style="margin-top:auto;font-size:15px">Our own rule, not an industry standard.</div></div>
+  ${foot('').replace(`${SEASON} regular season`,'2025 and 2026 regular seasons')}`);
+}
+
+// ---------- team card ----------
+async function team(CAL,S,NOT){
+  const T=CAL.teams[TEAM],ST=S.teams.find(t=>t.abbr===TEAM);
+  if(!T||!ST){el('<h1>Unknown team '+TEAM+'</h1>');return}
+  const curve=await j(`out/${SEASON}/game_curves/${NOT[TEAM]}.json`);
+  const cps=[4,6,7,8,9].map(inn=>({inn,...T.checkpoints[inn]})).filter(x=>x.n>0);
+  const all=cps.flatMap(x=>[x.exp,x.wins]),lo=Math.floor(Math.min(...all)/5)*5-2,hi=Math.ceil(Math.max(...all)/5)*5+2;
+  // A: wins vs position by inning
+  const AW=716,AL=136,AR=60,ay=56,ar=40,AH=ay+cps.length*ar+30,AX=v=>AL+(v-lo)/(hi-lo)*(AW-AL-AR);
+  let a='';for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5)a+=`<line x1="${AX(v)}" x2="${AX(v)}" y1="${ay-14}" y2="${AH-26}" stroke="${C.line}"/><text x="${AX(v)}" y="${AH-8}" text-anchor="middle" font-size="13" fill="${C.faint}">${v}</text>`;
+  cps.forEach((x,i)=>{const y=ay+i*ar+ar/2-8,d=x.wins-x.exp,col=d>=0?C.orange:C.blueText;
+    a+=`<text x="${AL-14}" y="${y+6}" text-anchor="end" font-size="17" font-weight="700" fill="${C.body}">Entering ${ORD[x.inn]}</text>
+      <line x1="${AX(x.exp)}" x2="${AX(x.wins)}" y1="${y}" y2="${y}" stroke="${d>=0?C.orange:C.blue}" stroke-width="5" stroke-opacity=".55" stroke-linecap="round"/>
+      <circle cx="${AX(x.exp)}" cy="${y}" r="7" fill="#fff" stroke="${C.mute}" stroke-width="2.2"/><circle cx="${AX(x.wins)}" cy="${y}" r="8" fill="${col}"/>
+      <text x="${Math.max(AX(x.exp),AX(x.wins))+16}" y="${y+6}" font-size="16" font-weight="800" fill="${col}">${sg(d)}</text>`});
+  // B: ladder, said vs won
+  const lad=T.ladder,BW=640,BL=210,BR=130,by=22,br=52,BH=by+lad.length*br+8,BX=v=>BL+v/100*(BW-BL-BR);
+  let b='';lad.forEach((r,i)=>{const y=by+i*br,said=r.n?100*r.exp/r.n:null,won=r.n?100*r.wins/r.n:null,thin=r.n<10;
+    const lab=(r.dir==='up'?'Reached ':'Fell to ')+r.thr+'%'+(r.dir==='up'?' or more':' or less');
+    b+=`<text x="${BL-14}" y="${y+16}" text-anchor="end" font-size="16" font-weight="700" fill="${C.body}">${lab}</text>
+      <text x="${BL-14}" y="${y+34}" text-anchor="end" font-size="13" fill="${C.faint}">${r.n} games${thin?' · thin':''}</text>`;
+    if(r.n){b+=`<rect x="${BL}" y="${y+2}" width="${BX(said)-BL}" height="18" rx="3" fill="${C.stone}"/><text x="${BX(said)+8}" y="${y+16}" font-size="14" font-weight="700" fill="${C.mute}">${said.toFixed(0)}%</text>
+      <rect x="${BL}" y="${y+24}" width="${BX(won)-BL}" height="18" rx="3" fill="${C.orange}" fill-opacity="${thin?.35:1}"/><text x="${BX(won)+8}" y="${y+38}" font-size="14" font-weight="800" fill="${C.orangeText}">${won.toFixed(0)}% <tspan fill="${C.faint}" font-weight="600">(${r.wins} of ${r.n})</tspan></text>`}});
+  // C: biggest fightback curve
+  const P=curve.points,CW=716,CH=226,CLm=44,CRm=16,cty=18,cby=CH-30,mx=Math.max(...P.map(p=>p.x)),CX=v=>CLm+v/mx*(CW-CLm-CRm),CY=v=>cty+(100-v)/100*(cby-cty);
+  let c=[75,50,25].map(v=>`<line x1="${CLm}" x2="${CW-CRm}" y1="${CY(v)}" y2="${CY(v)}" stroke="${C.line}" ${v===50?'':'stroke-dasharray="4 4"'}/><text x="${CLm-8}" y="${CY(v)+5}" text-anchor="end" font-size="13" fill="${C.faint}">${v}%</text>`).join('');
+  const iMin=P.reduce((m,p,i)=>p.wp<P[m].wp&&i<P.length-1?i:m,0);
+  c+=`<polyline fill="none" stroke="${C.orange}" stroke-width="3.5" stroke-linejoin="round" points="${P.map(p=>CX(p.x).toFixed(1)+','+CY(p.wp).toFixed(1)).join(' ')}"/>
+    <circle cx="${CX(P[iMin].x)}" cy="${CY(P[iMin].wp)}" r="6.5" fill="${C.blueText}"/><text x="${Math.min(CX(P[iMin].x)+12,CW-130)}" y="${CY(P[iMin].wp)+(P[iMin].wp<20?-10:22)}" font-size="15" font-weight="800" fill="${C.blueText}" stroke="#fff" stroke-width="5" paint-order="stroke">Low point ${P[iMin].wp.toFixed(1)}%</text>
+    <text x="${CLm}" y="${CH-8}" font-size="13" fill="${C.faint}">Start</text><text x="${CW-CRm}" y="${CH-8}" text-anchor="end" font-size="13" fill="${C.faint}">Final out</text>`;
+  const k7=T.checkpoints['7'],d7=k7.wins-k7.exp,gt=gf(ST);
+  const head=`${ST.name}: ${ST.wins}-${ST.losses}`;
+  el(`
+  <div class="kick">${SEASON} MLB · ${TEAM} · win probability vs actual wins</div>
+  <h1>${head}</h1>
+  <div class="sub">Going into the ${ORD[7]} inning, win probability had the ${ST.name} winning <b style="color:var(--ink)">${k7.exp.toFixed(1)}</b> of ${k7.n} games. They won <b class="${d7>=0?'up':'dn'}">${k7.wins}</b> (${sg(d7)}).</div>
+  <div style="position:absolute;left:48px;top:196px;width:790px;height:630px;display:flex;flex-direction:column;gap:16px">
+    <div class="panel" style="position:relative;flex:0 0 auto"><div class="ptitle">Wins vs what the position was worth</div><svg width="${AW}" height="${AH}" viewBox="0 0 ${AW} ${AH}" style="margin-top:6px;display:block">${a}</svg></div>
+    <div class="panel" style="position:relative;flex:1 1 auto"><div class="ptitle">Biggest comeback: ${curve.won?'won':'lost'} ${curve.rs}-${curve.ra} ${curve.home?'vs':'at'} ${curve.opp}, ${curve.date}</div><svg width="${CW}" height="${CH}" viewBox="0 0 ${CW} ${CH}" style="display:block">${c}</svg></div>
+  </div>
+  <div class="panel" style="left:862px;top:196px;width:690px;height:630px;display:flex;flex-direction:column"><div style="display:flex;gap:12px;margin-bottom:14px"><div style="flex:1;border:1px solid var(--line);border-radius:6px;padding:10px 14px;background:var(--sand)"><div class="lab">Leads thrown away</div><div class="big dn">${gt.blown}</div><div class="lab" style="font-size:14px">${gt.blownExp.toFixed(0)} expected · reached 75%, lost</div></div><div style="flex:1;border:1px solid var(--line);border-radius:6px;padding:10px 14px;background:var(--sand)"><div class="lab">Comebacks</div><div class="big up">${gt.comeb}</div><div class="lab" style="font-size:14px">${gt.comebExp.toFixed(0)} expected · fell to 25%, won</div></div></div>
+    <div class="ptitle">After the first time they crossed the line</div>
+    <div style="font-size:15px;color:var(--mute);margin-bottom:6px"><span style="display:inline-block;width:12px;height:12px;background:var(--stone);border-radius:3px;margin-right:6px"></span>What win probability said &nbsp; <span style="display:inline-block;width:12px;height:12px;background:var(--orange);border-radius:3px;margin-right:6px"></span>How often they won</div>
+    <svg width="${BW}" height="${BH}" viewBox="0 0 ${BW} ${BH}">${b}</svg>
+    <div style="margin-top:auto;font-size:15px;color:var(--faint);line-height:1.4">Hollow dot (left): the sum of this club's win probability entering the inning. Filled dot: actual wins. Gaps of a few wins are ordinary across a season. This describes what happened; it is not a forecast.</div></div>
+  ${foot(S.games_used)}`);
+}
+</script>
+</body>
+</html>

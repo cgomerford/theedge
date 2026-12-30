@@ -87,7 +87,7 @@ const CSS = `
      ~50 existing className="m"/"s"/"b" usages below don't all need
      touching individually — each still gets its own size/weight/spacing
      via inline styles, just on the one shared typeface now. */
-  .mlb-page { background: #FAF8F3; min-height: 100vh; font-family: 'Red Hat Display', sans-serif; }
+  .mlb-page { background: var(--x9-cream, #FFFFFF); min-height: 100vh; font-family: 'Red Hat Display', sans-serif; }
   .m { font-family: 'Red Hat Display', sans-serif; }
   .s { font-family: 'Red Hat Display', sans-serif; }
   .b { font-family: 'Red Hat Display', sans-serif; }
@@ -96,7 +96,7 @@ const CSS = `
      of a hairline-divided strip, tighter per-card content (no team-color
      bottom bar, no secondary cross-sell line) so more games fit on screen
      at once and each one reads faster. */
-  .ticker-outer { position: relative; background: #FAF8F3; border-bottom: 1px solid rgba(26,26,26,0.08); }
+  .ticker-outer { position: relative; background: var(--x9-cream, #FFFFFF); border-bottom: 1px solid rgba(26,26,26,0.08); }
   .ticker-wrap { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 10px 16px 12px; }
   .ticker-wrap::-webkit-scrollbar { display: none; }
   .ticker-track { display: flex; gap: 8px; max-width: 1400px; margin: 0 auto; }
@@ -986,7 +986,7 @@ function Pipeline({
                   padding: '10px 28px',
                   cursor: 'pointer',
                   border: '1px solid rgba(26,26,26,0.15)',
-                  background: '#FAF8F3',
+                  background: 'var(--x9-cream, #FFFFFF)',
                   color: '#1A1A1A',
                   transition: 'all 0.1s',
                 }}

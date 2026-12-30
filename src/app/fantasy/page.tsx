@@ -74,7 +74,7 @@ export default async function FantasyPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FAF8F3] text-[#1A1A1A]">
+    <main className="min-h-screen bg-white text-[#1A1A1A]">
       <SiteHeader variant="page" />
       <FantasySubNav active="home" isPro={isPro} />
       <FantasyHub

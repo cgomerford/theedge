@@ -8,6 +8,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { LAB_GROUPS, LABS_MENU, STATUS_LABEL, type LabGroup, type LabStatus } from '@/lib/nav/labsMenu'
+import { GREYED_OUT_LABS, PRERELEASE_HIDDEN } from '@/lib/release-flags'
 
 const SANS = 'var(--font-redhat), system-ui, sans-serif'
 
@@ -24,15 +25,15 @@ const GROUP_HEAD: Record<LabGroup, string> = {
   team: 'Team & Situational',
 }
 
-function liveLabsIn(group: LabGroup) {
+function columnLabsIn(group: LabGroup) {
   return LABS_MENU
-    .filter(item => item.group === group && item.status !== 'soon')
+    .filter(item => item.group === group && (item.status !== 'soon' || GREYED_OUT_LABS.includes(item.href)))
     .slice()
     .sort((a, b) => RANK[a.status] - RANK[b.status])
 }
 
 function soonLabs() {
-  return LABS_MENU.filter(item => item.status === 'soon')
+  return LABS_MENU.filter(item => item.status === 'soon' && !GREYED_OUT_LABS.includes(item.href))
 }
 
 export default function LabsMenu({
@@ -112,8 +113,13 @@ export default function LabsMenu({
           text-decoration: none;
           transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms cubic-bezier(0.23, 1, 0.32, 1);
         }
+        .labs-item-muted {
+          opacity: 0.54;
+          filter: grayscale(0.8);
+        }
         @media (hover: hover) and (pointer: fine) {
           .labs-item:hover { background: #FFF2EC; border-color: #FFD4C2; }
+          .labs-item-muted:hover { background: #F5F5F7; border-color: #E7E2D8; opacity: 0.78; }
           .labs-soon-chip:hover { background: #FFF2EC; border-color: #FFD4C2; color: #C83B0E; }
         }
         .labs-item:focus-visible,
@@ -159,23 +165,35 @@ export default function LabsMenu({
         >
           {group ? (
             <ul style={{ listStyle: 'none', margin: 0, padding: 10 }}>
-              {liveLabsIn(group).map(item => {
+              {columnLabsIn(group).map(item => {
                 const pill = PILL[item.status]
+                const isGreyed = GREYED_OUT_LABS.includes(item.href)
+                const body = (
+                  <>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 14, color: isGreyed ? '#7B7266' : '#231F1B' }}>{item.label}</span>
+                      <span style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', background: pill.bg, color: pill.fg, padding: '2px 6px', borderRadius: 4 }}>
+                        {item.badge ?? STATUS_LABEL[item.status]}
+                      </span>
+                    </span>
+                    {(item.question || item.blurb) && (
+                      <span style={{ display: 'block', fontFamily: SANS, fontSize: 12, color: isGreyed ? '#7B7266' : '#5B5347', marginTop: 2, lineHeight: 1.4 }}>
+                        {item.question ?? item.blurb}
+                      </span>
+                    )}
+                  </>
+                )
                 return (
                   <li key={item.href}>
-                    <Link href={item.href} onClick={() => setOpen(false)} className="labs-item">
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 14 }}>{item.label}</span>
-                        <span style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', background: pill.bg, color: pill.fg, padding: '2px 6px', borderRadius: 4 }}>
-                          {item.badge ?? STATUS_LABEL[item.status]}
-                        </span>
-                      </span>
-                      {(item.question || item.blurb) && (
-                        <span style={{ display: 'block', fontFamily: SANS, fontSize: 12, color: '#5B5347', marginTop: 2, lineHeight: 1.4 }}>
-                          {item.question ?? item.blurb}
-                        </span>
-                      )}
-                    </Link>
+                    {isGreyed && PRERELEASE_HIDDEN ? (
+                      <div aria-disabled="true" className="labs-item labs-item-muted" style={{ cursor: 'not-allowed', userSelect: 'none' }}>
+                        {body}
+                      </div>
+                    ) : (
+                      <Link href={item.href} onClick={() => setOpen(false)} className={isGreyed ? 'labs-item labs-item-muted' : 'labs-item'}>
+                        {body}
+                      </Link>
+                    )}
                   </li>
                 )
               })}
@@ -189,23 +207,35 @@ export default function LabsMenu({
                       {GROUP_HEAD[g.key]}
                     </div>
                     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 }}>
-                      {liveLabsIn(g.key).map(item => {
+                      {columnLabsIn(g.key).map(item => {
                         const pill = PILL[item.status]
+                        const isGreyed = GREYED_OUT_LABS.includes(item.href)
+                        const body = (
+                          <>
+                            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                              <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 14, color: isGreyed ? '#7B7266' : '#231F1B' }}>{item.label}</span>
+                              <span style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', background: pill.bg, color: pill.fg, padding: '2px 6px', borderRadius: 4, flexShrink: 0 }}>
+                                {item.badge ?? STATUS_LABEL[item.status]}
+                              </span>
+                            </span>
+                            {item.question && (
+                              <span style={{ display: 'block', fontFamily: SANS, fontSize: 12, fontWeight: 500, color: isGreyed ? '#7B7266' : '#5B5347', marginTop: 2, lineHeight: 1.35 }}>
+                                {item.question}
+                              </span>
+                            )}
+                          </>
+                        )
                         return (
                           <li key={item.href}>
-                            <Link href={item.href} onClick={() => setOpen(false)} className="labs-item">
-                              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                                <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 14, color: '#231F1B' }}>{item.label}</span>
-                                <span style={{ fontFamily: SANS, fontSize: 9.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', background: pill.bg, color: pill.fg, padding: '2px 6px', borderRadius: 4, flexShrink: 0 }}>
-                                  {item.badge ?? STATUS_LABEL[item.status]}
-                                </span>
-                              </span>
-                              {item.question && (
-                                <span style={{ display: 'block', fontFamily: SANS, fontSize: 12, fontWeight: 500, color: '#5B5347', marginTop: 2, lineHeight: 1.35 }}>
-                                  {item.question}
-                                </span>
-                              )}
-                            </Link>
+                            {isGreyed && PRERELEASE_HIDDEN ? (
+                              <div aria-disabled="true" className="labs-item labs-item-muted" style={{ cursor: 'not-allowed', userSelect: 'none' }}>
+                                {body}
+                              </div>
+                            ) : (
+                              <Link href={item.href} onClick={() => setOpen(false)} className={isGreyed ? 'labs-item labs-item-muted' : 'labs-item'}>
+                                {body}
+                              </Link>
+                            )}
                           </li>
                         )
                       })}

@@ -1,0 +1,27 @@
+name: Nightly Game Conditions (GCP)
+
+on:
+  schedule:
+    # 09:45 UTC daily, March to November: after the night's games are final. Depends on nothing else.
+    - cron: '45 9 * 3-11 *'
+  workflow_dispatch:
+    inputs:
+      recent_days:
+        description: 'Number of recent days to pull'
+        required: false
+        default: '5'
+
+jobs:
+  sync-gcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests python-dotenv psycopg2-binary
+      - name: Upsert recent game conditions into GCP Cloud SQL
+        env:
+          GCP_DATABASE_URL: ${{ secrets.GCP_DATABASE_URL }}
+        run: python scripts/load_game_conditions.py --recent "${{ github.event.inputs.recent_days || '5' }}" --yes

@@ -10,6 +10,7 @@ import SiteHeader from '@/components/SiteHeader'
 import MLBSubNav from '@/components/MLBSubNav'
 import { BreadcrumbSchema } from '@/components/StructuredData'
 import { LAB_GROUPS, LABS_MENU } from '@/lib/nav/labsMenu'
+import { GREYED_OUT_LABS, PRERELEASE_HIDDEN } from '@/lib/release-flags'
 import { C, SANS } from '@/components/team/ui'
 import { pageMeta } from '@/lib/seo'
 
@@ -36,7 +37,7 @@ export default function MlbLabsIndexPage() {
       <BreadcrumbSchema items={[{ name: 'Home', path: '/' }, { name: 'MLB', path: '/mlb' }, { name: 'Labs', path: '/mlb/lab' }]} />
       <SiteHeader variant="page" />
       <MLBSubNav />
-      <div style={{ maxWidth: 1240, margin: '0 auto', padding: '32px 24px 72px' }}>
+      <div style={{ width: '100%', boxSizing: 'border-box', margin: '0 auto', padding: '32px 24px 72px' }}>
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: C.orangeText }}>
           MLB Labs
         </div>
@@ -91,15 +92,40 @@ export default function MlbLabsIndexPage() {
               In development
             </div>
             <div className="labs-idx-grid">
-              {soon.map(item => (
-                <Link key={item.href} href={item.href} className="labs-idx-card" style={{ background: C.sand }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                    <span style={{ fontSize: 16, fontWeight: 800, color: C.ink }}>{item.label}</span>
-                    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: C.mute }}>Coming soon</span>
-                  </div>
-                  {item.blurb && <p style={{ fontSize: 13, lineHeight: 1.45, color: C.body, margin: 0 }}>{item.blurb}</p>}
-                </Link>
-              ))}
+              {soon.map(item => {
+                const isGreyed = GREYED_OUT_LABS.includes(item.href)
+                const inner = (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ fontSize: 16, fontWeight: 800, color: isGreyed ? C.mute : C.ink }}>{item.label}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: C.mute }}>Coming soon</span>
+                    </div>
+                    {item.blurb && <p style={{ fontSize: 13, lineHeight: 1.45, color: isGreyed ? C.mute : C.body, margin: 0 }}>{item.blurb}</p>}
+                  </>
+                )
+                if (isGreyed && PRERELEASE_HIDDEN) {
+                  return (
+                    <div
+                      key={item.href}
+                      aria-disabled="true"
+                      className="labs-idx-card"
+                      style={{ background: C.sand, opacity: 0.54, cursor: 'not-allowed', userSelect: 'none' }}
+                    >
+                      {inner}
+                    </div>
+                  )
+                }
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="labs-idx-card"
+                    style={{ background: C.sand, opacity: isGreyed ? 0.62 : 1 }}
+                  >
+                    {inner}
+                  </Link>
+                )
+              })}
             </div>
           </section>
         )}

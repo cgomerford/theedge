@@ -8,37 +8,51 @@
 // when no GCP Cloud SQL connection string is configured.
 
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { getGcpSqlPool } from '@/lib/gcp-sql'
+import { getGcpSqlPool, noteGcpSqlFailure, noteGcpSqlSuccess } from '@/lib/gcp-sql'
 import { createAdminClient } from '@/lib/supabase'
 import { log } from '@/lib/log'
 
-const MEM_MAX = 200
-const MEM_CACHE = new Map<string, { payload: unknown; expiresAt: number }>()
-const INFLIGHT = new Map<string, Promise<unknown>>()
+const MEM_MAX = 300
+type MemEntry = { payload: unknown; freshUntil: number; staleUntil: number }
+const g = globalThis as typeof globalThis & {
+  __x9SavantMem?: Map<string, MemEntry>
+  __x9SavantInflight?: Map<string, Promise<unknown>>
+  __x9SavantBgRefresh?: Set<string>
+}
+const MEM_CACHE = (g.__x9SavantMem ??= new Map<string, MemEntry>())
+const INFLIGHT = (g.__x9SavantInflight ??= new Map<string, Promise<unknown>>())
+const BG_REFRESH = (g.__x9SavantBgRefresh ??= new Set<string>())
 
-function memGet<T>(key: string): { hit: true; value: T } | { hit: false } {
+function memGet<T>(key: string): { state: 'fresh' | 'stale'; value: T } | { state: 'miss' } {
   const entry = MEM_CACHE.get(key)
-  if (!entry) return { hit: false }
-  if (Date.now() >= entry.expiresAt) {
+  if (!entry) return { state: 'miss' }
+  const now = Date.now()
+  if (now >= entry.staleUntil) {
     MEM_CACHE.delete(key)
-    return { hit: false }
+    return { state: 'miss' }
   }
   MEM_CACHE.delete(key)
   MEM_CACHE.set(key, entry)
-  return { hit: true, value: entry.payload as T }
+  return { state: now < entry.freshUntil ? 'fresh' : 'stale', value: entry.payload as T }
 }
 
-function memSet(key: string, payload: unknown, ttlMs: number) {
+function memSet(key: string, payload: unknown, freshMs: number, staleMs = freshMs) {
   if (MEM_CACHE.has(key)) MEM_CACHE.delete(key)
   else if (MEM_CACHE.size >= MEM_MAX) {
     const oldest = MEM_CACHE.keys().next().value
     if (oldest !== undefined) MEM_CACHE.delete(oldest)
   }
-  MEM_CACHE.set(key, { payload, expiresAt: Date.now() + ttlMs })
+  const now = Date.now()
+  MEM_CACHE.set(key, { payload, freshUntil: now + freshMs, staleUntil: now + Math.max(freshMs, staleMs) })
 }
 
-async function readDbCache<T>(cacheKey: string, ttlSeconds: number): Promise<{ hit: true; value: T; remainingMs: number } | { hit: false }> {
-  const ttlMs = ttlSeconds * 1000
+async function readDbCache<T>(
+  cacheKey: string,
+  freshSeconds: number,
+  staleSeconds = freshSeconds,
+): Promise<{ hit: true; stale: boolean; value: T; remainingFreshMs: number; remainingStaleMs: number } | { hit: false }> {
+  const freshMs = freshSeconds * 1000
+  const staleMs = Math.max(freshMs, staleSeconds * 1000)
   const pool = getGcpSqlPool()
   if (pool) {
     try {
@@ -46,16 +60,24 @@ async function readDbCache<T>(cacheKey: string, ttlSeconds: number): Promise<{ h
         `SELECT payload_gz, fetched_at FROM public.savant_cache_gcp WHERE cache_key = $1 LIMIT 1`,
         [cacheKey],
       )
+      noteGcpSqlSuccess()
       const row = res.rows[0]
       if (row) {
         const ageMs = Date.now() - new Date(row.fetched_at).getTime()
-        if (ageMs < ttlMs) {
+        if (ageMs < staleMs) {
           const parsed = JSON.parse(gunzipSync(row.payload_gz).toString('utf8')) as T
-          return { hit: true, value: parsed, remainingMs: Math.max(10_000, ttlMs - ageMs) }
+          return {
+            hit: true,
+            stale: ageMs >= freshMs,
+            value: parsed,
+            remainingFreshMs: Math.max(0, freshMs - ageMs),
+            remainingStaleMs: Math.max(10_000, staleMs - ageMs),
+          }
         }
       }
       return { hit: false }
     } catch (e) {
+      noteGcpSqlFailure(e)
       log.error('savant-cache', `GCP read failed (${cacheKey})`, e instanceof Error ? e.message : String(e))
       return { hit: false }
     }
@@ -72,8 +94,14 @@ async function readDbCache<T>(cacheKey: string, ttlSeconds: number): Promise<{ h
   if (readError) log.error('savant-cache', `Supabase read failed (${cacheKey})`, readError.message)
   if (data) {
     const ageMs = Date.now() - new Date(data.fetched_at).getTime()
-    if (ageMs < ttlMs) {
-      return { hit: true, value: data.payload as T, remainingMs: Math.max(10_000, ttlMs - ageMs) }
+    if (ageMs < staleMs) {
+      return {
+        hit: true,
+        stale: ageMs >= freshMs,
+        value: data.payload as T,
+        remainingFreshMs: Math.max(0, freshMs - ageMs),
+        remainingStaleMs: Math.max(10_000, staleMs - ageMs),
+      }
     }
   }
   return { hit: false }
@@ -90,7 +118,9 @@ async function writeDbCache<T>(cacheKey: string, payload: T): Promise<void> {
          ON CONFLICT (cache_key) DO UPDATE SET payload_gz = EXCLUDED.payload_gz, fetched_at = now()`,
         [cacheKey, gz],
       )
+      noteGcpSqlSuccess()
     } catch (e) {
+      noteGcpSqlFailure(e)
       log.error('savant-cache', `GCP write failed (${cacheKey})`, e instanceof Error ? e.message : String(e))
     }
     return
@@ -105,21 +135,45 @@ async function writeDbCache<T>(cacheKey: string, payload: T): Promise<void> {
   if (writeError) log.error('savant-cache', `Supabase write failed (${cacheKey})`, writeError.message)
 }
 
+function scheduleBgRefresh<T>(
+  cacheKey: string,
+  freshSeconds: number,
+  staleSeconds: number,
+  fetchFn: () => Promise<T>,
+) {
+  if (BG_REFRESH.has(cacheKey) || INFLIGHT.has(cacheKey)) return
+  BG_REFRESH.add(cacheKey)
+  void (async () => {
+    try {
+      const fresh = await fetchFn()
+      const isEmpty = fresh == null || (Array.isArray(fresh) && fresh.length === 0)
+      if (!isEmpty) {
+        memSet(cacheKey, fresh, freshSeconds * 1000, staleSeconds * 1000)
+        await writeDbCache(cacheKey, fresh)
+      }
+    } catch (e) {
+      log.error('savant-cache', `Background refresh failed (${cacheKey})`, e instanceof Error ? e.message : String(e))
+    } finally {
+      BG_REFRESH.delete(cacheKey)
+    }
+  })()
+}
+
 export async function withSavantCache<T>(
   cacheKey: string,
   ttlSeconds: number,
   fetchFn: () => Promise<T>,
 ): Promise<T> {
   const cached = memGet<T>(cacheKey)
-  if (cached.hit) return cached.value
+  if (cached.state === 'fresh') return cached.value
 
   const existing = INFLIGHT.get(cacheKey)
   if (existing) return existing as Promise<T>
 
   const work = (async (): Promise<T> => {
-    const dbHit = await readDbCache<T>(cacheKey, ttlSeconds)
-    if (dbHit.hit) {
-      memSet(cacheKey, dbHit.value, dbHit.remainingMs)
+    const dbHit = await readDbCache<T>(cacheKey, ttlSeconds, ttlSeconds)
+    if (dbHit.hit && !dbHit.stale) {
+      memSet(cacheKey, dbHit.value, dbHit.remainingFreshMs, dbHit.remainingStaleMs)
       return dbHit.value
     }
 
@@ -129,8 +183,8 @@ export async function withSavantCache<T>(
     // get pinned as the answer for the whole TTL window.
     const isEmpty = fresh == null || (Array.isArray(fresh) && fresh.length === 0)
     if (!isEmpty) {
-      memSet(cacheKey, fresh, ttlSeconds * 1000)
-      await writeDbCache(cacheKey, fresh)
+      memSet(cacheKey, fresh, ttlSeconds * 1000, ttlSeconds * 1000)
+      void writeDbCache(cacheKey, fresh)
     }
 
     return fresh
@@ -142,4 +196,78 @@ export async function withSavantCache<T>(
   } finally {
     INFLIGHT.delete(cacheKey)
   }
+}
+
+/**
+ * Stale-while-revalidate cache for interactive dashboards like /me.
+ * Returns immediately from memory or Cloud SQL when within staleSeconds,
+ * refreshing in the background if older than freshSeconds so signed-in renders
+ * never block on external MLB Stats API bursts.
+ */
+export async function withStaleWhileRevalidate<T>(
+  cacheKey: string,
+  freshSeconds: number,
+  staleSeconds: number,
+  fetchFn: () => Promise<T>,
+): Promise<T> {
+  const cached = memGet<T>(cacheKey)
+  if (cached.state === 'fresh') return cached.value
+  if (cached.state === 'stale') {
+    scheduleBgRefresh(cacheKey, freshSeconds, staleSeconds, fetchFn)
+    return cached.value
+  }
+
+  const existing = INFLIGHT.get(cacheKey)
+  if (existing) return existing as Promise<T>
+
+  const work = (async (): Promise<T> => {
+    const dbHit = await Promise.race([
+      readDbCache<T>(cacheKey, freshSeconds, staleSeconds),
+      new Promise<{ hit: false }>(resolve => setTimeout(() => resolve({ hit: false }), 1200)),
+    ])
+    if (dbHit.hit) {
+      memSet(cacheKey, dbHit.value, dbHit.remainingFreshMs, dbHit.remainingStaleMs)
+      if (dbHit.stale) scheduleBgRefresh(cacheKey, freshSeconds, staleSeconds, fetchFn)
+      return dbHit.value
+    }
+
+    const fresh = await fetchFn()
+    const isEmpty = fresh == null || (Array.isArray(fresh) && fresh.length === 0)
+    if (!isEmpty) {
+      memSet(cacheKey, fresh, freshSeconds * 1000, staleSeconds * 1000)
+      void writeDbCache(cacheKey, fresh)
+    }
+    return fresh
+  })()
+
+  INFLIGHT.set(cacheKey, work)
+  try {
+    return await work
+  } finally {
+    INFLIGHT.delete(cacheKey)
+  }
+}
+
+/** Evicts a key (or key prefix) from in-process RAM and best-effort deletes it from Cloud SQL cache. */
+export function invalidateSavantCachePrefix(prefix: string): void {
+  for (const k of MEM_CACHE.keys()) {
+    if (k.startsWith(prefix)) MEM_CACHE.delete(k)
+  }
+  const pool = getGcpSqlPool()
+  if (pool) {
+    void pool
+      .query(`DELETE FROM public.savant_cache_gcp WHERE cache_key LIKE $1`, [`${prefix}%`])
+      .catch(e => log.error('savant-cache', `GCP invalidate failed (${prefix})`, e instanceof Error ? e.message : String(e)))
+  }
+}
+
+/** Reads a stored row whatever its age and never fetches upstream: for pages that must only ever read Cloud SQL. The caller shows how recent the data is.
+ *  null = no such row. Throws on a database error, so an outage is never mistaken for "no data". */
+export async function readStoredCache<T>(cacheKey: string): Promise<{ value: T; fetchedAt: Date } | null> {
+  const pool = getGcpSqlPool()
+  if (!pool) throw new Error('[readStoredCache] Cloud SQL is not configured')
+  const res = await pool.query<{ payload_gz: Buffer; fetched_at: Date | string }>(
+    'SELECT payload_gz, fetched_at FROM public.savant_cache_gcp WHERE cache_key = $1 LIMIT 1', [cacheKey])
+  const row = res.rows[0]
+  return row ? { value: JSON.parse(gunzipSync(row.payload_gz).toString('utf8')) as T, fetchedAt: new Date(row.fetched_at) } : null
 }

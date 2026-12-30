@@ -142,7 +142,9 @@ const FOOT_Z = 0.95                                         // the rubber line, 
  * shoulder sits at that x. Its arm beams then run from that shoulder to each pitch's release.
  */
 export function figurePlacement(hand: Pt, armDeg: number, throws: 'L' | 'R') {
-  const g = throws === 'R' ? 1 : -1
+  // Pitcher's view (from behind the mound): RHP hand is on the right (+x), shoulder sits left of hand (-1);
+  // LHP hand is on the left (-x), shoulder sits right of hand (+1).
+  const g = throws === 'R' ? -1 : 1
   const a = (armDeg * Math.PI) / 180
   const S = { x: hand.x + g * 2.1 * Math.cos(a), z: hand.z - 2.1 * Math.sin(a) }
   const span = PITCHER_TRACE.FOOT.y - PITCHER_TRACE.SHOULDER.y
@@ -150,16 +152,21 @@ export function figurePlacement(hand: Pt, armDeg: number, throws: 'L' | 'R') {
   return { g, f, S: { x: S.x, z: FOOT_Z + span * f } }
 }
 
-export function ReleaseFigure({ spots, throws, sel, width = 360, label = true, names }: { spots: ReleaseSpot[]; throws: 'L' | 'R'; sel: string | null; width?: number; label?: boolean; names?: Record<string, string> }) {
+export function ReleaseFigure({ spots, throws, sel, width = 360, label = true, names, onHover }: { spots: ReleaseSpot[]; throws: 'L' | 'R'; sel: string | null; width?: number; label?: boolean; names?: Record<string, string>; onHover?: (code: string | null) => void }) {
   if (!spots.length) return null
   const X0 = -4.5, X1 = 4.5, Z1 = 8, mL = 28, mB = 24, mT = 6
   const k = (width - mL - 6) / (X1 - X0), plotH = Z1 * k, height = plotH + mB + mT
-  const px = (x: number) => mL + (x - X0) * k, pz = (z: number) => mT + (Z1 - z) * k
-  const side = throws === 'R' ? 1 : -1
-  const P = spots[0]
+  // Flip catcher's-view release_pos_x to pitcher's view (from behind the mound): RHP throws on the right (+), LHP on the left (-).
+  const vx = (catcherX: number) => -catcherX
+  const px = (viewX: number) => mL + (viewX - X0) * k, pz = (z: number) => mT + (Z1 - z) * k
+  const P = spots.find(q => q.code === sel) ?? spots[0]   // the arm is drawn for the pitch being looked at
+  // Guard against stale/null throws metadata: in catcher's view, release_pos_x > +0.4 ft is LHP and < -0.4 ft is RHP.
+  const effThrows: 'L' | 'R' = Math.abs(P.x) >= 0.4 ? (P.x > 0 ? 'L' : 'R') : throws
+  const side = effThrows === 'R' ? 1 : -1
   const armDeg = P.arm ?? 45
-  const { g, f, S } = figurePlacement({ x: P.x, z: P.z }, armDeg, throws)
+  const { g, f, S } = figurePlacement({ x: vx(P.x), z: P.z }, armDeg, effThrows)
   const uid = `rf-${P.code}-${width}-${Math.round(P.x * 100)}`
+  // PITCHER_TRACE is traced from behind a right-hander (armOnRight: true): un-mirrored (+1) for RHP, mirrored (-1) for LHP.
   const fig = `translate(${px(S.x).toFixed(2)} ${pz(S.z).toFixed(2)}) scale(${((PITCHER_TRACE.armOnRight ? -g : g) * f * k).toFixed(4)} ${(f * k).toFixed(4)}) translate(${-PITCHER_TRACE.SHOULDER.x} ${-PITCHER_TRACE.SHOULDER.y})`
 
   // Arm beams: one translucent beam from the shoulder to each pitch's average release.
@@ -167,7 +174,7 @@ export function ReleaseFigure({ spots, throws, sel, width = 360, label = true, n
   const jointR = Math.max(5, 0.22 * k)
   const sx = px(S.x), sy = pz(S.z)
   const beam = (q: ReleaseSpot) => {
-    const bx = px(q.x), by = pz(q.z)
+    const bx = px(vx(q.x)), by = pz(q.z)
     const L = Math.hypot(bx - sx, by - sy) || 1, nx = -(by - sy) / L, ny = (bx - sx) / L
     const r1 = jointR * 0.8, r2 = ballR * 0.85
     return `${sx + nx * r1},${sy + ny * r1} ${bx + nx * r2},${by + ny * r2} ${bx - nx * r2},${by - ny * r2} ${sx - nx * r1},${sy - ny * r1}`
@@ -176,7 +183,7 @@ export function ReleaseFigure({ spots, throws, sel, width = 360, label = true, n
   // Arm-slot label: along the dashed shoulder → hand line, on its outer side, reading left to right, its hand end short of the dots.
   const short = (names?.[P.code] ?? P.code).split(' ')[0]
   const slot = `${Math.round(armDeg)}° arm slot · ${short}`
-  const hx = px(P.x), hy = pz(P.z)
+  const hx = px(vx(P.x)), hy = pz(P.z)
   let ang = (Math.atan2(hy - sy, hx - sx) * 180) / Math.PI
   if (ang > 90) ang -= 180; else if (ang < -90) ang += 180
   const ll = Math.hypot(hx - sx, hy - sy) || 1
@@ -188,7 +195,7 @@ export function ReleaseFigure({ spots, throws, sel, width = 360, label = true, n
 
   const order = [...spots].sort((p, q) => (p.code === sel ? 1 : 0) - (q.code === sel ? 1 : 0))
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: width, display: 'block' }} role="img" aria-label={`Release points from the catcher's view: ${spots.map(s => `${s.code} ${s.z.toFixed(1)} ft high`).join(', ')}`}>
+    <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: width, display: 'block' }} onMouseLeave={() => onHover?.(null)} role="img" aria-label={`Release points from the catcher's view: ${spots.map(s => `${s.code} ${s.z.toFixed(1)} ft high`).join(', ')}`}>
       {[0, 2, 4, 6, 8].map(z => <g key={z}><line x1={mL} x2={width - 6} y1={pz(z)} y2={pz(z)} stroke={C.line} />{label && <text x={mL - 6} y={pz(z) + 3} fontSize={10} fill={C.mute} textAnchor="end">{z}</text>}</g>)}
       {label && <text x={mL + 4} y={pz(8) + 12} fontSize={9} fill={C.faint}>ft high</text>}
       <defs>
@@ -212,15 +219,15 @@ export function ReleaseFigure({ spots, throws, sel, width = 360, label = true, n
         <text x={lx} y={ly} transform={`rotate(${ang.toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})`} fontSize={10} fontWeight={700} fill={C.ink} textAnchor="middle" dominantBaseline="middle" paintOrder="stroke" stroke={C.card} strokeWidth={4} strokeLinejoin="round">{slot}</text>
       </g>
       {/* single releases, faint */}
-      {order.map(s => <g key={`c${s.code}`} opacity={sel && sel !== s.code ? 0.15 : 0.35}>{s.pts.map((q, i) => <circle key={i} cx={px(q[0])} cy={pz(q[1])} r={1.6} fill={pitchColor(s.code)} />)}</g>)}
+      {order.map(s => <g key={`c${s.code}`} opacity={sel && sel !== s.code ? 0.15 : 0.35}>{s.pts.map((q, i) => <circle key={i} cx={px(vx(q[0]))} cy={pz(q[1])} r={1.6} fill={pitchColor(s.code)} />)}</g>)}
       {order.map(s => {
         const on = sel === s.code, dim = sel && !on
         return (
-          <circle key={`b${s.code}`} cx={px(s.x)} cy={pz(s.z)} r={on ? ballR * 1.25 : ballR} fill={pitchColor(s.code)} stroke={on ? C.ink : C.card} strokeWidth={2} opacity={dim ? 0.45 : 1}
-            data-tip={`${s.code} · ${s.n} pitches\nRelease ${s.z.toFixed(2)} ft high, ${Math.abs(s.x).toFixed(2)} ft ${s.x * side < 0 ? 'to his arm side' : 'across'}\nArm angle ${s.arm?.toFixed(0) ?? '–'}° · extension ${s.ext?.toFixed(1) ?? '–'} ft`} />
+          <circle key={`b${s.code}`} cx={px(vx(s.x))} cy={pz(s.z)} r={on ? ballR * 1.25 : ballR} fill={pitchColor(s.code)} stroke={on ? C.ink : C.card} strokeWidth={2} opacity={dim ? 0.45 : 1} onMouseEnter={() => onHover?.(s.code)} onClick={() => onHover?.(s.code)}
+            data-tip={`${names?.[s.code] ?? s.code} · ${s.n} pitches\nRelease ${s.z.toFixed(2)} ft high, ${Math.abs(s.x).toFixed(2)} ft ${s.x * side < 0 ? 'to his arm side' : 'across'}\nArm angle ${s.arm?.toFixed(0) ?? '–'}° · extension ${s.ext?.toFixed(1) ?? '–'} ft`} />
         )
       })}
-      {label && <><text x={mL} y={height - 6} fontSize={10} fill={C.faint}>← 3B side</text><text x={width - 6} y={height - 6} fontSize={10} fill={C.faint} textAnchor="end">1B side →</text></>}
+      {label && <><text x={mL} y={height - 6} fontSize={10} fill={C.faint}>← 1B side</text><text x={width - 6} y={height - 6} fontSize={10} fill={C.faint} textAnchor="end">3B side →</text></>}
     </svg>
   )
 }

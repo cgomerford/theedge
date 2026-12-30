@@ -15,6 +15,7 @@ import { fmtStat, statDef, type Role } from '@/lib/dashboard/stats'
 import type { FollowedPlayer } from '@/lib/follows/me-data'
 import type { PctBlock, PctRow } from '@/lib/follows/percentiles'
 import type { FeedRow } from '@/lib/follows/feed'
+import { signalAgreesWithSeason } from '@/lib/follows/recent-form'
 import { logOnce } from '@/lib/log'
 
 export type Signal = { signal: 'heating' | 'cooling'; metric: string; magnitude: number; current: number; extreme: number | null; trend: number[]; games: number | null; date: string }
@@ -88,7 +89,9 @@ export async function buildCockpit(players: FollowedPlayer[], blocks: Map<number
     const pct = block?.state === 'ok' ? block.rows : []
     // an average of every rank is only honest when every rank is in view, so it is Pro's alone
     const rating = isPro && pct.length >= 4 ? Math.round(pct.reduce((a, r) => a + r.pct, 0) / pct.length) : null
-    const signal = signals.get(p.id) ?? null
+    // the stored signal compares him with his own recent low or high; it is only shown when his season line agrees
+    const latest = signals.get(p.id) ?? null
+    const signal = latest && signalAgreesWithSeason(latest, p.stats) ? latest : null
 
     if (signal) {
       const m = METRIC[signal.metric] ?? signal.metric.toUpperCase()

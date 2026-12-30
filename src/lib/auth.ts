@@ -178,11 +178,23 @@ function devViewerRow(): Promise<AuthSubscriber | null> {
   return devViewerCache
 }
 
+// In-process session cache (5 min, persisted on globalThis across HMR/chunks)
+// so navigating between /me and /me/* Deep Labs does not incur a remote DB round-trip
+// on every click. Cleared immediately on logout().
+const SESSION_CACHE_MS = 5 * 60_000
+const gAuth = globalThis as typeof globalThis & {
+  __x9SessionCache?: Map<string, { sub: AuthSubscriber; until: number }>
+}
+const SESSION_CACHE = (gAuth.__x9SessionCache ??= new Map<string, { sub: AuthSubscriber; until: number }>())
+
 async function readSession(): Promise<AuthSubscriber | null> {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value
 
   if (!token) return null
+
+  const cached = SESSION_CACHE.get(token)
+  if (cached && Date.now() < cached.until) return cached.sub
 
   const supa = createAdminClient()
 
@@ -192,10 +204,14 @@ async function readSession(): Promise<AuthSubscriber | null> {
     .eq('token', token)
     .single()
 
-  if (!session) return null
+  if (!session) {
+    SESSION_CACHE.delete(token)
+    return null
+  }
 
   // Expired?
   if (new Date(session.expires_at) < new Date()) {
+    SESSION_CACHE.delete(token)
     return null
   }
 
@@ -213,7 +229,7 @@ async function readSession(): Promise<AuthSubscriber | null> {
   const sub = (session.subscribers as any)
   if (!sub) return null
 
-  return {
+  const resolved: AuthSubscriber = {
     id: sub.id,
     email: sub.email,
     teams: (sub.teams ?? []) as string[],
@@ -222,6 +238,12 @@ async function readSession(): Promise<AuthSubscriber | null> {
     is_pro: sub.is_pro ?? false,
     role: (sub.role ?? 'user') as 'user' | 'admin',
   }
+  if (SESSION_CACHE.size > 200) {
+    const oldest = SESSION_CACHE.keys().next().value
+    if (oldest) SESSION_CACHE.delete(oldest)
+  }
+  SESSION_CACHE.set(token, { sub: resolved, until: Date.now() + SESSION_CACHE_MS })
+  return resolved
 }
 
 // Destroy current session
@@ -230,6 +252,7 @@ export async function logout(): Promise<void> {
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value
 
   if (token) {
+    SESSION_CACHE.delete(token)
     const supa = createAdminClient()
     await supa.from('sessions').delete().eq('token', token)
   }

@@ -267,7 +267,7 @@ export default function LeagueDesk({ isPro }: { isPro: boolean }) {
   const actionList: LeagueAction[] = grade?.actions[tab] ?? []
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8" style={{ maxWidth: 1800 }}>
+    <div className="w-full mx-auto px-4 sm:px-6 py-6 sm:py-8" style={{ width: '100%', boxSizing: 'border-box' }}>
       <div className="mb-6">
         <div className="text-[#FF5722] text-[10px] font-mono uppercase tracking-widest font-bold mb-1">
           x9Lab · My League
@@ -294,7 +294,7 @@ export default function LeagueDesk({ isPro }: { isPro: boolean }) {
             value={paste}
             onChange={e => setPaste(e.target.value)}
             placeholder={'Aaron Judge\nShohei Ohtani\nYoshinobu Yamamoto\n…'}
-            className="w-full h-28 text-[13px] font-mono border border-stone-200 p-2 bg-[#FAF8F3] outline-none focus:border-stone-900 resize-none"
+            className="w-full h-28 text-[13px] font-mono border border-stone-200 p-2 bg-white outline-none focus:border-stone-900 resize-none"
           />
           <button
             type="button"
@@ -316,7 +316,7 @@ export default function LeagueDesk({ isPro }: { isPro: boolean }) {
               if (v.trim().length < 2) setHits([])
             }}
             placeholder="Type a player…"
-            className="w-full text-[13px] border border-stone-200 px-2 py-2 bg-[#FAF8F3] outline-none focus:border-stone-900 font-serif"
+            className="w-full text-[13px] border border-stone-200 px-2 py-2 bg-white outline-none focus:border-stone-900 font-serif"
           />
           {hits.length > 0 && (
             <ul className="mt-2 border border-stone-200 divide-y divide-stone-100 max-h-40 overflow-auto">
@@ -346,7 +346,7 @@ export default function LeagueDesk({ isPro }: { isPro: boolean }) {
               value={espnId}
               onChange={e => setEspnId(e.target.value)}
               placeholder="e.g. 12345678"
-              className="flex-1 text-[13px] border border-stone-200 px-2 py-2 bg-[#FAF8F3] outline-none focus:border-stone-900 font-mono"
+              className="flex-1 text-[13px] border border-stone-200 px-2 py-2 bg-white outline-none focus:border-stone-900 font-mono"
             />
             <button
               type="button"
@@ -652,7 +652,7 @@ function PlayerRow({
   const callColor = p.action ? ACTION_META[p.action].color : '#78716C'
   return (
     <>
-      <tr className="border-b border-stone-100 hover:bg-[#FAF8F3]">
+      <tr className="border-b border-stone-100 hover:bg-white">
         <td className="px-3 py-2">
           <button type="button" onClick={onToggle} className="flex items-center gap-2 text-left">
             <PlayerHeadshot playerId={p.mlbId} size={32} className="w-8 h-8 object-cover shrink-0" />

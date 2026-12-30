@@ -38,10 +38,10 @@ export default function TeamTabStage({
   }
 
   const dir = view.dir
-  const distance = prefersReduced ? 0 : 24
+  const distance = prefersReduced ? 0 : 28
 
   return (
-    <div style={{ position: 'relative', overflowX: 'clip', minWidth: 0 }}>
+    <div data-lab-stage="1" style={{ position: 'relative', overflowX: 'clip', minWidth: 0, width: '100%' }}>
       <AnimatePresence mode="popLayout" initial={false} custom={dir}>
         <motion.div
           key={activeTab}
@@ -56,25 +56,33 @@ export default function TeamTabStage({
             enter: (d: number) => ({
               opacity: 0,
               x: d * distance,
+              y: d === 0 && !prefersReduced ? 8 : 0,
+              scale: prefersReduced ? 1 : 0.994,
             }),
             center: {
               opacity: 1,
               x: 0,
+              y: 0,
+              scale: 1,
               transition: prefersReduced
                 ? { duration: 0.01 }
                 : {
-                    x: { duration: 0.24, ease: EASE },
+                    x: { type: 'spring', bounce: 0, duration: 0.34 },
+                    y: { type: 'spring', bounce: 0, duration: 0.3 },
+                    scale: { duration: 0.24, ease: EASE },
                     opacity: { duration: 0.2, ease: EASE },
                   },
             },
             exit: (d: number) => ({
               opacity: 0,
               x: d * -distance,
+              scale: prefersReduced ? 1 : 0.994,
               pointerEvents: 'none' as const,
               transition: prefersReduced
                 ? { duration: 0.01 }
                 : {
-                    x: { duration: 0.18, ease: EASE },
+                    x: { duration: 0.2, ease: EASE },
+                    scale: { duration: 0.16, ease: EASE },
                     opacity: { duration: 0.14, ease: EASE },
                   },
             }),
